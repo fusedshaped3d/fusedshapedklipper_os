@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fused OS installer (Phase 1) - run on a Klipper + Moonraker host
 # (Raspberry Pi OS / Armbian / Debian with KIAUH-style ~/printer_data layout).
-#   git clone https://github.com/vigneshvicky0246/fused-os.git ~/fused-os
+#   git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git ~/fused-os
 #   ~/fused-os/scripts/install.sh            # dashboard on port 80
 #   PORT=8888 ~/fused-os/scripts/install.sh  # or another port
 #   install.sh --tailscale                   # also set up remote access (no port forwarding)
@@ -33,7 +33,7 @@ fi
 grep -q '^\[job_queue\]' "$CFG/moonraker.conf" || printf '\n[job_queue]\nload_on_startup: False\n' >> "$CFG/moonraker.conf"
 
 say "Dashboard is served from $REPO/dashboard (updates arrive with git pull)"
-[ -d "$REPO/.git" ] || say "WARNING: $REPO is not a git clone - OTA updates need: git clone https://github.com/vigneshvicky0246/fused-os.git ~/fused-os"
+[ -d "$REPO/.git" ] || say "WARNING: $REPO is not a git clone - OTA updates need: git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git ~/fused-os"
 [ "$REPO" = "$HOME/fused-os" ] || say "WARNING: OTA expects the repo at ~/fused-os (it is at $REPO)"
 chmod o+x "$HOME" "$REPO" "$REPO/dashboard" 2>/dev/null || true   # nginx (www-data) must reach the dashboard
 

@@ -38,7 +38,7 @@ fused-os/
 3. **Toolchanger plugin.** Install klipper-toolchanger (viesturz) and set up your `[toolchanger]` and `[tool T0]`…`[tool T7]` sections. Fused OS reads the `toolchanger` and `tool Tn` objects.
 4. **Fused OS:**
    ```bash
-   git clone https://github.com/vigneshvicky0246/fused-os.git ~/fused-os
+   git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git ~/fused-os
    ~/fused-os/scripts/install.sh                 # add --tailscale and/or --kiosk if wanted
    ```
    Open `http://<pi-address>/`. Mainsail stays available on port 81.
