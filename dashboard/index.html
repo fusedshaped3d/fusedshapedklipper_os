@@ -301,6 +301,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2p
 .updbar .ic{color:var(--ac);animation:spin 1.2s linear infinite}
 .scfg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ac) 50%,var(--ln));background:color-mix(in srgb,var(--ac) 9%,transparent)}.scfg>span{flex:1;min-width:200px}.scfg .ic{color:var(--ac)}
 
+.later{display:flex;gap:6px;flex-wrap:wrap}.later button{min-height:36px;padding:0 12px}.duec .btns{margin-left:auto}
 </style>
 </head>
 <body>
@@ -2091,10 +2092,23 @@ A.aiask=async b=>{const key=store.get('aiKey','');const box=$('#aians');if(!key)
 /* ---- install as an app (PWA) and remote access ---- */
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(S.view==='setup')render()});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+const remindCard=()=>{const p=PS(),n=Object.keys(store.get('popSnooze',{})).length;return `<div class="card"><h3>${icon('bell')} Reminders &amp; pop-ups</h3><p class="note">Only critical problems interrupt you. Everything else waits for a quiet moment or shows as a small notice.</p>
+ <label class="lbl" style="display:block;margin-top:10px">"Later" choices (hours, comma separated, up to 4)<input type="text" value="${esc(p.later.join(', '))}" data-chg="pslater" placeholder="1, 4, 24"></label><div class="row" style="gap:6px;margin-top:6px">${p.later.map(h=>`<span class="chip">${hLabel(h)}</span>`).join('')}</div>
+ <div class="row" style="gap:12px;margin-top:10px"><label class="lbl">A closed pop-up comes back after (minutes)<input type="number" min="1" max="1440" value="${p.reshow}" data-chg="psnum" data-k="popReshow" style="width:110px"></label><label class="lbl">At least this long between pop-ups (seconds)<input type="number" min="10" max="3600" value="${p.gap}" data-chg="psnum" data-k="popGap" style="width:110px"></label></div>
+ <label class="toggle" style="margin-top:12px"><input type="checkbox" data-chg="psb" data-k="popCrit" ${p.crit?'checked':''}>Pop-up for critical problems (heater fault, driver short…)</label>
+ <label class="toggle" style="margin-top:8px"><input type="checkbox" data-chg="psb" data-k="popWarn" ${p.warn?'checked':''}>Small notice for warnings</label>
+ <label class="toggle" style="margin-top:8px"><input type="checkbox" data-chg="psb" data-k="popDue" ${p.due?'checked':''}>Remind me when a self-test is due</label>
+ <label class="toggle" style="margin-top:8px"><input type="checkbox" data-chg="psb" data-k="mtNotice" ${p.mt?'checked':''}>Daily notice when maintenance is due</label>
+ <label class="toggle" style="margin-top:8px"><input type="checkbox" data-chg="psb" data-k="stwAuto" ${store.get('stwAuto',true)?'checked':''}>Open the self-test window when a test starts from another device</label>
+ ${HV()?`<label class="lbl" style="display:block;margin-top:10px">Self-test every<select data-chg="hevery" style="width:150px">${[0,25,50,100,200].map(v=>`<option value="${v}"${+HV().every_h===v?' selected':''}>${v?v+' print hours':'never'}</option>`).join('')}</select></label>`:''}
+ <div class="btns" style="margin-top:12px"><button data-act="psreset" ${n?'':'disabled'}>Reset snoozed reminders${n?` (${n})`:''}</button></div></div>`};
 const accessCard=()=>`<div class="card"><h3>${icon('tablet')} App &amp; remote access</h3><p class="note">Install Fused OS on your phone's home screen: it opens full-screen like an app.</p><div class="btns" style="margin-top:8px">${instEv?'<button class="pri" data-act="pwainst">Install app</button>':'<span class="lbl">On iPhone: Share → Add to Home Screen. On Android/Chrome: menu → Install app.</span>'}</div>
  <p class="note" style="margin-top:10px"><b>From outside your home network</b>, without opening ports: run <code>scripts/install.sh --tailscale</code> on the printer, install Tailscale on your phone with the same account, then open <code>http://fused-8t</code> (the printer's name) from anywhere. Traffic stays encrypted between your devices.</p></div>`;
 const aiCard=()=>`<div class="card"><h3>${icon('spark')} Error help</h3><p class="note">The console explains common Klipper errors offline. For anything else it can ask Claude, with your own API key (console.anthropic.com). The key is kept only in this browser.</p><label class="lbl" style="display:block;margin-top:8px">Claude API key<input type="password" value="${esc(store.get('aiKey',''))}" data-chg="aikey" placeholder="sk-ant-…" autocomplete="off"></label></div>`;
-{const oh=PAGES.setup.html;PAGES.setup.html=()=>oh().replace('<div class="card"><h3>About</h3>',accessCard()+aiCard()+kioskCard()+'<div class="card"><h3>About</h3>')}
+{const oh=PAGES.setup.html;PAGES.setup.html=()=>oh().replace('<div class="card"><h3>About</h3>',remindCard()+accessCard()+aiCard()+kioskCard()+'<div class="card"><h3>About</h3>')}
+Object.assign(CH,{pslater:e=>{const v=e.value.split(/[ ,]+/).map(x=>+x).filter(x=>x>0&&x<=720).slice(0,4);if(!v.length)return toast('Enter hours like 1, 4, 24','err');store.set('popLater',v.join(','));toast('Saved','ok');render()},
+ psnum:e=>{const k=e.dataset.k,v=Math.max(+e.min||1,Math.min(+e.max||9999,+e.value||0));store.set(k,v);toast('Saved','ok')},psb:e=>{store.set(e.dataset.k,e.checked);toast('Saved','ok')}});
+A.psreset=()=>{store.set('popSnooze',{});toast('All reminders will show again','ok');render()};
 A.pwainst=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;render()};CH.aikey=e=>{store.set('aiKey',e.value.trim());toast('Saved in this browser','ok')};
 /* ---- touchscreen (kiosk) mode ---- */
 const KIOSK=/[?&]kiosk=1/.test(location.search)||store.get('kiosk',false);
@@ -2153,18 +2167,25 @@ Object.assign(A,{hrun:async b=>{if(busyPrint())return toast('Not during a print'
 Object.assign(CH,{hevery:e=>gv('_FUSED_HEALTH','every_h',+e.value),hpd:e=>{store.set('hpd',clamp(+e.value||6,1,24));refreshRes()}});
 /* ---- one pop-up manager for everything that opens by itself ---- */
 const POP={last:0,t0:Date.now(),q:[]};
-const popQuiet=()=>{const a=document.activeElement;return Date.now()-POP.t0<15000||Date.now()-POP.last<90000||!$('#modal').hidden||!!$('#stw')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||S.cfgOpen||!S.conn};
-const autoPop=(key,html,snoozeH=24)=>{const sn=store.get('popSnooze',{});if(sn[key]&&sn[key]>Date.now())return false;if(popQuiet())return false;POP.last=Date.now();sn[key]=Date.now()+snoozeH*3600e3;for(const k in sn)if(sn[k]<Date.now())delete sn[k];store.set('popSnooze',sn);dlg(html);return true};
+const PS=()=>({later:String(store.get('popLater','1,4,24')).split(',').map(x=>+x).filter(x=>x>0).slice(0,4),reshow:+store.get('popReshow',30),gap:+store.get('popGap',90),crit:store.get('popCrit',true),warn:store.get('popWarn',true),due:store.get('popDue',true),mt:store.get('mtNotice',true)});
+const popQuiet=()=>{const a=document.activeElement;return Date.now()-POP.t0<15000||Date.now()-POP.last<PS().gap*1000||!$('#modal').hidden||!!$('#stw')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||S.cfgOpen||!S.conn};
+const popSnz=(key,h)=>{const sn=store.get('popSnooze',{});sn[key]=Date.now()+h*3600e3;for(const k in sn)if(sn[k]<Date.now())delete sn[k];store.set('popSnooze',sn)};
+const popSnoozed=key=>{const sn=store.get('popSnooze',{});return sn[key]&&sn[key]>Date.now()};
+/* shown once; closing it with X brings it back in 30 min, "Later" asks when */
+const autoPop=(key,html)=>{if(popSnoozed(key)||popQuiet())return false;POP.last=Date.now();popSnz(key,Math.max(1,PS().reshow)/60);dlg(html);return true};
+const hLabel=h=>h>=48&&h%24===0?`In ${h/24} days`:h===24?'Tomorrow':h<1?`In ${Math.round(h*60)} min`:`In ${h} hour${h>1?'s':''}`;
+const laterBtns=key=>`<span class="later">${PS().later.map(h=>`<button data-act="poplater" data-k="${esc(key)}" data-h="${h}">${hLabel(h)}</button>`).join('')}</span>`;
+A.poplater=b=>{popSnz(b.dataset.k,+b.dataset.h);closeDlg();toast(`OK, reminder ${hLabel(+b.dataset.h).toLowerCase()}`,'ok');refreshRes()};
 const notifyBadge=()=>{const b=$('#nb-health');if(!b)return;const n=(HV()?.alerts||[]).filter(a=>!a.ack&&a.time>store.get('hSeen',0)).length;b.hidden=!n;b.textContent=n};
 setInterval(()=>{const h=HV();if(!h||!S.conn)return;notifyBadge();
  const last=store.get('hSeen',0),nu=(h.alerts||[]).filter(a=>!a.ack&&a.time>last);
  const warns=nu.filter(a=>a.state!=='fail'),crit=nu.filter(a=>a.state==='fail');
- for(const a of warns){if(!POP['w'+a.time]){POP['w'+a.time]=1;toast(`${compName(a.component)}: ${a.msg.split(': ').slice(1).join(': ').slice(0,110)}`)}}
- if(crit.length&&S.view!=='health'){const shown=autoPop('crit'+crit[crit.length-1].time,`<div class="row sp"><h3>${icon('guard')} ${crit.length>1?crit.length+' problems need attention':'A problem needs attention'}</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
+ for(const a of warns){if(!POP['w'+a.time]){POP['w'+a.time]=1;if(PS().warn)toast(`${compName(a.component)}: ${a.msg.split(': ').slice(1).join(': ').slice(0,110)}`)}}
+ if(crit.length&&S.view!=='health'&&PS().crit){const shown=autoPop('crit'+crit[crit.length-1].time,`<div class="row sp"><h3>${icon('guard')} ${crit.length>1?crit.length+' problems need attention':'A problem needs attention'}</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
   ${crit.slice(-4).reverse().map(a=>`<div class="check" style="align-items:flex-start"><span><b>${esc(compName(a.component))}</b><div class="lbl">${esc(a.msg)}</div></span></div>`).join('')}
-  <div class="btns" style="justify-content:flex-end;margin-top:14px"><button data-act="hack">Dismiss</button><button class="pri" data-act="hopen">Open Health</button></div>`,1);if(shown)store.set('hSeen',crit[crit.length-1].time);return}
- if(h.due&&!busyPrint()&&S.view!=='health'&&!(h.report&&h.report.running))autoPop('due-'+h.due,`<h3>${icon('tools')} ${h.due==='first'?'Welcome to Fused OS':'Self-test due'}</h3><p class="lbl" style="margin-top:8px">${h.due==='first'?'Run a first self-test so Fused learns how your printer normally behaves: homing, motors, probe and bed, heaters, fans, sensors and every tool.':'It has been '+h.every_h+' print hours since the last self-test. A quick check now catches wear early.'}</p>
-  <div class="btns" style="justify-content:flex-end;margin-top:14px"><button data-close>Later</button><button class="pri" data-act="hrun" data-q="${h.due==='first'?0:1}">Start self-test</button></div>`,h.due==='first'?72:24*7)},4000);
+  <div class="btns" style="justify-content:flex-end;margin-top:14px"><button data-act="hack">Got it</button><button class="pri" data-act="hopen">Open Health</button></div>`);if(shown)store.set('hSeen',crit[crit.length-1].time);return}
+ if(h.due&&PS().due&&!busyPrint()&&S.view!=='health'&&!(h.report&&h.report.running))autoPop('due-'+h.due,`<h3>${icon('tools')} ${h.due==='first'?'Welcome to Fused OS':'Self-test due'}</h3><p class="lbl" style="margin-top:8px">${h.due==='first'?'Run a first self-test so Fused learns how your printer normally behaves: homing, motors, probe and bed, heaters, fans, sensors and every tool.':'It has been '+h.every_h+' print hours since the last self-test. A quick check now catches wear early.'}</p>
+  <p class="lbl" style="margin-top:14px">Remind me later:</p><div class="btns" style="justify-content:space-between;margin-top:6px;flex-wrap:wrap">${laterBtns('due-'+h.due)}<button class="pri" data-act="hrun" data-q="${h.due==='first'?0:1}">Start self-test</button></div>`)},4000);
 Object.assign(A,{hack:()=>{G('FUSED_HEALTH_ACK');closeDlg()},hopen:()=>{closeDlg();location.hash='#health'}});
 {const oh=RES.selftest;RES.selftest=()=>HV()?`<p class="lbl">The full printer self-test now runs on the printer itself, with history and wear forecasts.</p><a href="#health" class="pill ok" style="display:inline-block;margin-top:6px">Open Health &amp; self-test</a>`:oh()}
 {const oh=PAGES.sensors.html;PAGES.sensors.html=()=>{const h=oh();return HV()?h.replace(/<label class="toggle"><input type="checkbox" data-chg="stheat"[^]*?<button class="pri" data-act="selftest">Run self-test<\/button>/,''):h}}
@@ -2350,7 +2371,7 @@ Object.assign(A,{mtf:b=>{S.mtf=b.dataset.f;refreshRes()},
  madd:()=>dlg(`<h3>New maintenance task</h3><label class="lbl" style="display:block;margin-top:10px">Task<input type="text" id="mn" placeholder="e.g. Replace hotend sock"></label><div class="row" style="gap:10px;margin-top:8px"><label class="lbl">Every (print hours)<input type="number" id="mh" value="100" style="width:110px"></label><label class="lbl">or every (days)<input type="number" id="md" value="0" style="width:110px"></label><label class="lbl">Area<select id="mc">${Object.entries(MCAT).map(([k,[l]])=>`<option value="${k}"${k==='custom'?' selected':''}>${l}</option>`).join('')}</select></label></div><div class="btns" style="justify-content:flex-end;margin-top:14px"><button data-close>Cancel</button><button class="pri" data-act="maddgo">Add</button></div>`),
  maddgo:()=>{const n=$('#mn').value.trim();if(!n)return toast('Enter a task name','err');S.mt.tasks.push({id:'c'+Date.now(),n,h:+$('#mh').value||0,d:+$('#md').value||0,cat:$('#mc').value});closeDlg();msave()}});
 /* maintenance: a quiet daily notice (the badge on Maintenance shows the count) */
-setInterval(()=>{if(!S.mt||!S.conn||busyPrint())return;const day=new Date().toDateString();if(store.get('mtRemind')===day)return;const due=S.mt.tasks.filter(t=>mstate(t).due);if(!due.length)return;store.set('mtRemind',day);toast(`${due.length} maintenance task${due.length>1?'s are':' is'} due: see Maintenance`)},30000);
+setInterval(()=>{if(!S.mt||!S.conn||busyPrint()||!PS().mt)return;const day=new Date().toDateString();if(store.get('mtRemind')===day)return;const due=S.mt.tasks.filter(t=>mstate(t).due);if(!due.length)return;store.set('mtRemind',day);toast(`${due.length} maintenance task${due.length>1?'s are':' is'} due: see Maintenance`)},30000);
 
 
 /* ================= Machine page, reworked: system, services, hardware scan, config files ================= */
@@ -2501,10 +2522,13 @@ A.reloadnow=()=>location.reload();
 /* 3. Klipper restarted or the config changed: everything that depends on it reloads */
 {let ks=null;setInterval(()=>{const k=kstate();if(ks&&ks!=='ready'&&k==='ready'){S.cfgList=null;S.hwScan=null;S.farmCam={};S.mt=null;setTimeout(()=>{if(S.view!=='machine'||!S.cfgOpen)render()},1500)}ks=k},1000)}
 /* 4. pending SAVE_CONFIG (after calibrations): one banner with Save & restart */
+RES.duechip=()=>{const h=HV();if(!h||!h.due||busyPrint()||h.report?.running)return'';const sn=popSnoozed('due-'+h.due);
+ return `<div class="scfg duec">${icon('tools')}<span><b>${h.due==='first'?'First-time self-test recommended':'Self-test due'}</b><span class="lbl"> ${h.due==='first'?'Fused learns how your printer normally behaves.':h.every_h+' print hours since the last one.'}${sn?' Reminder snoozed.':''}</span></span><div class="btns"><button data-act="duelater" data-k="due-${esc(h.due)}">Later</button><button class="pri" data-act="hrun" data-q="${h.due==='first'?0:1}">Start</button></div></div>`};
+A.duelater=b=>dlg(`<h3>${icon('tools')} Remind me about the self-test</h3><div class="btns" style="margin-top:12px">${laterBtns(b.dataset.k)}</div><div class="btns" style="justify-content:flex-end;margin-top:12px"><button data-close>Cancel</button></div>`);
 RES.savecfg=()=>{const p=st('configfile','save_config_pending');if(!p)return'';const it=st('configfile','save_config_pending_items')||{};return `<div class="scfg">${icon('save')}<span><b>New calibration values are waiting to be saved</b><span class="lbl"> ${esc(Object.keys(it).join(', ')||'')}</span></span><button class="pri" data-act="savecfgnow">Save &amp; restart</button></div>`};
 A.savecfgnow=async()=>{if(busyPrint())return toast('Finish the print first','err');if(await ask('Save the new values?','Runs SAVE_CONFIG: printer.cfg is updated and Klipper restarts.','Save & restart'))G('SAVE_CONFIG')};
-{const oh=PAGES.dashboard.html;PAGES.dashboard.html=()=>'<div data-res="savecfg"></div>'+oh()}
-{const oh=PAGES.health.html;PAGES.health.html=()=>'<div data-res="savecfg"></div>'+oh();const om=PAGES.health.mount;PAGES.health.mount=()=>{om&&om();const al=HV()?.alerts||[];if(al.length)store.set('hSeen',Math.max(store.get('hSeen',0),...al.map(a=>a.time)));notifyBadge()}}
+{const oh=PAGES.dashboard.html;PAGES.dashboard.html=()=>'<div data-res="savecfg"></div><div data-res="duechip"></div>'+oh()}
+{const oh=PAGES.health.html;PAGES.health.html=()=>'<div data-res="savecfg"></div><div data-res="duechip"></div>'+oh();const om=PAGES.health.mount;PAGES.health.mount=()=>{om&&om();const al=HV()?.alerts||[];if(al.length)store.set('hSeen',Math.max(store.get('hSeen',0),...al.map(a=>a.time)));notifyBadge()}}
 A.hack=()=>{const al=HV()?.alerts||[];if(al.length)store.set('hSeen',Math.max(...al.map(a=>a.time)));G('FUSED_HEALTH_ACK');closeDlg();notifyBadge()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b){if(!e.target.closest('#pmenu'))$('#pmenu').hidden=true;return}if(A[b.dataset.act]){e.preventDefault();if(b.dataset.act!=='power')$('#pmenu').hidden=true;A[b.dataset.act](b)}});

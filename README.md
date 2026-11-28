@@ -198,6 +198,10 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.7.2
+- "Remind me later" on reminders: choose when it comes back (default 1 h, 4 h, tomorrow). Snoozed reminders stay as a small card on Dashboard and Health.
+- Settings → Reminders & pop-ups: edit the Later choices, how soon a closed pop-up returns, the gap between pop-ups, which pop-ups and notices are on, self-test interval, and reset snoozes.
+
 ## v0.7.1 fixes
 
 - **Self-test results now reach the dashboard on real printers.** Klipper cuts a G-code line at any `;` and rejects values containing apostrophes. The self-test request used `;` separators, and results contained text like "Pi's", so Klipper rejected them. Every value sent to Klipper now goes through one encoder (`klit` in `guard/fused_guard.py`, `klit` in the dashboard) that escapes `; # ' "` and special characters. Messages are cleaned the same way, and file and plate names in macros are encoded safely.
