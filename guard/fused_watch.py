@@ -95,11 +95,8 @@ class Watch(threading.Thread):
 
     # --- io
     def var(self, k, v):
-        if isinstance(v, str):
-            v = "'\"%s\"'" % v.replace('"', "'")
-        elif isinstance(v, (dict, list)):
-            v = '"%s"' % repr(v).replace('"', "'")
-        self.mr.gcode("SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE=%s" % (MACRO, k, v))
+        from fused_guard import setvar
+        setvar(self.mr, MACRO, k, v)
 
     def event(self, part, sev, title, detail, key=None, cooldown=600):
         key = key or (part + title)
@@ -110,7 +107,7 @@ class Watch(threading.Thread):
         e = {"time": now, "part": part, "sev": sev, "title": title, "detail": detail}
         self.events = (self.events + [e])[-30:]
         log.warning("%s %s: %s - %s", sev, part, title, detail)
-        self.mr.gcode('RESPOND %sMSG="Fused Watch: %s - %s"' % ("TYPE=error " if sev == "crit" else "", (part + ": " + title).replace('"', "'"), detail.replace('"', "'")))
+        self.mr.say("Fused Watch: %s: %s - %s" % (part, title, detail), sev == "crit")
         if self.health:
             self.health.alert(part, "fail" if sev == "crit" else "warn", "%s: %s. %s" % (part, title, detail))
         self.var("events", self.events[-12:])
@@ -298,7 +295,7 @@ class Watch(threading.Thread):
         if worst and abs(worst[1]) > float(self.cfg.get("step_lost_mm", 0.1)):
             self.event(worst[0], "warn", "Skipped steps during the print", "%s is %.2f mm off after re-homing: lower acceleration, raise run_current, or check the belt and pulley grub screws." % (worst[0], worst[1]))
         else:
-            self.mr.gcode('RESPOND MSG="Fused Watch: no skipped steps (%s)"' % ", ".join("%s %+.3f mm" % kv for kv in out.items()))
+            self.mr.say("Fused Watch: no skipped steps (%s)" % ", ".join("%s %+.3f mm" % kv for kv in out.items()))
 
     # --- loop
     def run(self):
@@ -336,7 +333,7 @@ class Watch(threading.Thread):
                         self.refs.pop(k, None)
                         if k in self.models:
                             self.models[k] = HeaterModel(k)
-                    self.save_refs(); self.mr.gcode('RESPOND MSG="Fused Watch: relearning %s"' % h)
+                    self.save_refs(); self.mr.say("Fused Watch: relearning %s" % h)
                 if was and not printing:
                     self.flush_load()
                     for h, m in self.models.items():

@@ -198,6 +198,31 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.7.1 fixes
+
+- **Self-test results now reach the dashboard on real printers.** Klipper cuts a G-code line at any `;` and rejects values containing apostrophes. The self-test request used `;` separators, and results contained text like "Pi's", so Klipper rejected them. Every value sent to Klipper now goes through one encoder (`klit` in `guard/fused_guard.py`, `klit` in the dashboard) that escapes `; # ' "` and special characters. Messages are cleaned the same way, and file and plate names in macros are encoded safely.
+- **One pop-up manager.**
+  - Only critical problems interrupt you, grouped into one pop-up.
+  - Warnings become a notice plus a badge on Health.
+  - Nothing pops up while you type or edit, in the first 15 s, or within 90 s of another pop-up.
+  - "Later" keeps it quiet for days.
+  - The wizard does not reopen after you close it.
+- **Config editor.**
+  - Click a file to open it.
+  - Line numbers, line and column position, an "Unsaved" marker, and a warning before discarding changes.
+  - Ctrl+S saves.
+  - The Fused pack files in `fused/` open read-only, because they come with OTA updates; put your changes in printer.cfg.
+- **No manual reloads.**
+  - The page reloads itself when a new Fused OS version lands (OTA or git pull).
+  - After a Klipper restart, objects, files and lists refresh.
+  - Pending SAVE_CONFIG values show one "Save & restart" banner.
+- **Self-test.**
+  - Auto fans (hotend, controller) are checked while hot, so "0 rpm" on a cold printer is no longer a failure.
+  - A hotend fan that does not spin while hot fails.
+  - Missing optional parts no longer count as a warning.
+  - Klipper's own error text is shown instead of "HTTP Error 400".
+- **Tests:** `tests/` holds a stand-in Klipper/Moonraker and a browser test of the live path.
+
 ## New in v0.7
 
 - **Self-test wizard** (Health page, or the pop-up on first boot):

@@ -177,16 +177,11 @@ class Health(threading.Thread):
 
     # --- io
     def var(self, k, v):
-        if isinstance(v, str):
-            v = "'\"%s\"'" % v.replace('"', "'")
-        elif isinstance(v, bool):
-            v = "True" if v else "False"
-        elif isinstance(v, (dict, list)):
-            v = '"%s"' % repr(v).replace('"', "'")
-        self.mr.gcode("SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE=%s" % (MACRO, k, v))
+        from fused_guard import setvar
+        setvar(self.mr, MACRO, k, v)
 
     def say(self, m, err=False):
-        self.mr.gcode('RESPOND %sMSG="Fused Health: %s"' % ("TYPE=error " if err else "", m.replace('"', "'")))
+        self.mr.say("Fused Health: " + m, err)
 
     def get(self, path):
         with urllib.request.urlopen(self.mr.url + path, timeout=8) as r:
@@ -515,8 +510,16 @@ class Health(threading.Thread):
                         if time.time() - t1 - reached > 15:
                             break
                     time.sleep(1)
+                hf_bad = []
+                if h != "heater_bed":                      # hotend fans must spin while the hotend is hot
+                    for f in [o for o in objs if o.startswith("heater_fan")]:
+                        fv = st(f).get(f) or {}
+                        if fv.get("rpm") is not None and (fv.get("speed") or 0) > 0.1 and (fv.get("rpm") or 0) < 300:
+                            hf_bad.append(f.split(" ")[-1])
                 G("SET_HEATER_TEMPERATURE HEATER=%s TARGET=0" % h)
                 name = h if h != "extruder" else "extruder"
+                if hf_bad:
+                    res.append("NOT spinning while hot: %s" % ", ".join(hf_bad))
                 if reached:
                     rate = (tgt - t0) / reached; self.add("heater.%s.rate" % name, rate); self.add("heater.%s.over" % name, max(0, peak - tgt))
                     res.append("%s %.1f °C/s" % (h, rate))
@@ -531,7 +534,10 @@ class Health(threading.Thread):
             for f, v in q.items():
                 if (v or {}).get("rpm") is None:
                     continue
-                if f.startswith(("fan_generic", "fan")) and not f.startswith(("heater_fan", "controller_fan")):
+                auto = f.startswith(("heater_fan", "controller_fan"))
+                if auto and (v.get("speed") or 0) < 0.1:
+                    out.append("%s auto (checked in the heater test)" % f.split(" ")[-1]); continue
+                if f.startswith(("fan_generic", "fan")) and not auto:
                     cmd = "M106 S255" if f == "fan" else "SET_FAN_SPEED FAN=%s SPEED=1" % f.split(" ")[1]
                     off = "M106 S0" if f == "fan" else "SET_FAN_SPEED FAN=%s SPEED=0" % f.split(" ")[1]
                     G(cmd); time.sleep(4); r = st(f)[f].get("rpm") or 0; G(off)
@@ -577,7 +583,7 @@ class Health(threading.Thread):
         def filament():
             fs = [o for o in objs if o.startswith(("filament_switch_sensor", "filament_motion_sensor", "hall_filament_width_sensor"))]
             if not fs:
-                return {"status": "skip", "detail": "no filament sensors", "missing": [{"part": "Filament sensors", "where": "one per tool, to free endstop pins", "config": "[filament_switch_sensor t0]", "why": "runout and backup spool"}]}
+                return {"status": "skip", "detail": "no filament sensors", "missing": [{"part": "Filament sensor", "where": "one per tool, to free endstop pins", "config": "[filament_switch_sensor t0]", "why": "runout and backup spool"}]}
             q = st(*fs)
             empty = [k.split(" ")[-1] for k, v in q.items() if v.get("filament_detected") is False]
             return {"status": "warn" if empty else "pass", "detail": ("no filament: " + ", ".join(empty)) if empty else "%d sensors see filament" % len(fs)}
@@ -675,7 +681,7 @@ class Health(threading.Thread):
                 need(bool(self.cfg.get("nozzle_cam_url", "").strip()), "Nozzle camera", "USB microscope pointing up at the nozzles, at a fixed spot on the frame",
                      "nozzle_cam_url = http://127.0.0.1/webcam2/?action=snapshot  (guard.conf)", "automatic tool X/Y offsets")
             need(any(o.startswith("tmc") for o in objs), "Smart stepper drivers (TMC UART/SPI)", "Driver UART/SPI pins in each stepper's [tmc...] section", "[tmc2209 stepper_x]\nuart_pin: <pin>\nrun_current: 1.2", "driver fault detection")
-            st2 = "pass" if not miss else "warn"
+            st2 = "pass"          # optional parts are listed under "Not connected", not counted as a fault
             return {"status": st2, "detail": "%d connected, %d not connected%s" % (len(found), len(miss), (": " + ", ".join(m["part"] for m in miss)) if miss else ""),
                     "found": found, "missing": miss}
 
@@ -785,7 +791,7 @@ class Health(threading.Thread):
                     self.var("request", "")
                     if req.startswith("selftest"):
                         # selftest | selftest_quick | selftest:quick=1;steps=a,b;calib=shaper,pid,mesh
-                        opt = dict(kv.split("=", 1) for kv in req.split(":", 1)[1].split(";") if "=" in kv) if ":" in req else {}
+                        opt = dict(kv.split("=", 1) for kv in re.split(r"[|;]", req.split(":", 1)[1]) if "=" in kv) if ":" in req else {}
                         self.selftest(quick=req == "selftest_quick" or opt.get("quick") == "1",
                                       only=[x for x in opt.get("steps", "").split(",") if x] or None,
                                       calib=[x for x in opt.get("calib", "").split(",") if x])

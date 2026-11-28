@@ -25,12 +25,52 @@ temps (host / MCU / chamber limits) and filament (runout while printing).
 State goes to the _FUSED_GUARD macro so the dashboard and Klipper both see it.
 Each check is switched on/off and set to pause or notify from the dashboard.
 """
-import configparser, io, json, logging, os, sys, time, urllib.parse, urllib.request
+import configparser, io, json, logging, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 log = logging.getLogger("fused-guard")
 CAM_CHECKS = ["spaghetti", "plate", "foreign", "first_layer", "detach", "layer_shift"]
 SENSOR_CHECKS = ["fans", "heaters", "drivers", "temps", "filament", "extrusion", "door"]
 CAM_CHECKS += ["plate_type", "chute"]
+
+
+def klit(v):
+    """A Python literal that survives Klipper's G-code parser: Klipper cuts a line at any ';',
+    shlex-splits the parameters ('#' comments, quotes) and then runs ast.literal_eval on VALUE.
+    Strings are double-quoted with every risky character escaped (\\xNN / \\uNNNN), so the
+    literal never contains ; # ' or a raw quote and can be wrapped in single quotes."""
+    if v is None:
+        return "None"
+    if isinstance(v, bool):
+        return "True" if v else "False"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return "None" if v != v or v in (float("inf"), float("-inf")) else repr(round(v, 6))
+    if isinstance(v, str):
+        out = []
+        for ch in v:
+            o = ord(ch)
+            if ch in "\\\"'#;*" or o < 32 or o == 127:
+                out.append("\\x%02x" % o)
+            elif o > 126:
+                out.append("\\u%04x" % o if o < 0x10000 else "\\U%08x" % o)
+            else:
+                out.append(ch)
+        return '"' + "".join(out) + '"'
+    if isinstance(v, dict):
+        return "{" + ",".join("%s:%s" % (klit(k if isinstance(k, (int, float)) else str(k)), klit(x)) for k, x in v.items()) + "}"
+    if isinstance(v, (list, tuple, set)):
+        return "[" + ",".join(klit(x) for x in v) + "]"
+    return klit(str(v))
+
+
+def kmsg(m):
+    """Text for RESPOND MSG="...": no ';' (Klipper treats it as a comment) and no double quotes."""
+    return str(m).replace(";", ",").replace('"', "'").replace("\n", " ").replace("\r", " ")
+
+
+def setvar(mr, macro, k, v):
+    mr.gcode("SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE='%s'" % (macro, k, klit(v)))
 
 
 class Moonraker:
@@ -40,8 +80,15 @@ class Moonraker:
     def _req(self, path, data=None, timeout=10):
         req = urllib.request.Request(self.url + path, data=data,
                                      headers={"Content-Type": "application/json"} if data else {})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode())["result"]
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode())["result"]
+        except urllib.error.HTTPError as e:            # surface Klipper's own message
+            try:
+                msg = json.loads(e.read().decode())["error"]["message"]
+            except Exception:
+                msg = str(e)
+            raise RuntimeError(msg) from None
 
     def objects(self):
         return self._req("/printer/objects/list")["objects"]
@@ -60,11 +107,10 @@ class Moonraker:
             return []
 
     def set_var(self, name, value):
-        if isinstance(value, str):
-            value = "'\"%s\"'" % value.replace('"', "'")
-        elif isinstance(value, (dict, list)):
-            value = '"%s"' % repr(value).replace('"', "'")
-        self.gcode("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=%s VALUE=%s" % (name, value))
+        setvar(self, "_FUSED_GUARD", name, value)
+
+    def say(self, msg, err=False):
+        self.gcode('RESPOND %sMSG="%s"' % ("TYPE=error " if err else "", kmsg(msg)))
 
 
 def fetch(url, timeout=5):
@@ -302,7 +348,7 @@ class Guard:
         self.set(check, "alert", msg=msg, t=int(time.time()))
         act = ccfg.get(check, {}).get("action", "pause")
         log.warning("%s: %s", check, msg)
-        self.mr.gcode("_FUSED_GUARD_TRIGGER CHECK=%s SCORE=%.3f ACTION=%s MSG=\"%s\"" % (check, score, act, msg.replace('"', "'")))
+        self.mr.gcode("_FUSED_GUARD_TRIGGER CHECK=%s SCORE=%.3f ACTION=%s MSG=\"%s\"" % (check, score, act, kmsg(msg)))
 
     # ---- camera checks
     def plate_type(self, g, want, ccfg):
@@ -594,7 +640,7 @@ class Guard:
                         self._save("guard_ref_%s.jpg" % req[10:].replace("/", "_"), jpeg)
                         if not os.path.exists(os.path.join(self.dir, "guard_ref.jpg")):
                             self._save("guard_ref.jpg", jpeg); self.ref = fr
-                        self.mr.gcode('RESPOND MSG="Fused Guard: reference for plate %s saved"' % req[10:])
+                        self.mr.say("Fused Guard: reference for plate %s saved" % req[10:])
                     elif req.startswith("preflight"):
                         self.geometry(fr, g, st)
                         ok = self.preflight(fr, jpeg, ccfg, req[10:] if req.startswith("preflight:") else "")

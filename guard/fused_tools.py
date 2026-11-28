@@ -146,16 +146,11 @@ class Tools(threading.Thread):
 
     # --- helpers
     def var(self, k, v):
-        if isinstance(v, str):
-            v = "'\"%s\"'" % v.replace('"', "'")
-        elif isinstance(v, bool):
-            v = "True" if v else "False"
-        elif isinstance(v, (dict, list)):
-            v = '"%s"' % repr(v).replace('"', "'")
-        self.mr.gcode("SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE=%s" % (self.MACRO, k, v))
+        from fused_guard import setvar
+        setvar(self.mr, self.MACRO, k, v)
 
     def say(self, msg, err=False):
-        self.mr.gcode('RESPOND %sMSG="Fused Tools: %s"' % ("TYPE=error " if err else "", msg.replace('"', "'")))
+        self.mr.say("Fused Tools: " + msg, err)
 
     def save(self):
         if not self.dirty or time.time() - self.saved_t < 30:
