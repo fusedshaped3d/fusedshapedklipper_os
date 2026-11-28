@@ -198,6 +198,12 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.9.0
+- **AI Guard v4** (`guard/fused_vision.py`): grades every frame first (light, focus, frozen camera) and skips frames it can't trust; splits the plate into 192 areas that each learn their normal look; ignores the moving toolhead; an area must stay abnormal in 3 of 5 frames; tangled shapes (spaghetti, blobs) score high while straight printed walls don't. On the synthetic benchmark (`tests/guard_eval.py`: 40 normal prints with light changes, hands, glare and a moving toolhead, plus 40 failures) v4 caught 39/40 failures with 0 false alarms; v3 caught 3/40. Real-camera results depend on the camera, light and angle.
+- **Alert window**: a Guard alert now opens a window with the snapshot, the detection box, how sure it is and what to do: Resume, False alarm (the AI gets slightly less sensitive for that check and relearns the scene), Cancel print, Watch camera. Sound and vibration on phones.
+- **Live overlay** on the AI Guard camera: the areas being watched and the detection box; camera health (light, focus).
+- **Machine behaviour** (`guard/fused_behaviour.py`): learns this printer's normal fan speeds, heater power and electronics temperature in each situation and warns about lasting changes: a fan slowing down or wobbling, a hotend or bed needing more power (sock missing, draft, ageing heater), a hotend using less power while printing (partial clog), electronics running warmer. Shown on the Health page.
+
 ## v0.8.1
 - Self-test never hangs: if a step errors, the service ends the test with the reason instead of leaving it "running"; a test left running by a crash is cleared on start; requests are picked up within 2 s.
 - The self-test window notices when the Fused service stops answering and offers Restart Fused service / End test now, with the SSH commands to see why.

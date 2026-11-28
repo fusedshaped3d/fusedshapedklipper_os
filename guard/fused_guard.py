@@ -28,7 +28,7 @@ Each check is switched on/off and set to pause or notify from the dashboard.
 import configparser, io, json, logging, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 log = logging.getLogger("fused-guard")
-CAM_CHECKS = ["spaghetti", "plate", "foreign", "first_layer", "detach", "layer_shift"]
+CAM_CHECKS = ["camera", "spaghetti", "plate", "foreign", "first_layer", "detach", "layer_shift"]
 SENSOR_CHECKS = ["fans", "heaters", "drivers", "temps", "filament", "extrusion", "door"]
 CAM_CHECKS += ["plate_type", "chute"]
 
@@ -254,8 +254,19 @@ class Guard:
         self.dir = os.path.expanduser(cfg.get("data_dir", "~/printer_data/config/fused"))
         self.snap = cfg.get("snapshot_url", "").strip()
         self.img = Img()
-        kind = cfg.get("detector", "edges")
-        self.det = OnnxDetector(cfg, self.img) if kind == "onnx" else EdgeDetector(cfg, self.img)
+        kind = cfg.get("detector", "v4")
+        global annotate, toolhead_mask
+        from fused_vision import SpaghettiV4, Quality, annotate, toolhead_mask
+        self.res_alert_msg, self.res_alert_t, self.tool_mask = "", 0, None
+        self.v4 = SpaghettiV4(cfg)                        # "edges" in an old guard.conf also gets v4
+        self.quality = Quality(cfg)
+        self.det = OnnxDetector(cfg, self.img) if kind == "onnx" else EdgeDetector(cfg, self.img) if kind == "edges_v3" else None
+        self.learnf = os.path.join(os.path.expanduser(cfg.get("data_dir", "~/printer_data/config/fused")), "guard_learn.json")
+        try:
+            self.learned = json.load(open(self.learnf))
+        except Exception:
+            self.learned = {}
+        self.learned.setdefault("offset", {}); self.learned.setdefault("false", {}); self.learned.setdefault("true", {})
         f = lambda k, d: [float(v) for v in cfg.get(k, d).split(",")]
         self.r_bed, self.r_plate = f("roi", "0.15,0.45,0.85,0.95"), f("roi_plate", "0.05,0.82,0.95,0.99")
         self.ref = self._load_ref()
@@ -271,7 +282,9 @@ class Guard:
         self.hist = {}           # layer -> frame (for detach / shift checks)
         self.fl_done = False
         self.cnt = {}
-        self.det.reset()
+        self.v4.reset(); self.quality.reset()
+        if self.det:
+            self.det.reset()
 
     def _load_ref(self):
         p = os.path.join(self.dir, "guard_ref.jpg")
@@ -403,9 +416,46 @@ class Guard:
             self._save("guard_alert.jpg", jpeg)
         return ok
 
+    def feedback(self, req):
+        """feedback:false:<check> after a false alarm, feedback:true:<check> after a real failure."""
+        _, kind, check = (req.split(":") + ["", ""])[:3]
+        off = self.learned["offset"].get(check, 0.0)
+        if kind == "false":
+            off = min(0.25, off + 0.05)
+            self.learned["false"][check] = self.learned["false"].get(check, 0) + 1
+            self.v4.reset()                              # the scene changed: learn it again
+            self.mr.say("Fused Guard: thanks, %s is now a little less sensitive (+%d%%)" % (check, off * 100))
+        elif kind == "true":
+            off = max(0.0, off - 0.03)
+            self.learned["true"][check] = self.learned["true"].get(check, 0) + 1
+        elif kind == "reset":
+            off = 0.0
+        self.learned["offset"][check] = round(off, 3)
+        try:
+            json.dump(self.learned, open(self.learnf, "w"))
+        except Exception as e:
+            log.warning("could not save %s: %s", self.learnf, e)
+        self.mr.set_var("learned", self.learned)
+
+    def camera_check(self, g, st, masks):
+        q = self.quality.check(g)
+        self.res["camera"] = {"state": "ok" if q["ok"] else "warn", "msg": ("Camera: " + "; ".join(q["issues"])) if q["issues"] else "",
+                              **{k: q[k] for k in ("brightness", "contrast", "sharpness", "sharp_normal")}}
+        if self.ref is not None and self.ref.shape == g.shape and getattr(self, "_camchk", 0) < time.time() - 60:
+            self._camchk = time.time()
+            dy, dx, pk = self.img.shift(self.ref, g)
+            if pk > 0.08 and max(abs(dx), abs(dy)) > self.cfg.getfloat("camera_moved_px", 14):
+                self.res["camera"].update(state="warn", msg="Camera seems to have moved (%d,%d px): set the bed corners again" % (dx, dy))
+        pos = ((st.get("motion_report") or {}).get("live_position") or [None, None])[:2]
+        sz = [float(v) for v in self.cfg.get("toolhead_mask_px", "70,110").split(",")]
+        self.tool_mask = toolhead_mask(g.shape, self.H, pos if pos[0] is not None else None, sz)
+        return q["usable"]
+
     def during(self, g, jpeg, layer, ccfg, thr, frames, masks=(None, None)):
         on = lambda c: ccfg.get(c, {}).get("on", c not in ("layer_shift", "chute"))
         bed, foot = masks
+        if not self.camera_check(g, getattr(self, "_st", {}), masks):
+            return                                      # can't trust this frame: don't score it
         if on("chute") and self.cfg.get("roi_chute", ""):
             rc = [float(v) for v in self.cfg.get("roi_chute").split(",")]
             if self.ref is not None:
@@ -415,18 +465,31 @@ class Guard:
                 elif self.res["chute"].get("state") != "alert":
                     self.set("chute", "ok", frac=round(frac, 3))
         if on("spaghetti"):
-            if isinstance(self.det, OnnxDetector):
-                self.det.jpeg = jpeg
-            mask = bed & ~foot if (bed is not None and foot is not None) else None
-            raw = self.det.score(g, mask)
-            a = self.cfg.getfloat("ema_alpha", 0.5)
+            mask = bed & ~foot if (bed is not None and foot is not None) else bed
+            raw = self.v4.score(g, mask, getattr(self, "tool_mask", None))
+            info = dict(self.v4.last)
+            if self.det is not None:                    # ONNX model or the old detector: combined with v4 (noisy-OR)
+                if isinstance(self.det, OnnxDetector):
+                    self.det.jpeg = jpeg
+                other = self.det.score(g, mask)
+                raw = 1 - (1 - raw) * (1 - other)
+                info["model"] = round(other, 3)
+            a = self.cfg.getfloat("ema_alpha", 0.6)
             self.ema = a * raw + (1 - a) * self.ema
             s = round(self.ema, 3)
-            self.res["spaghetti"] = dict(self.res.get("spaghetti", {}), score=s,
-                                         state=self.res.get("spaghetti", {}).get("state") if self.res.get("spaghetti", {}).get("state") == "alert" else "ok")
-            if self.bump("spag", s >= thr, frames):
-                self._save("guard_alert.jpg", jpeg)
-                self.trigger("spaghetti", "Spaghetti or blob detected (%d%%)" % (s * 100), {}, ccfg, s)
+            thr_eff = min(0.97, thr + self.learned["offset"].get("spaghetti", 0.0))
+            st_ = self.res.get("spaghetti", {}).get("state")
+            self.res["spaghetti"] = dict(score=s, thr=round(thr_eff, 2), state="alert" if st_ == "alert" else "learning" if info.get("learning") else "ok",
+                                         **{k: v for k, v in info.items() if k in ("box", "grid", "cells", "strength", "size", "tangle", "growth", "learned", "of", "model")})
+            if st_ == "alert":
+                self.res["spaghetti"].update(msg=self.res_alert_msg, t=self.res_alert_t)
+            if self.bump("spag", s >= thr_eff, frames) or self.bump("spag_hi", s >= 0.97, 2):
+                box = info.get("box")
+                self._save("guard_alert.jpg", annotate(jpeg, box, "Spaghetti %d%%" % (s * 100)))
+                kind = "Spaghetti" if (info.get("tangle") or 0) >= 0.9 else "Blob or spaghetti"
+                self.res_alert_msg = "%s detected (%d%% sure)" % (kind, s * 100); self.res_alert_t = int(time.time())
+                self.trigger("spaghetti", self.res_alert_msg, {}, ccfg, s)
+                self.res["spaghetti"].update(box=box)
         if on("plate") and self.ref is not None:
             dy, dx, peak = self.img.shift(self.img.roi(self.ref, self.r_plate), self.img.roi(g, self.r_plate))
             bad = max(abs(dx), abs(dy)) > self.cfg.getfloat("plate_shift_px", 6) and peak > 0.04
@@ -628,6 +691,8 @@ class Guard:
                 printing = ps.get("state") == "printing"
                 layer = (ps.get("info") or {}).get("current_layer") or 0
                 req = g.get("request") or ""
+                if req.startswith("feedback:"):
+                    self.mr.set_var("request", ""); self.feedback(req); req = ""
                 if req:
                     self.mr.set_var("request", "")
                     jpeg, fr = self.frame()
@@ -648,6 +713,8 @@ class Guard:
                         self.mr.gcode('RESPOND MSG="Fused Guard: plate check %s"' % ("passed" if ok else "FAILED"))
                     elif req == "snapshot":
                         self._save("guard_last.jpg", jpeg)
+                    elif req.startswith("feedback:"):
+                        self.feedback(req)
                     self.push(True)
                 if printing and not was_printing:
                     self.reset_print(); self.ema = 0.0; self.ext_pw = []
@@ -668,11 +735,13 @@ class Guard:
                         self.mr.set_var("state", "watching"); last_state = "watching"
                     jpeg, fr = self.frame()
                     if fr is not None:
-                        masks = self.geometry(fr, g, st)
+                        masks = self.geometry(fr, g, st); self._st = st
                         if self.pre is None and layer <= 1:
                             self.preflight(fr, jpeg, ccfg)
                         self.during(fr, jpeg, layer, ccfg, float(g.get("threshold", 0.6)), int(g.get("frames", 3)), masks)
                         self.mr.set_var("score", self.res["spaghetti"].get("score", 0.0))
+                        if int(time.time()) % 10 < interval:   # a fresh frame for the dashboard's live overlay
+                            self._save("guard_last.jpg", jpeg)
                 elif not printing and g.get("state") not in ("alert", "idle"):
                     self.mr.set_var("state", "idle"); last_state = "idle"
                 self.push()

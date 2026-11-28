@@ -83,6 +83,11 @@ class Watch(threading.Thread):
         self.amb = None; self.objs = []; self.loadbuf = {}; self.cfgset = {}
         self.path = os.path.join(data_dir, "watch.json")
         try:
+            from fused_behaviour import Behaviour
+            self.beh = Behaviour(data_dir, self.event)
+        except Exception as e:
+            log.warning("behaviour model off: %s", e); self.beh = None
+        try:
             self.refs = json.load(open(self.path)).get("refs", {})
         except Exception:
             self.refs = {}
@@ -308,7 +313,8 @@ class Watch(threading.Thread):
                     self.cfgset = (self.mr.query("configfile").get("configfile") or {}).get("settings", {})
                 heaters = [o for o in self.objs if (o.startswith("extruder") and " " not in o) or o == "heater_bed" or o.startswith("heater_generic")]
                 tmcs = [o for o in self.objs if o.startswith("tmc")]
-                q = ["print_stats", "motion_report", "gcode_macro " + MACRO] + heaters + tmcs + [o for o in ("temperature_sensor chamber",) if o in self.objs]
+                extra = [o for o in self.objs if o.split(" ")[0] in ("fan", "fan_generic", "heater_fan", "controller_fan", "temperature_fan", "temperature_sensor")]
+                q = ["print_stats", "motion_report", "gcode_macro " + MACRO] + heaters + tmcs + extra
                 st = self.mr.query(*q)
                 act = st.get("gcode_macro " + MACRO) or {}
                 if not act:
@@ -344,8 +350,16 @@ class Watch(threading.Thread):
                             self.health.add("heater.%s.loss" % h.split(" ")[-1], sorted(L)[len(L) // 2])
                         m.gains, m.losses = [], []
                 was = printing
+                beh = None
+                if self.beh:
+                    try:
+                        beh = self.beh.update(st, self.objs, now, printing, self.amb)
+                    except Exception as e:
+                        log.warning("behaviour: %s", e)
                 if now - self.last_push > 5:
                     self.var("heaters", {k: v for k, v in hs.items() if v}); self.var("drivers", ds); self.last_push = now
+                    if beh is not None and now - getattr(self, "_bpush", 0) > 30:
+                        self.var("behaviour", beh); self._bpush = now
             except Exception as e:
                 log.error("%s", e); self.objs = []; time.sleep(5)
             time.sleep(1)
