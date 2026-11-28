@@ -198,6 +198,12 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.8.0
+- Fix: Klipper halted with "Error loading template FUSED_GUARD_PREFLIGHT" ('#' in a macro). `tests/check_macros.py` now parses every macro the way Klipper does.
+- Updates: a progress window saves your dashboard settings to the printer and backs up printer.cfg to config/backups, then shows download → install → restart → check → done, with what changed. It survives the page reloading and keeps an update history.
+- Printers: addresses are cleaned up (192.168.1.50, host:7125, ws:// or Mainsail links all work); duplicates and this printer are refused; Remove asks first and can be undone; edit the address; offline printers time out after 4 s and say why; Open uses a new tab; demo printers no longer appear on a real printer.
+- Dashboard: system macros hidden (toggle to show), friendlier macro names and search; idle tool heaters fold into one row; console moved left so columns balance.
+
 ## v0.7.2
 - "Remind me later" on reminders: choose when it comes back (default 1 h, 4 h, tomorrow). Snoozed reminders stay as a small card on Dashboard and Health.
 - Settings → Reminders & pop-ups: edit the Later choices, how soon a closed pop-up returns, the gap between pop-ups, which pop-ups and notices are on, self-test interval, and reset snoozes.
