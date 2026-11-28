@@ -1,0 +1,14 @@
+[Unit]
+Description=Fused Guard - print failure detection for Fused OS
+After=moonraker.service
+Wants=moonraker.service
+
+[Service]
+Type=simple
+User=%USER%
+ExecStart=%HOME%/fused-guard-env/bin/python %HOME%/fused-os/guard/fused_guard.py %HOME%/printer_data/config/fused/guard.conf
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

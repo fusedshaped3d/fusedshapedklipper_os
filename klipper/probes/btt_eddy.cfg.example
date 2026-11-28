@@ -1,0 +1,23 @@
+# BTT Eddy (LDC1612) with mainline Klipper probe_eddy_current.
+# Copy into printer.cfg, set the pins, then run:
+#   LDC_CALIBRATE_DRIVE_CURRENT CHIP=btt_eddy
+#   PROBE_EDDY_CURRENT_CALIBRATE CHIP=btt_eddy
+# Fused dashboard: Height map -> "Rapid scan" runs FUSED_MESH MODE=rapid (about 10 s for a full bed).
+[probe_eddy_current btt_eddy]
+sensor_type: ldc1612
+i2c_mcu: eddy
+i2c_bus: i2c0f
+x_offset: 0
+y_offset: 21.42
+z_offset: 1.0
+horizontal_move_z: 2
+[temperature_probe btt_eddy]
+sensor_type: Generic 3950
+sensor_pin: eddy:gpio26
+horizontal_move_z: 2
+[bed_mesh]
+horizontal_move_z: 2
+speed: 300
+mesh_min: 10, 10
+mesh_max: 290, 290
+probe_count: 30, 30

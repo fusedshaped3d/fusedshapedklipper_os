@@ -1,0 +1,13 @@
+# Cartographer 3D (uses its own Klipper plugin: https://docs.cartographer3d.com).
+# Its BED_MESH_CALIBRATE already scans; FUSED_MESH MODE=adaptive passes ADAPTIVE=1 through.
+# Touch mode gives the Z offset without a paper test: CARTOGRAPHER_TOUCH.
+[cartographer]
+serial: /dev/serial/by-id/usb-Cartographer_XXXX
+x_offset: 0
+y_offset: 15
+[bed_mesh]
+zero_reference_position: 150, 150
+speed: 300
+mesh_min: 10, 10
+mesh_max: 290, 290
+probe_count: 50, 50

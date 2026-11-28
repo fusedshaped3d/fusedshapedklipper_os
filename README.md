@@ -1,0 +1,340 @@
+# Fused OS — v0.6
+
+A Klipper-based printer OS by PHEONIXLOGOS 3D: one dashboard for the browser and the printer's touchscreen, with toolchanger support, Fused Guard failure detection, power-loss recovery and over-the-air updates.
+
+```
+fused-os/
+├── dashboard/               Fused UI (index.html, PWA manifest, service worker), served from here
+├── klipper/                 Config pack: include fused/fused.cfg from printer.cfg
+│   ├── fused.cfg            entry point
+│   ├── fused_plr.cfg        power-loss recovery
+│   ├── fused_guard.cfg      AI Guard state and triggers
+│   ├── fused_led.cfg        status lighting
+│   ├── fused_calib.cfg      resonance, belts, vibration sweeps
+│   ├── fused_tools.cfg      toolchanger: offsets, preheat, spools, backup spool, mesh modes
+│   ├── fused_health.cfg     self-test and predictive maintenance
+│   ├── fused_watch.cfg      motor and heater fault detection
+│   ├── fused_dry.cfg        filament dryer (optional)
+│   └── probes/              eddy probe templates
+├── guard/                   fused-guard service: Guard, Analysis, Tools, Health, Watch, NFC
+├── moonraker/               OTA update entry, notifications template
+├── nginx/fused-ui           serves the dashboard on port 80
+└── scripts/                 install.sh, kiosk.sh
+```
+
+## Install on a Raspberry Pi
+
+1. **Pi OS and Klipper.** Flash *Raspberry Pi OS Lite (64-bit)* with Raspberry Pi Imager (set hostname, Wi-Fi, user and SSH there). SSH in, then install Klipper, Moonraker and Mainsail with KIAUH:
+   ```bash
+   sudo apt update && sudo apt install -y git
+   git clone https://github.com/dw-0/kiauh.git && ./kiauh/kiauh.sh
+   ```
+2. **Firmware for the RP2350B board.** Mainline Klipper supports the RP2350 and the RP2350B's extra pins:
+   ```bash
+   cd ~/klipper && make menuconfig   # Raspberry Pi RP2040/RP235x, rp2350, No bootloader, USBSERIAL
+   make
+   ```
+   Hold BOOTSEL, plug the board into the Pi by USB, then `make flash FLASH_DEVICE=2e8a:000f` (or copy `out/klipper.uf2` to the RPI-RP2 drive). Find it with `ls /dev/serial/by-id/` and put that path in `[mcu] serial:`.
+3. **Toolchanger plugin.** Install klipper-toolchanger (viesturz) and set up your `[toolchanger]` and `[tool T0]`…`[tool T7]` sections. Fused OS reads the `toolchanger` and `tool Tn` objects.
+4. **Fused OS:**
+   ```bash
+   git clone https://github.com/vigneshvicky0246/fused-os.git ~/fused-os
+   ~/fused-os/scripts/install.sh                 # add --tailscale and/or --kiosk if wanted
+   ```
+   Open `http://<pi-address>/`. Mainsail stays available on port 81.
+
+The installer:
+- links the config pack into `~/printer_data/config/fused/` and adds `[include fused/fused.cfg]` to printer.cfg
+- serves the dashboard straight from `~/fused-os/dashboard` on port 80 (Mainsail or Fluidd moves to port 81, with a backup of its nginx file)
+- installs and starts the `fused-guard` service (Guard, Tools, Health, Watch)
+- registers OTA updates and the print queue with Moonraker
+
+Then set up your slicer:
+- turn on "Label objects" (the installer also turns on Moonraker's `enable_object_processing`, so exclude-object works for files from any slicer)
+- add this to the after-layer-change G-code: `_FUSED_PLR_SAVE LAYER={layer_num} Z={layer_z}`
+- add `FUSED_PLR_CLEAR` at the end of PRINT_END and CANCEL_PRINT
+
+In `fused_led.cfg`, set `variable_led`, `variable_count` and `variable_idle_leds` to match your LEDs. You can also change them from the Lights page.
+
+## Dashboard (v0.2, Mainsail / Fluidd style)
+
+Dark app bar with Upload & print, emergency stop and a power menu (firmware restart, Klipper / Moonraker restart, reboot, shutdown). A side drawer collapses to an icon rail and becomes a slide-out menu on phones.
+
+The dashboard is two columns of collapsible panels. Use **Edit layout** to move, swap or hide panels; the layout is saved on each device.
+
+| Panel | What it does |
+|---|---|
+| Status | Job thumbnail, progress, speed, flow, filament, layer, time left and ETA, pause/resume/cancel, Guard and recovery status, recent files when idle |
+| Printer | Live drawing of the toolchanger, or your own photo |
+| Tools | Tool strip with temperatures and filament colours; tap to change tool |
+| Toolhead | X/Y/Z position, jog cross with step sizes, homing (warns on unhomed axes), QGL / Z-tilt / mesh, Z-offset babystep and save, speed and flow factors |
+| Extruder | Tool select, extrude/retract with length and speed, cold-extrude lock, load/unload macros |
+| Temperatures | Table of every heater, thermostat fan and sensor with targets, presets, and a 10-minute graph (tap a colour dot to show or hide a line) |
+| Miscellaneous | Fans, output pins (PWM slider or on/off), LEDs, filament sensors, status lighting, LED effects |
+| Macros, Console, Webcam | As in Mainsail |
+
+### New in v0.4
+
+- **AI Guard v2** (`guard/fused_guard.py`). Each check can be switched on or off and set to pause or notify. There's an alert history, plus reference and last-alert photos.
+  - **Camera checks:**
+    - spaghetti and blobs
+    - **build plate moved or missing** (phase correlation against an empty-plate photo)
+    - **foreign objects or old prints** on the plate before printing
+    - **first layer missing**
+    - **detached part or air printing** (print area stops changing)
+    - experimental **layer shift**
+  - **Sensor checks:** stalled fans (tachometer), weak or runaway heaters, TMC over-temperature, host/MCU/chamber limits, filament runout.
+  - Add `FUSED_GUARD_PREFLIGHT` to PRINT_START so every print begins with a plate check, and capture the empty plate once with `FUSED_GUARD_REFERENCE`.
+- **Resonance lab:** `guard/fused_analysis.py` reads Klipper's CSV files from /tmp and writes summaries to `config/fused/analysis/`. The dashboard draws:
+  - frequency response per axis, with every shaper curve and the peaks marked
+  - a **CoreXY belt-tension comparison** (`FUSED_BELT_TEST`): similarity %, peak difference and which belt to adjust
+  - a **motor vibration vs speed sweep** (`FUSED_VIBRATION_SWEEP AXIS=X`): speeds to avoid and the quietest speeds
+- **Filament & colours:** a multi-colour unit page for Happy Hare (ERCF, Tradrack and similar).
+  - 3D spool lanes with colour, material, status and Spoolman weight, and a live filament-path diagram
+  - load, unload, eject, check and select per lane, plus a tool-to-lane map and endless spool
+  - **colour matching before a multi-colour print** (picks the closest lane by colour and material)
+- **Sensors & Assist:**
+  - every sensor in one view: heaters, humidity and pressure, filament width, door switches, fan RPM, driver temps, MCU load, host load, Moonraker sensors, power devices
+  - a **Fused Assist health score** with rule-based diagnosis and one-tap fixes
+- **Tuning & test prints:**
+  - in-browser G-code generators with 3D preview and upload: pressure-advance lines, flow squares, temperature tower, max volumetric flow, retraction towers, XY skew square
+  - result calculators for each test
+  - live pressure advance per extruder and firmware retraction
+  - extruder rotation-distance calculator that can write printer.cfg
+  - skew correction
+- **Look:**
+  - themes: Graphite, Midnight, OLED black, Carbon, Light; compact density, text size, reduce-motion switch
+  - 3-column dashboard on wide screens
+  - phone bottom bar, phone-landscape icon rail, safe areas for notched phones
+  - panel and page animations
+  - a rotatable **3D printer model** whose part grows with the print and whose docked tools show their filament colour
+
+### New in v0.3
+
+- **3D preview:** a G-code viewer that runs in a background thread.
+  - Colour by tool, feature or height; layer slider; top, front, side and 3D views.
+  - During a print it greys out the part not printed yet, follows the nozzle, and shows excluded objects in red.
+  - The Status panel can show the same live 3D model instead of the thumbnail.
+- **Thumbnail progress:** the job thumbnail fills with colour from the bottom as the print advances, with a glowing line at the current height.
+- **File details:** tap any file to see:
+  - thumbnail and 3D model
+  - slicer, time, filament length and weight
+  - filament types and names, layer height and count, object height, nozzle, first-layer temperatures
+  - tool-change count, and the tools used with their filament colours
+  - Print, Preheat and Delete buttons
+- **Lights page:**
+  - live status-bar strip
+  - printing mode (progress bar in tool colour, tool colour, or white) and brightness
+  - state previews
+  - **turn lights off after idle** (30 s to 1 h, per light), with automatic wake-up
+- **Calibration page:**
+  - Z offset values (live, probe, endstop, pending), with a paper-test helper for PROBE_CALIBRATE and Z_ENDSTOP_CALIBRATE
+  - probe accuracy history with standard deviation ratings
+  - quad gantry level and Z tilt: range against tolerance, and corrections per motor
+  - bed-screw tramming with turn amounts
+  - toolchanger tool offsets, PID tuning
+  - a "results waiting for SAVE_CONFIG" banner
+- **Height map page:** 3D mesh surface, value grid, flatness statistics, adaptive meshing, and profile load, save and remove.
+- **Input shaper & motors page:**
+  - current shaper values; accelerometer check and noise test
+  - calibration results per axis, comparing vibration, smoothing and max acceleration, with one-tap Use
+  - setting the shaper by hand
+  - kinematics and live speed/acceleration limits with Apply and Reset
+  - stepper resolution
+  - TMC drivers: StealthChop or SpreadCycle per motor, run current, temperature and fault flags
+  - Silent / Balanced / Performance noise presets, and autotune buttons when installed
+- **App bar:** a thin progress line, percentage, layer and ETA, a lights-off chip, and progress in the browser tab title.
+
+Pages: Tools, Webcam & Guard, Console, G-code files (thumbnails, search, print, delete, upload), History (totals and jobs), Objects, Recovery, Updates, Machine (system stats and a config file editor with Save & restart), Settings (connection, accent colour, printer photo, e-stop confirm, layout reset).
+
+## How the dashboard builds itself
+
+When it starts, the dashboard reads Moonraker's `printer.objects.list` and sorts every object it finds:
+
+| Klipper object | Dashboard |
+|---|---|
+| `extruder`, `extruder1…N`, `toolchanger` | Tools page, one card per tool, active tool tracking |
+| `heater_bed`, `heater_generic` | Temperatures |
+| `fan`, `fan_generic`, `temperature_fan` | Fans with controls |
+| `heater_fan`, `controller_fan` | Fans, read-only (automatic) |
+| `neopixel`, `dotstar`, `led`, `pca9533/9632`, `led_effect` | Lights, colour, white channel, effects |
+| `temperature_sensor` | Sensors chips + Guard health checks |
+| `filament_switch/motion_sensor` | Guard sensor checks |
+| `exclude_object` | Objects plate map |
+| `gcode_macro *` (not starting with `_`) | Console macro buttons |
+
+If you add a fan or tool in printer.cfg, it appears in the dashboard after a Klipper restart, with no dashboard change.
+
+## Fused Guard (v3)
+
+`guard/fused_guard.py` runs on the printer's host. It takes a frame every few seconds, runs the checks, writes the results to `_FUSED_GUARD`, and calls `_FUSED_GUARD_TRIGGER` after N bad frames in a row. Each check is on/off and pause/notify from the dashboard.
+
+### Algorithms and source files
+
+| Check | Algorithm | File |
+|---|---|---|
+| Camera geometry | Homography (DLT, solved with SVD) from the 4 bed corners you tap in the dashboard; object footprints projected from `exclude_object` polygons | `guard/fused_guard.py` (`homography`, `Guard.geometry`, `poly_mask`) |
+| Spaghetti / blobs | Fine-edge density on a lighting-normalised frame, scored only **outside** the parts' footprint, against a baseline learned in the first layers; EMA smoothing plus N-frame confirmation | `fused_guard.py` (`norm`, `grad`, spaghetti check) |
+| Spaghetti (ML, optional) | YOLO11n object detector exported to ONNX, run with onnxruntime on the CPU | `guard/train/train_guard_model.py` (training), `fused_guard.py` (`detector = onnx`) |
+| Plate moved / missing | Phase correlation (FFT) of the plate edge against the empty-plate reference; peak position = shift, peak height = match | `fused_guard.py` (`shift`) |
+| Wrong plate type | Best match against `guard_ref_<plate>.jpg` references | `fused_guard.py` (`plate_type`) |
+| Foreign object | Gradient-difference against the aligned reference inside the bed mask (ignores lighting changes) | `fused_guard.py` (`gchanged`) |
+| First layer / detached | Change in the print area at layer 2 and every 10 layers | `fused_guard.py` |
+| Air printing / clog | Heater-power drop below the learned extrusion load while E moves | `fused_guard.py` (`extrusion`) |
+| Purge chute | Fill change in a set ROI | `fused_guard.py` |
+| Door, fans, heaters, drivers | Door switch, fan tachometers, heater power vs temperature trend, TMC flags | `fused_guard.py` |
+| Nozzle centre (tool offsets) | Gradient-direction voting over a radius range (Hough-style), sub-pixel centroid, 2x2 camera matrix from 0.5 mm moves | `guard/fused_tools.py` (`nozzle_center`, `toolcal`) |
+| Pressure advance scan | Homography resampling of the plate, integrated-contrast line width, error at speed changes | `fused_tools.py` (`pa_scan`) |
+| Heater faults | Online thermal model (RLS), frozen healthy reference, rule set above | `guard/fused_watch.py` (`HeaterModel`, `Watch.heater`) |
+| Motor faults | TMC flag persistence, StallGuard load, step-counter comparison after re-homing | `fused_watch.py` (`Watch.driver`, `Watch.stepcheck`) |
+| Wear prediction | Median/MAD baseline, robust z, CUSUM, Theil-Sen + Mann-Kendall forecast, Mahalanobis | `guard/fused_health.py` (`analyse`, `mahalanobis_components`) |
+| Resonance, belts, vibration | Welch PSD peaks, belt-path cosine similarity, RMS vs speed | `guard/fused_analysis.py` |
+
+### Accuracy, honestly
+
+The camera checks have been tested on synthetic images only (no false alarm on a 1.4x brightness change; spaghetti score 0 while a part grows, 0.4-0.7 once spaghetti appears). Before trusting auto-pause:
+1. mark the bed corners and save a reference per plate;
+2. run 5-10 prints with every camera check on **notify** and watch the scores;
+3. tune the thresholds in `guard.conf`;
+4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
+
+## New in v0.6
+
+**Toolchanger**
+- Camera tool offsets (`FUSED_TOOL_CAL`): a USB microscope looks up at the nozzles. Each nozzle centre is found by gradient voting (a Hough-style circle finder), and a 0.5 mm move measures camera scale and rotation. In simulation it recovered offsets to within 5 µm; real accuracy depends on your camera, focus and lighting.
+- Smart preheat: indexes every tool change in the file, measures the print rate, and heats each tool just in time. Idle tools drop to standby, and tools the file never uses again turn off. Each tool's heat-up time is learned.
+- Per-tool stats: print hours, changes, filament, heat-up time, nozzle wear.
+
+**Filament**
+- OpenSpool NFC tags through a PN532 reader (`guard/fused_nfc.py`). Tag a spool to a tool, or write a tag.
+- Backup spool: `FUSED_RUNOUT` switches to another tool loaded with the same material and colour. Set the slicer's change-filament G-code to `FUSED_T T=[next_extruder]`.
+
+**Calibration**
+- `FUSED_MESH MODE=adaptive|rapid|full` and eddy-probe templates in `klipper/probes/`.
+- Pressure advance from the camera (`FUSED_PA_SCAN`, beta): looks at the plate from above through the bed homography and measures line width. It needs at least 6 px/mm; below that the result is flagged as low confidence.
+
+**Self-test and predictive maintenance** (`guard/fused_health.py`, `klipper/fused_health.cfg`)
+- `FUSED_SELFTEST` (full) or `QUICK=1`. Offered on first boot and every N print hours (Health page). Checks controllers, host throttling, sensors, filament sensors, camera, homing repeatability, motors and drivers, probe and mesh drift, fans with tachometers, accelerometer, every tool pickup, and heaters.
+- Fused Health model, per metric:
+  1. robust baseline from your own printer (median and MAD)
+  2. robust z-score
+  3. CUSUM drift detection
+  4. Theil-Sen trend with a Mann-Kendall test, giving a wear forecast in print hours
+  5. Mahalanobis distance per part
+  6. pop-up alerts, with "Schedule service" adding the job to Maintenance
+- Simulated tests:
+  - no false warnings on 200 stable fan histories
+  - a wearing fan bearing flagged after a 3.5 % speed drop
+  - a lost heater sock flagged at once
+
+**Motor and heater fault detection** (`guard/fused_watch.py`, `klipper/fused_watch.cfg`). Checks run every second. Klipper's own protections stay on.
+
+Heaters: each one gets a thermal model, dT/dt = a·power − b·(T − ambient), learned online (recursive least squares), plus a frozen copy of how it behaved when healthy.
+
+| Fault | How it is detected | Action |
+|---|---|---|
+| Heater loose / cartridge failing / thermistor out of block | 15 s at full power, rising < 25 % of the healthy model's prediction | heater off + pause (`heater_action`) |
+| Stuck MOSFET / SSR | rising > 0.4 °C/s for 20 s with the heater off | emergency stop M112 (`mosfet_action`) |
+| Weaker heater | heat-up rate < 60 % of when new | warning + wear trend |
+| More heat loss (sock, fan, draft) | power needed to hold > 1.6× normal | warning + wear trend |
+| Loose thermistor plug | spike of more than 5 °C that comes straight back | warning |
+| Frozen sensor | reading unchanged 30 s while the power changes | critical warning |
+| Bad PID tuning | swing over ±1.8 °C for 90 s at a steady target | warning with the PID_CALIBRATE command |
+
+Motors:
+
+| Fault | How it is detected |
+|---|---|
+| Open coil or broken wire | TMC ola/olb while moving |
+| Short circuit | s2ga/s2gb/s2vsa/s2vsb |
+| Driver overheating | otpw/ot and driver temperature |
+| Motor load trend (binding, dry rails, worn idler) | StallGuard sg_result while moving |
+| Skipped steps | `FUSED_STEP_REF` after G28 in PRINT_START and `FUSED_STEP_CHECK` before M84 in PRINT_END: re-homes X/Y and compares the raw step counters. The full self-test adds a stress test of 30 fast zig-zags at max acceleration. |
+
+Simulated hotend results:
+- the loose cartridge was caught 14 s after it slipped (heater off, pause)
+- the stuck MOSFET stopped the printer 19 s in
+- the ageing cartridge, lost sock, loose thermistor and bad PID were each identified
+- no false alarms in 20 × 40-minute prints with random temperature changes and the part fan raising heat loss by up to 35 %
+
+**Business and access**
+- Quote & cost page: price a print from its G-code, with per-kg material prices, electricity, machine time, failure allowance, margin and GST. Copy the quote or print it to PDF.
+- Maintenance planner: tasks by print hours or days, stored in Moonraker's database.
+- Error help: an offline explainer for common Klipper errors. Optionally asks Claude with your own API key.
+- Install as an app: `manifest.webmanifest`, `sw.js`.
+- Remote access: `install.sh --tailscale`.
+- Touchscreen mode: `?kiosk=1`, `scripts/kiosk.sh`.
+
+**Previews**
+- Thumbnails are rendered from the G-code itself in each tool's filament colour. Files without a slicer thumbnail get one too.
+- The status card shows the real model building up live: printed part in colour, the rest ghosted, a glow at the nozzle.
+
+## New in v0.5
+
+- Guard v3 cards: plate type, air printing / clog, purge chute, door; bed-corner calibration; per-plate references; "how it decides" table
+- Alert sound in the browser; printer buzzer (`beeper`)
+- After-print auto power off (host shutdown or a Moonraker power device)
+- Self-test on the Sensors page: controllers, sensors, fans with tachometers, filament sensors, probe, endstops, optional heater test
+- Filament dryer (`fused_dry.cfg`, needs a `[heater_generic dryer]`)
+- Print queue panel (Moonraker `[job_queue]`), "Add to queue" in file details
+- Printers page: several Klipper printers at once
+- Phone notifications through Moonraker's notifier (`moonraker/fused-notify.conf`)
+
+## Power-loss recovery
+
+On every layer change, the slicer calls `_FUSED_PLR_SAVE`. It stores the file name, byte position, Z, tool, temperatures and fan speed in `fused_variables.cfg`. After a reboot, `_FUSED_PLR_BOOT` reports the interrupted job, and the dashboard shows the resume screen.
+
+`FUSED_PLR_RESUME Z_ADJUST= PURGE=` then:
+1. heats the bed
+2. sets the saved Z without homing it, lifts, and homes X/Y
+3. picks and heats the saved tool
+4. purges at `purge_x/purge_y`
+5. restarts the file at the saved byte, which reprints the interrupted layer from its start
+
+Since v0.3 the save also records:
+- relative or absolute extrusion and the E position
+- the X/Y/Z G-code offsets (babystep and tool offsets)
+- the bed-mesh profile
+- the excluded objects
+
+All of them are restored on resume. File names with spaces work.
+
+Limits:
+- If the bed or gantry drops when power is off (some Z setups do), use Z_ADJUST.
+- File names with quote characters aren't supported.
+
+## OTA updates
+
+One Moonraker `git_repo` entry, `fused-os`, updates the dashboard, the Klipper macro pack and the services together. It installs new Python packages and restarts fused-guard and Klipper. Use the Updates page in the dashboard (it refuses while printing) or Mainsail's Machine page.
+
+- **Publish an update:** commit and push to `main`. Every printer on the `dev` channel sees it on the next check.
+- **Stable releases:** set `channel: stable` in `fused-update.conf`, then tag releases (`git tag v0.6.1 && git push --tags`). Printers then only take tagged versions.
+- **Roll back:** on the Pi, `cd ~/fused-os && git checkout v0.6.0 && sudo systemctl restart fused-guard klipper`.
+- **The clone must stay clean:** don't edit files inside `~/fused-os`. Your own settings live in `~/printer_data/config/fused/guard.conf` and in printer.cfg, which updates never touch.
+
+## Demo mode
+
+Open `dashboard/index.html` anywhere off the printer and it runs a simulated 8-tool toolchanger. The demo includes tool changes, fans, LEDs, objects, Guard alerts, power-loss recovery and updates.
+
+On the printer, the dashboard connects to Moonraker by itself. From another device, set the address in Setup.
+
+## Roadmap
+
+- **Phase 1 (this):** dashboard, config pack, Guard pipeline, PLR, OTA through Moonraker.
+- **Phase 2:**
+  - touchscreen kiosk (Chromium on the DSI/HDMI screen, auto-start, screen sleep)
+  - Lottie motion icons
+  - 3D printer model view
+  - per-tool offset calibration UI
+  - filament database
+  - print history and statistics
+  - file manager with thumbnails
+- **Phase 3:**
+  - trained Guard ONNX model and phone push notifications
+  - UPS/GPIO power-fail save mid-layer
+  - Fused OS image (pi-gen/Armbian build), with RAUC A/B system updates and rollback
+- **Phase 4:** docs site, the extra features you approve.
+
+## Licence note
+
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.
