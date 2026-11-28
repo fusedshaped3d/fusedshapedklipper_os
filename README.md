@@ -1,4 +1,4 @@
-# Fused OS — v0.6
+# Fused OS — v0.7
 
 A Klipper-based printer OS by PHEONIXLOGOS 3D: one dashboard for the browser and the printer's touchscreen, with toolchanger support, Fused Guard failure detection, power-loss recovery and over-the-air updates.
 
@@ -197,6 +197,22 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 2. run 5-10 prints with every camera check on **notify** and watch the scores;
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
+
+## New in v0.7
+
+- **Self-test wizard** (Health page, or the pop-up on first boot):
+  1. Prepare: a checklist plus Quick or Full test.
+  2. Optional calibrations, or "Full calibration" for everything this printer supports: gantry leveling, input shaper, belt check, PID for every tool and the bed, bed mesh, and camera tool offsets.
+  3. Live animated checklist. A failed check shows why and the test carries on with the next one. A homing failure skips only the moves that need homing.
+  4. Results: a "What to fix" list with steps, "Not connected" parts with where to connect them and the config to add, Retest (one item or all failed), and Save & restart for new calibration values.
+  - The Sensor inventory step runs first. Macros: `FUSED_SELFTEST QUICK= STEPS= CALIB=`, `FUSED_SELFTEST_STOP`.
+- **Hardware scan** (Machine page, `guard/fused_hw.py`): finds controller boards (USB/serial/CAN), cameras, displays, touch panels, I2C sensors, and every Klipper motor, heater, fan, probe and light. It marks each one as working, not set up (with the config to add) or not found.
+- **Machine page:** system tiles (CPU, temperature, memory, storage, network, under-voltage), services with restart buttons, host reboot/shutdown, log downloads, and config files grouped by folder with search, download, backup and old backups hidden.
+- **Live print panel:** the real model building up in its filament colours, layer, time left, ETA and filament. Print speed modes: Silent 50 %, Normal 100 %, Sport 150 %, Ludicrous 170 % (Silent also halves acceleration). When idle it becomes a "Ready to print" checklist with tool colours and quick actions.
+- **Printers page:** a model library (all Vorons, E3NG, RatRig, toolchangers, Sovol, Qidi, rooted Creality, Elegoo, Snapmaker U1, custom layouts). Detect reads a printer's name and layout and picks the model. Cards show each printer's camera live or your own photo.
+- **Maintenance:** tasks grouped by area with how-to steps, due in hours or days, done-with-note service log, snooze, edit, filters, nozzle wear per tool, a daily reminder pop-up, and clocks that start at install.
+- **Toolhead and Miscellaneous panels:** aligned jog pad, toggle switches, beeper button, light switch plus brightness, cleaner LED rows.
+- **Removed:** Quote & cost.
 
 ## New in v0.6
 

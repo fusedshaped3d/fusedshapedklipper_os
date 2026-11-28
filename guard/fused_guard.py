@@ -50,8 +50,8 @@ class Moonraker:
         q = "&".join(urllib.parse.quote(o) for o in objects)
         return self._req("/printer/objects/query?" + q)["status"]
 
-    def gcode(self, script):
-        return self._req("/printer/gcode/script", json.dumps({"script": script}).encode(), timeout=60)
+    def gcode(self, script, timeout=60):
+        return self._req("/printer/gcode/script", json.dumps({"script": script}).encode(), timeout=timeout)
 
     def webcams(self):
         try:

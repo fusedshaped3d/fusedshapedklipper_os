@@ -364,18 +364,36 @@ class Health(threading.Thread):
         return comps
 
     # --- self-test
-    def step(self, rep, tid, name, fn):
-        self.var("state", "running: " + name); r = {"id": tid, "name": name, "status": "pass", "detail": ""}
+    def push_report(self, rep, plan, cur=None, extra=None):
+        self.var("report", dict({"time": self.t_start, "steps": rep, "plan": plan, "running": True,
+                                 "current": cur, "quick": self.quick}, **(extra or {})))
+
+    def step(self, rep, plan, tid, name, fn):
+        cur = {"id": tid, "name": name, "t": time.time()}
+        self.var("state", "running: " + name); self.push_report(rep, plan, cur)
+        r = {"id": tid, "name": name, "status": "pass", "detail": "", "t": round(time.time())}
         try:
             out = fn()
             if out:
                 r.update(out)
         except Exception as e:
-            r.update(status="fail", detail=str(e)[:200])
-        rep.append(r); self.var("report", {"time": time.time(), "steps": rep, "running": True})
+            msg = str(e)
+            m = re.search(r"'message':\s*'([^']+)'|\"message\":\s*\"([^\"]+)\"", msg)
+            r.update(status="fail", detail=(m.group(1) or m.group(2)) if m else msg[:200])
+        r["secs"] = round(time.time() - cur["t"])
+        rep.append(r); self.push_report(rep, plan)
         return r
 
-    def selftest(self, quick=False):
+    def cancelled(self):
+        try:
+            v = self.mr.query("gcode_macro " + MACRO).get("gcode_macro " + MACRO) or {}
+            if v.get("request") == "cancel":
+                self.var("request", ""); return True
+        except Exception:
+            pass
+        return False
+
+    def selftest(self, quick=False, only=None, calib=()):
         G = self.mr.gcode
         objs = self.mr.objects()
         st = lambda *o: self.mr.query(*o)
@@ -459,7 +477,7 @@ class Health(threading.Thread):
 
         def probe():
             if "probe" not in objs and not any(o.startswith(("probe_eddy_current", "cartographer", "beacon", "bltouch")) for o in objs):
-                return {"status": "skip", "detail": "no probe"}
+                return {"status": "skip", "detail": "no probe", "missing": [{"part": "Bed probe", "where": "probe port on the toolhead board, or an eddy probe", "config": "[probe] / [probe_eddy_current]", "why": "probe and bed checks"}]}
             ax = (st("toolhead")["toolhead"].get("axis_maximum") or [300, 300])
             G("G0 X%.0f Y%.0f Z10 F9000" % (ax[0] / 2, ax[1] / 2))
             zs = []
@@ -522,7 +540,10 @@ class Health(threading.Thread):
                 if r:
                     self.add("fan.%s.rpm" % f.split(" ")[-1], r)
                 (bad if r < 300 else out).append("%s %d rpm" % (f.split(" ")[-1], r))
-            return {"status": "fail" if bad else "pass" if out else "skip", "detail": ", ".join(bad + out) or "no fans with a tachometer"}
+            r = {"status": "fail" if bad else "pass" if out else "skip", "detail": ", ".join(bad + out) or "no fans with a tachometer"}
+            if not out and not bad:
+                r["missing"] = [{"part": "Fan tachometer wires", "where": "fan 3rd wire to a free input pin", "config": "tachometer_pin: ^<pin>", "why": "fan checks"}]
+            return r
 
         def tools():
             tc = st("toolchanger").get("toolchanger") if "toolchanger" in objs else None
@@ -543,7 +564,7 @@ class Health(threading.Thread):
         def accel():
             ac = [o for o in objs if o.split(" ")[0] in ("adxl345", "lis2dw", "lis3dh", "mpu9250", "icm20948")]
             if not ac:
-                return {"status": "skip", "detail": "no accelerometer"}
+                return {"status": "skip", "detail": "no accelerometer", "missing": [{"part": "Accelerometer", "where": "toolhead board SPI or USB", "config": "[adxl345]", "why": "accelerometer check"}]}
             G("ACCELEROMETER_QUERY")
             for line in reversed(self.console(20)):
                 m = re.search(r"\(x, y, z\): ([-\d.]+), ([-\d.]+), ([-\d.]+)", line)
@@ -556,7 +577,7 @@ class Health(threading.Thread):
         def filament():
             fs = [o for o in objs if o.startswith(("filament_switch_sensor", "filament_motion_sensor", "hall_filament_width_sensor"))]
             if not fs:
-                return {"status": "skip", "detail": "no filament sensors"}
+                return {"status": "skip", "detail": "no filament sensors", "missing": [{"part": "Filament sensors", "where": "one per tool, to free endstop pins", "config": "[filament_switch_sensor t0]", "why": "runout and backup spool"}]}
             q = st(*fs)
             empty = [k.split(" ")[-1] for k, v in q.items() if v.get("filament_detected") is False]
             return {"status": "warn" if empty else "pass", "detail": ("no filament: " + ", ".join(empty)) if empty else "%d sensors see filament" % len(fs)}
@@ -564,7 +585,7 @@ class Health(threading.Thread):
         def camera():
             url = self.cfg.get("snapshot_url", "").strip()
             if not url:
-                return {"status": "skip", "detail": "no snapshot_url"}
+                return {"status": "skip", "detail": "no camera", "missing": [{"part": "Chamber camera", "where": "USB camera looking at the plate", "config": "snapshot_url = …  (guard.conf)", "why": "camera checks and AI Guard"}]}
             with urllib.request.urlopen(url, timeout=6) as r:
                 data = r.read()
             from PIL import Image
@@ -572,18 +593,168 @@ class Health(threading.Thread):
             im = Image.open(io.BytesIO(data)).convert("L"); m = sum(im.resize((32, 24)).getdata()) / 768
             return {"status": "warn" if m < 12 else "pass", "detail": "%dx%d, brightness %.0f" % (im.width, im.height, m)}
 
-        steps = [("mcu", "Controllers & host", controllers), ("sensors", "Temperature sensors", sensors), ("filament", "Filament sensors", filament),
+        save = {}
+
+        def console_after(pattern, n=200):
+            out = []
+            for line in self.console(n):
+                out += re.findall(pattern, line)
+            return out
+
+        def shaper():
+            if not any(o.split(" ")[0] in ("adxl345", "lis2dw", "lis3dh", "mpu9250", "icm20948", "resonance_tester") for o in objs):
+                return {"status": "skip", "detail": "no accelerometer", "missing": [{"part": "Accelerometer", "where": "ADXL345 / LIS2DW on the toolhead board SPI, or USB", "config": "[adxl345] + [resonance_tester]", "why": "vibration compensation"}]}
+            G("G28" if "xy" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400")
+            G("SHAPER_CALIBRATE", timeout=900)
+            rec = console_after(r"Recommended shaper_type_(\w) = (\w+), shaper_freq_\w = ([\d.]+)")
+            if not rec:
+                return {"status": "warn", "detail": "finished, but no recommendation found in the console"}
+            vals = {a: {"type": t, "freq": float(f)} for a, t, f in rec[-2:]}
+            save["shaper"] = vals
+            return {"detail": ", ".join("%s: %s @ %.1f Hz" % (a.upper(), v["type"], v["freq"]) for a, v in vals.items()), "values": vals, "save": True}
+
+        def pid():
+            tc = st("toolchanger").get("toolchanger") if "toolchanger" in objs else None
+            hs = []
+            if "pid_all" in calib and tc:
+                hs = [("extruder%s" % (n or "")) for n in tc.get("tool_numbers") or []]
+            else:
+                hs = [(st("toolhead")["toolhead"].get("extruder") or "extruder")]
+            hs.append("heater_bed")
+            out = {}
+            for h in hs:
+                self.var("state", "running: PID " + h)
+                G("PID_CALIBRATE HEATER=%s TARGET=%d" % (h, 60 if h == "heater_bed" else 220), timeout=1200)
+                kv = console_after(r"pid_Kp=([\d.]+) pid_Ki=([\d.]+) pid_Kd=([\d.]+)", 60)
+                if kv:
+                    out[h] = [float(x) for x in kv[-1]]
+            if not out:
+                return {"status": "fail", "detail": "no PID result (see console)"}
+            save["pid"] = out
+            return {"detail": "; ".join("%s Kp %.2f Ki %.3f Kd %.1f" % (h, *v) for h, v in out.items()), "values": out, "save": True}
+
+        def mesh():
+            if not any(o == "bed_mesh" for o in objs):
+                return {"status": "skip", "detail": "no [bed_mesh]"}
+            G("G28" if "xyz" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400")
+            G("BED_MESH_CALIBRATE PROFILE=default", timeout=1200)
+            bm = st("bed_mesh")["bed_mesh"]; pm = bm.get("probed_matrix") or []
+            flat = [v for r in pm for v in r]
+            rng = (max(flat) - min(flat)) if flat else 0
+            save["mesh"] = True
+            return {"status": "warn" if rng > .4 else "pass", "detail": "%dx%d points, range %.3f mm%s" % (len(pm[0]) if pm else 0, len(pm), rng, " (bed is not flat: check the bed screws / tram)" if rng > .4 else ""), "save": True}
+
+        ACC = ("adxl345", "lis2dw", "lis3dh", "mpu9250", "icm20948", "beacon", "cartographer")
+        PROBES = ("probe", "bltouch", "smart_effector", "probe_eddy_current", "cartographer", "beacon")
+        has_acc = any(o.split(" ")[0] in ACC for o in objs)
+        has_probe = any(o.split(" ")[0] in PROBES for o in objs)
+        tcv = (st("gcode_macro _FUSED_TOOLS").get("gcode_macro _FUSED_TOOLS") or {}) if "gcode_macro _FUSED_TOOLS" in objs else {}
+
+        def inventory():
+            """What is connected, and what is missing with how to connect it."""
+            tc = st("toolchanger").get("toolchanger") if "toolchanger" in objs else None
+            tools = (tc or {}).get("tool_numbers") or []
+            fq = st(*[o for o in objs if o.split(" ")[0] in ("fan", "fan_generic", "heater_fan", "controller_fan")]) or {}
+            no_tach = [k.split(" ")[-1] for k, v in fq.items() if (v or {}).get("rpm") is None]
+            fil = [o for o in objs if o.startswith(("filament_switch_sensor", "filament_motion_sensor"))]
+            found, miss = [], []
+            def need(ok, part, where, cfg, why):
+                (found if ok else miss).append(part if ok else {"part": part, "where": where, "config": cfg, "why": why})
+            need(has_probe, "Bed probe", "Toolhead: BLTouch on the probe port, or an eddy probe (BTT Eddy / Cartographer) on USB or I2C",
+                 "[probe]  or  [probe_eddy_current btt_eddy]  (templates in fused/probes/)", "bed mesh, Z offset, probe and bed checks")
+            need(has_acc, "Accelerometer", "ADXL345 / LIS2DW on the toolhead board SPI, or a USB accelerometer (BTT ADXL345 V2)",
+                 "[adxl345]\ncs_pin: <toolboard>:gpioX\n[resonance_tester]\naccel_chip: adxl345\nprobe_points: 150, 150, 20", "vibration compensation, belt check, motor vibration trend")
+            need(bool(fil) and (not tools or len(fil) >= len(tools)), "Filament sensor%s" % (" per tool (%d of %d)" % (len(fil), len(tools)) if tools else ""),
+                 "A switch or motion sensor in each tool's filament path, to a free endstop pin", "[filament_switch_sensor t0]\nswitch_pin: ^<pin>\nrunout_gcode: FUSED_RUNOUT TOOL=0", "runout, backup spool, filament check")
+            need(not no_tach, "Fan speed (tachometer) wires" + (": " + ", ".join(no_tach[:6]) if no_tach else ""),
+                 "The fan's 3rd (yellow/blue) wire to a free input pin", "tachometer_pin: ^<pin>   (in each fan section)", "fan failure and wear detection")
+            need("temperature_sensor chamber" in objs or any(o.startswith("temperature_fan chamber") for o in objs), "Chamber temperature",
+                 "A thermistor or BME280 inside the enclosure", "[temperature_sensor chamber]\nsensor_type: Generic 3950\nsensor_pin: <adc pin>", "heater health model accuracy, enclosure control")
+            need(bool(self.cfg.get("snapshot_url", "").strip()), "Chamber camera", "USB camera looking at the plate; add it under Settings > Webcams", "snapshot_url = http://127.0.0.1/webcam/?action=snapshot  (guard.conf)", "AI Guard, plate checks, PA camera scan")
+            if tools:
+                need(bool(self.cfg.get("nozzle_cam_url", "").strip()), "Nozzle camera", "USB microscope pointing up at the nozzles, at a fixed spot on the frame",
+                     "nozzle_cam_url = http://127.0.0.1/webcam2/?action=snapshot  (guard.conf)", "automatic tool X/Y offsets")
+            need(any(o.startswith("tmc") for o in objs), "Smart stepper drivers (TMC UART/SPI)", "Driver UART/SPI pins in each stepper's [tmc...] section", "[tmc2209 stepper_x]\nuart_pin: <pin>\nrun_current: 1.2", "driver fault detection")
+            st2 = "pass" if not miss else "warn"
+            return {"status": st2, "detail": "%d connected, %d not connected%s" % (len(found), len(miss), (": " + ", ".join(m["part"] for m in miss)) if miss else ""),
+                    "found": found, "missing": miss}
+
+        def level():
+            if "quad_gantry_level" in objs:
+                G("G28" if "xyz" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400"); G("QUAD_GANTRY_LEVEL", timeout=900)
+                return {"detail": "quad gantry levelled"}
+            if "z_tilt" in objs:
+                G("G28" if "xyz" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400"); G("Z_TILT_ADJUST", timeout=900)
+                return {"detail": "Z tilt adjusted"}
+            return {"status": "skip", "detail": "no multi-motor Z leveling configured"}
+
+        def belts():
+            if not has_acc:
+                return {"status": "skip", "detail": "needs an accelerometer", "missing": [{"part": "Accelerometer", "where": "toolhead board SPI or USB", "config": "[adxl345] + [resonance_tester]", "why": "belt comparison"}]}
+            G("G28" if "xy" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400"); G("FUSED_BELT_TEST", timeout=900)
+            time.sleep(8)
+            try:
+                b = json.load(open(os.path.join(self.dir, "analysis", "belts.json")))
+                sim = b.get("similarity")
+                return {"status": "warn" if sim is not None and sim < .9 else "pass", "detail": "belt paths %.0f%% similar%s" % ((sim or 0) * 100, " (re-tension the belts)" if sim is not None and sim < .9 else "")}
+            except Exception:
+                return {"detail": "recorded; see Resonance lab"}
+
+        def tooloffs():
+            if "gcode_macro _FUSED_TOOLS" not in objs or "toolchanger" not in objs:
+                return {"status": "skip", "detail": "no toolchanger"}
+            if not self.cfg.get("nozzle_cam_url", "").strip():
+                return {"status": "skip", "detail": "no nozzle camera", "missing": [{"part": "Nozzle camera", "where": "USB microscope pointing up at the nozzles", "config": "nozzle_cam_url = …  (guard.conf)", "why": "automatic tool offsets"}]}
+            G("FUSED_TOOL_CAL"); t0 = time.time()
+            while time.time() - t0 < 900:
+                time.sleep(3)
+                cs = (st("gcode_macro _FUSED_TOOLS").get("gcode_macro _FUSED_TOOLS") or {}).get("cal_state", "")
+                if cs == "done" or cs.startswith("failed"):
+                    break
+            r = (st("gcode_macro _FUSED_TOOLS").get("gcode_macro _FUSED_TOOLS") or {}).get("cal_results") or {}
+            if not cs.startswith("done"):
+                return {"status": "fail", "detail": cs or "timed out"}
+            worst = max((max(abs(o.get("dx", 0)), abs(o.get("dy", 0))) for o in (r.get("tools") or {}).values()), default=0)
+            return {"detail": "%d tools measured, largest error %.0f µm: apply on the Tools page" % (len(r.get("tools") or {}), worst * 1000)}
+
+        steps = [("inventory", "Sensor inventory", inventory), ("mcu", "Controllers & host", controllers), ("sensors", "Temperature sensors", sensors), ("filament", "Filament sensors", filament),
                  ("camera", "Camera", camera), ("homing", "Homing & skipped steps", homing), ("motors", "Motors & drivers", motors),
                  ("probe", "Probe & bed", probe), ("fans", "Fans", fans), ("accel", "Accelerometer", accel), ("tools", "Tool pickups", tools),
                  ("heaters", "Heaters", heaters)]
+        cal = [("level", "Gantry leveling", level), ("shaper", "Vibration compensation (input shaper)", shaper), ("belts", "Belt check", belts),
+               ("pid", "Heater PID tuning", pid), ("mesh", "Bed mesh", mesh), ("tooloffs", "Tool offsets (camera)", tooloffs)]
+        if "all" in calib:                                   # full calibration: everything this printer supports
+            calib = [c for c, ok in (("level", "quad_gantry_level" in objs or "z_tilt" in objs), ("shaper", has_acc), ("belts", has_acc),
+                                     ("pid_all", True), ("mesh", "bed_mesh" in objs and has_probe),
+                                     ("tooloffs", "toolchanger" in objs and bool(self.cfg.get("nozzle_cam_url", "").strip()))) if ok]
+        steps += [c for c in cal if c[0] in calib or (c[0] == "pid" and "pid_all" in calib)]
+        if only:
+            steps = [x for x in steps if x[0] in only]
+        needs_home = {"motors", "probe", "tools", "shaper", "mesh", "level", "belts", "tooloffs"}
         skip = set((self.cfg.get("selftest_skip", "") or "").replace(" ", "").split(","))
-        self.say("self-test started")
+        plan = [{"id": t, "name": n} for t, n, _ in steps]
+        self.t_start, self.quick = time.time(), quick
+        self.say("self-test started (%d checks)" % len(steps))
+        stopped = False
         for tid, name, fn in steps:
             if tid in skip:
                 rep.append({"id": tid, "name": name, "status": "skip", "detail": "disabled in guard.conf"}); continue
-            self.step(rep, tid, name, fn)
-        G("TURN_OFF_HEATERS")
-        res = {"time": time.time(), "steps": rep, "quick": quick, "hours": self.hours, "running": False,
+            if stopped or self.cancelled():
+                stopped = True
+                rep.append({"id": tid, "name": name, "status": "skip", "detail": "stopped by you"}); continue
+            hf = next((r for r in rep if r["id"] == "homing" and r["status"] == "fail"), None)
+            if tid in needs_home and hf:
+                rep.append({"id": tid, "name": name, "status": "skip", "detail": "skipped: homing failed"}); self.push_report(rep, plan); continue
+            self.step(rep, plan, tid, name, fn)
+        try:
+            G("TURN_OFF_HEATERS\nM107")
+        except Exception:
+            pass
+        if only and self.db["tests"]:                       # a retest updates the last full report in place
+            new = {r["id"]: dict(r, retested=True) for r in rep}
+            rep = [new.pop(x["id"], x) for x in self.db["tests"][-1].get("steps", [])] + list(new.values())
+        res = {"time": time.time(), "started": self.t_start, "steps": rep, "plan": [{"id": r["id"], "name": r["name"]} for r in rep], "quick": quick, "hours": self.hours,
+               "running": False, "stopped": stopped, "save_pending": bool(save), "save": save,
                "result": "fail" if any(s["status"] == "fail" for s in rep) else "warn" if any(s["status"] == "warn" for s in rep) else "pass"}
         self.db["tests"].append(res); self.db["tests"] = self.db["tests"][-20:]
         self.db["first_done"] = True; self.db["last_test_h"] = self.hours
@@ -613,7 +784,26 @@ class Health(threading.Thread):
                 if req:
                     self.var("request", "")
                     if req.startswith("selftest"):
-                        self.selftest(quick=req == "selftest_quick")
+                        # selftest | selftest_quick | selftest:quick=1;steps=a,b;calib=shaper,pid,mesh
+                        opt = dict(kv.split("=", 1) for kv in req.split(":", 1)[1].split(";") if "=" in kv) if ":" in req else {}
+                        self.selftest(quick=req == "selftest_quick" or opt.get("quick") == "1",
+                                      only=[x for x in opt.get("steps", "").split(",") if x] or None,
+                                      calib=[x for x in opt.get("calib", "").split(",") if x])
+                    elif req == "hwscan":
+                        self.var("state", "scanning")
+                        try:
+                            from fused_hw import scan
+                            cs = (self.mr.query("configfile").get("configfile") or {}).get("settings", {})
+                            try:
+                                wc = self.get("/server/webcams/list").get("webcams", [])
+                            except Exception:
+                                wc = []
+                            res = scan(cs, objs, wc, self.cfg)
+                            self.var("hw", res); self.db["hw"] = res; self.dirty = True
+                            self.say("hardware scan: %d working, %d not set up, %d not found" % (res["counts"]["ok"], res["counts"]["new"], res["counts"]["missing"]))
+                        except Exception as e:
+                            self.say("hardware scan failed: %s" % e, True)
+                        self.var("state", "idle")
                     elif req == "evaluate":
                         self.evaluate()
                     elif req == "ack":
