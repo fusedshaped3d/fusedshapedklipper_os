@@ -48,11 +48,14 @@ ASVC="$HOME/printer_data/moonraker.asvc"
 [ -f "$ASVC" ] && ! grep -qx fused-guard "$ASVC" && echo fused-guard >> "$ASVC"
 
 say "Setting up nginx on port $PORT"
+used_ports(){ grep -hoE 'listen[[:space:]]+(\[::\]:)?[0-9]+' /etc/nginx/sites-enabled/* 2>/dev/null | grep -oE '[0-9]+$' | sort -u; }
 for site in mainsail fluidd; do
   f="/etc/nginx/sites-available/$site"
-  if [ "$PORT" = 80 ] && [ -f "$f" ] && grep -q 'listen 80' "$f"; then
-    sudo cp "$f" "$f.fused-backup"; sudo sed -i 's/listen 80 default_server;/listen 81;/; s/listen 80;/listen 81;/' "$f"
-    say "$site moved to port 81 (backup: $f.fused-backup)"
+  if [ "$PORT" = 80 ] && [ -f "$f" ] && grep -qE 'listen[[:space:]]+(\[::\]:)?80([^0-9]|$)' "$f"; then
+    NP=81; while used_ports | grep -qx "$NP"; do NP=$((NP+1)); done
+    sudo cp "$f" "$f.fused-backup"
+    sudo sed -i -E "s/listen([[:space:]]+)(\[::\]:)?80( default_server)?;/listen\1\2$NP;/g" "$f"
+    say "$site moved to port $NP (backup: $f.fused-backup)"
   fi
 done
 sed "s|%HOME%|$HOME|g; s|%ROOT%|$REPO/dashboard|g; s|%PORT%|$PORT|" "$REPO/nginx/fused-ui" | sudo tee /etc/nginx/sites-available/fused-ui >/dev/null
