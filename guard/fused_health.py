@@ -177,8 +177,15 @@ class Health(threading.Thread):
 
     # --- io
     def var(self, k, v):
+        """Publish a value to the dashboard. Never raises: a failed update must not abort a test."""
         from fused_guard import setvar
-        setvar(self.mr, MACRO, k, v)
+        for i in range(2):
+            try:
+                setvar(self.mr, MACRO, k, v); return True
+            except Exception as e:
+                log.warning("could not set %s (%s)%s", k, e, ", retrying" if not i else "")
+                time.sleep(1)
+        return False
 
     def say(self, m, err=False):
         self.mr.say("Fused Health: " + m, err)
@@ -365,6 +372,7 @@ class Health(threading.Thread):
 
     def step(self, rep, plan, tid, name, fn):
         cur = {"id": tid, "name": name, "t": time.time()}
+        log.info("self-test step %s started", tid)
         self.var("state", "running: " + name); self.push_report(rep, plan, cur)
         r = {"id": tid, "name": name, "status": "pass", "detail": "", "t": round(time.time())}
         try:
@@ -376,6 +384,7 @@ class Health(threading.Thread):
             m = re.search(r"'message':\s*'([^']+)'|\"message\":\s*\"([^\"]+)\"", msg)
             r.update(status="fail", detail=(m.group(1) or m.group(2)) if m else msg[:200])
         r["secs"] = round(time.time() - cur["t"])
+        log.info("self-test step %s: %s in %ss %s", tid, r["status"], r["secs"], r.get("detail", "")[:120])
         rep.append(r); self.push_report(rep, plan)
         return r
 
@@ -389,13 +398,31 @@ class Health(threading.Thread):
         return False
 
     def selftest(self, quick=False, only=None, calib=()):
+        """Runs the test; whatever goes wrong, the dashboard always gets a finished report."""
+        self.t_start = time.time()
+        try:
+            self._selftest(quick, only, calib)
+        except Exception as e:
+            log.exception("self-test aborted")
+            rep = list(getattr(self, "_rep", []) or [])
+            res = {"time": time.time(), "started": self.t_start, "steps": rep, "plan": [{"id": r["id"], "name": r["name"]} for r in rep],
+                   "quick": quick, "running": False, "stopped": True, "error": str(e)[:300], "result": "fail" if rep else "error"}
+            self.var("report", res); self.var("state", "idle")
+            self.say("self-test stopped by an error: %s" % str(e)[:200], True)
+            try:
+                self.mr.gcode("TURN_OFF_HEATERS\nM107", timeout=10)
+            except Exception:
+                pass
+
+    def _selftest(self, quick=False, only=None, calib=()):
         G = self.mr.gcode
         objs = self.mr.objects()
         st = lambda *o: self.mr.query(*o)
         cfgset = (st("configfile").get("configfile") or {}).get("settings", {})
-        rep = []
+        rep = []; self._rep = rep
         ps = st("print_stats")["print_stats"]
         if ps.get("state") in ("printing", "paused"):
+            self.var("report", {"time": time.time(), "steps": [], "plan": [], "running": False, "stopped": True, "error": "not available during a print", "result": "error"})
             return self.say("self-test is not available during a print", True)
 
         def controllers():
@@ -772,7 +799,7 @@ class Health(threading.Thread):
     # --- main loop
     def run(self):
         last_sum, was = time.time(), False
-        time.sleep(15)
+        time.sleep(3)
         while True:
             try:
                 objs = self.mr.objects()
@@ -780,7 +807,12 @@ class Health(threading.Thread):
                 st = self.mr.query(*[o for o in q if o in objs or o.startswith("gcode_macro")])
                 v = st.get("gcode_macro " + MACRO)
                 if v is None:
-                    time.sleep(30); continue
+                    time.sleep(5); continue
+                if (v.get("report") or {}).get("running") and not (v.get("request") or "").startswith("selftest"):
+                    # a test is never running while this loop runs: this report is left from a crash or restart
+                    old = dict(v["report"], running=False, stopped=True, error="interrupted (the Fused service or Klipper restarted)")
+                    old["result"] = old.get("result") or "error"
+                    self.var("report", old); self.var("state", "idle")
                 try:
                     self.hours = self.get("/server/history/totals")["job_totals"]["total_print_time"] / 3600
                 except Exception:
@@ -826,5 +858,12 @@ class Health(threading.Thread):
                     self.var("report", self.db["tests"][-1]); self.evaluate(announce=False)
                 self.save()
             except Exception as e:
-                log.error("%s", e); time.sleep(10)
-            time.sleep(10)
+                log.error("%s", e); time.sleep(5)
+            for _ in range(5):                      # answer dashboard requests within ~2 s
+                time.sleep(2)
+                try:
+                    q = self.mr.query("gcode_macro " + MACRO).get("gcode_macro " + MACRO) or {}
+                    if q.get("request"):
+                        break
+                except Exception:
+                    pass

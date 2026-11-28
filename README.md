@@ -198,6 +198,11 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.8.1
+- Self-test never hangs: if a step errors, the service ends the test with the reason instead of leaving it "running"; a test left running by a crash is cleared on start; requests are picked up within 2 s.
+- The self-test window notices when the Fused service stops answering and offers Restart Fused service / End test now, with the SSH commands to see why.
+- Stop test works: the confirm box now shows above the self-test window, and the test always ends within 10 s.
+
 ## v0.8.0
 - Fix: Klipper halted with "Error loading template FUSED_GUARD_PREFLIGHT" ('#' in a macro). `tests/check_macros.py` now parses every macro the way Klipper does.
 - Updates: a progress window saves your dashboard settings to the printer and backs up printer.cfg to config/backups, then shows download → install → restart → check → done, with what changed. It survives the page reloading and keeps an update history.
