@@ -198,6 +198,9 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.9.3
+- **Fix: Moonraker warning "managed_services ... invalid value 'fused-guard'".** Moonraker only restarts services listed in `~/printer_data/moonraker.asvc`. The installer added `fused-guard` only if that file already existed; it now creates the file with Moonraker's default list when it's missing and always adds `fused-guard`. Existing printers: run `echo fused-guard >> ~/printer_data/moonraker.asvc && sudo systemctl restart moonraker` once (or re-run `scripts/install.sh`).
+
 ## v0.9.2
 - **New default look: Nova.** A futuristic dark theme: deep-space background with a faint grid and soft colour glows, glass panels with thin glowing edges, neon accent on the active page and selected buttons, glowing progress bars and status pills, display font for page titles, monospaced glowing numbers. The old themes are still under Setup → Theme. Falls back to solid panels on browsers without blur support and respects reduced-motion.
 - **Fix: "Later" on the self-test reminder.** Choosing a reminder time closed the window but left the reminder banner on the dashboard. The banner now disappears until the chosen time.

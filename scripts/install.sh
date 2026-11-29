@@ -44,8 +44,14 @@ sudo apt-get install -y python3-venv nginx i2c-tools >/dev/null
   "$HOME/fused-guard-env/bin/pip" install -q numpy pillow   # onnxruntime is optional
 sed "s|%USER%|$USER|; s|%HOME%|$HOME|g" "$REPO/guard/fused-guard.service" | sudo tee /etc/systemd/system/fused-guard.service >/dev/null
 sudo systemctl daemon-reload && sudo systemctl enable --now fused-guard
+# Moonraker only lets update_manager restart services listed in moonraker.asvc.
+# Create the file with Moonraker's defaults if it doesn't exist yet, then add fused-guard.
 ASVC="$HOME/printer_data/moonraker.asvc"
-[ -f "$ASVC" ] && ! grep -qx fused-guard "$ASVC" && echo fused-guard >> "$ASVC"
+if [ ! -f "$ASVC" ]; then
+  mkdir -p "$(dirname "$ASVC")"
+  printf '%s\n' klipper_mcu webcamd MoonCord KlipperScreen moonraker-telegram-bot moonraker-obico sonar crowsnest octoeverywhere ratos-configurator > "$ASVC"
+fi
+grep -qx fused-guard "$ASVC" || echo fused-guard >> "$ASVC"
 
 say "Setting up nginx on port $PORT"
 used_ports(){ grep -hoE 'listen[[:space:]]+(\[::\]:)?[0-9]+' /etc/nginx/sites-enabled/* 2>/dev/null | grep -oE '[0-9]+$' | sort -u; }
