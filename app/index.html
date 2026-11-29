@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Fused</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+/* Fused app: same Nova look as the Fused OS dashboard */
+:root{color-scheme:dark;--bg:#05070d;--pn:rgba(16,21,34,.78);--ln:rgba(140,170,255,.14);--ln2:rgba(140,170,255,.08);--ink:#eef3ff;--ink2:#c8d3ee;--mu:#8c99b8;
+ --in:rgba(4,8,18,.75);--ac:#ff4f00;--ac2:#3cc8ff;--ok:#2ee59d;--wa:#ffbe3d;--er:#ff4d6d;--r:18px;--glow:0 0 18px color-mix(in srgb,var(--ac) 55%,transparent)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(700px 500px at 100% -10%,color-mix(in srgb,var(--ac) 18%,transparent),transparent 60%),radial-gradient(600px 500px at -20% 110%,rgba(60,200,255,.14),transparent 60%),
+ linear-gradient(rgba(120,150,255,.035) 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,rgba(120,150,255,.035) 1px,transparent 1px) 0 0/36px 36px,#05070d;background-attachment:fixed;
+ color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:rgba(255,255,255,.07);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,box-shadow .2s}
+button:active{transform:scale(.97)}button:disabled{opacity:.4}
+.pri{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#ff2a6d));box-shadow:0 8px 22px -10px var(--ac);color:#fff}
+.danger{color:var(--er)}.estop{background:var(--er);color:#fff;box-shadow:0 0 18px -4px var(--er)}
+input[type=text],input[type=number],input[type=url]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--ln);background:var(--in);padding:0 12px;font-size:16px}
+input:focus{outline:0;border-color:var(--ac2);box-shadow:0 0 0 3px rgba(60,200,255,.18)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(5,7,13,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--ln2)}
+header.top h1{flex:1;margin:0;font-size:20px;letter-spacing:.06em;font-weight:800;background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--ac2) 70%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{width:32px;height:32px;border-radius:9px;box-shadow:var(--glow)}
+.ib{width:44px;padding:0;background:transparent}
+main{padding:16px 16px calc(90px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.card{position:relative;border-radius:var(--r);padding:16px;margin-bottom:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid transparent;
+ background:linear-gradient(var(--pn),var(--pn)) padding-box,linear-gradient(140deg,rgba(150,180,255,.28),rgba(150,180,255,.05) 40%,color-mix(in srgb,var(--ac) 30%,transparent)) border-box;box-shadow:0 10px 40px -18px #000}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{justify-content:space-between}.col{display:grid;gap:10px}
+.lbl{color:var(--mu);font-size:13px}.big{font-size:30px;font-weight:700;font-family:ui-monospace,Menlo,monospace;text-shadow:0 0 14px color-mix(in srgb,var(--ac2) 35%,transparent)}
+.pill{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--ln)}
+.pill.ok{color:var(--ok);box-shadow:0 0 12px -3px var(--ok),inset 0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent)}
+.pill.warn{color:var(--wa);box-shadow:0 0 12px -3px var(--wa),inset 0 0 0 1px color-mix(in srgb,var(--wa) 40%,transparent)}
+.pill.err{color:var(--er);box-shadow:0 0 12px -3px var(--er),inset 0 0 0 1px color-mix(in srgb,var(--er) 40%,transparent)}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac2),var(--ac));box-shadow:0 0 12px var(--ac);transition:width .6s}
+.pcard{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:center;cursor:pointer}
+.thumb{width:86px;height:86px;border-radius:14px;background:#04060c;object-fit:cover;box-shadow:inset 0 0 0 1px var(--ln)}
+.ring{--p:0;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac) calc(var(--p)*1%),rgba(255,255,255,.07) 0);box-shadow:0 0 22px -8px var(--ac)}
+.ring span{width:70px;height:70px;border-radius:50%;background:#0a0e18;display:grid;place-items:center;font-weight:800;font-family:ui-monospace,monospace}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.stats div{background:var(--in);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font-family:ui-monospace,monospace;font-size:17px}
+.cam{width:100%;aspect-ratio:4/3;border-radius:16px;background:#04060c;object-fit:cover;display:block;box-shadow:inset 0 0 0 1px var(--ln)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{text-align:center;padding:36px 16px}.empty .ic{width:56px;height:56px;color:var(--ac);filter:drop-shadow(0 0 12px var(--ac))}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;height:56px;border-radius:18px;padding:0 20px}
+.scan{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-rows:1fr auto}
+.scan video{width:100%;height:100%;object-fit:cover}.scan .frame{position:absolute;left:50%;top:42%;width:min(70vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 3px var(--ac),0 0 30px var(--ac)}
+.scan .frame::after{content:"";position:absolute;left:8%;right:8%;height:3px;background:var(--ac);box-shadow:0 0 14px var(--ac);animation:sl 2.2s ease-in-out infinite}@keyframes sl{0%,100%{top:8%}50%{top:92%}}
+.scan .foot{padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#05070d;display:grid;gap:10px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:92vw;padding:12px 16px;border-radius:14px;background:rgba(18,24,40,.96);box-shadow:0 10px 30px #000,inset 0 0 0 1px var(--ln);animation:tin .25s}
+.toast.err{box-shadow:0 10px 30px #000,inset 0 0 0 1px var(--er)}@keyframes tin{from{opacity:0;transform:translate(-50%,10px)}}
+.dlg{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:16px}.dlg .card{width:min(100%,520px);margin:0 0 env(safe-area-inset-bottom)}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln2)}.ev:last-child{border:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mu);margin-top:5px;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><img class="logo" src="icon.svg" alt=""><h1 id="title">FUSED</h1><button class="ib" id="back" hidden aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button></header>
+<main id="view"></main>
+<button class="pri fab" id="fab"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>Add printer</button>
+<div id="ovl"></div>
+<script src="vendor/nacl-fast.min.js"></script>
+<script src="vendor/ed2curve.min.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script>
+'use strict';
+/* =============== storage, keys =============== */
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64e=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const store={get:(k,d)=>{try{const v=localStorage.getItem('fused.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('fused.'+k,JSON.stringify(v))}catch(e){}}};
+let me=store.get('key',null);
+if(!me){const kp=nacl.sign.keyPair();me={sk:b64e(kp.secretKey),pk:b64e(kp.publicKey)};store.set('key',me)}
+const SK=b64d(me.sk),PK=me.pk,XSK=ed2curve.convertSecretKey(SK);
+let printers=store.get('printers',[]);const savePrinters=()=>store.set('printers',printers);
+const events=store.get('events',[]);const saveEvents=()=>store.set('events',events.slice(0,60));
+const S={view:'home',cur:null,status:{},online:{},snap:{},role:{},nocam:0};
+
+/* =============== crypto =============== */
+const xpk=p=>ed2curve.convertPublicKey(b64d(p.k));
+function seal(p,obj){const n=nacl.randomBytes(24),c=nacl.box(enc.encode(JSON.stringify(obj)),n,xpk(p),XSK),o=new Uint8Array(24+c.length);o.set(n);o.set(c,24);return b64e(o)}
+function open(p,b){const u=b64d(b),m=nacl.box.open(u.subarray(24),u.subarray(0,24),xpk(p),XSK);if(!m)throw new Error('bad box');return JSON.parse(dec.decode(m))}
+const pairText=f=>['v','id','k','c','r','l','n','e'].map(k=>f[k]??'').join('|');
+function parseQR(t){let u;try{u=new URL(t.trim())}catch(e){throw new Error('That is not a Fused printer code')}
+ if(u.protocol!=='fused:')throw new Error('That is not a Fused printer code');const f=Object.fromEntries(new URLSearchParams(u.search||u.href.split('?')[1]||''));
+ if(!f.id||!f.k||!f.s||!f.c)throw new Error('Incomplete code');
+ if(!nacl.sign.detached.verify(enc.encode(pairText(f)),b64d(f.s),b64d(f.k)))throw new Error('This code was not made by a Fused printer');
+ if(+f.e*1000<Date.now())throw new Error('This code has expired. Press New code on the printer.');return f}
+async function hmac(keyB64,msg){const k=await crypto.subtle.importKey('raw',b64d(keyB64),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64e(new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(msg))))}
+
+/* =============== connections (relay or LAN) =============== */
+const conns={};let rid=0;const waits={};
+function endpoint(p){if(p.r)return {url:p.r,mode:'relay'};if(p.l&&location.protocol==='http:')return {url:'ws://'+p.l,mode:'lan'};return null}
+function conn(p){const ep=endpoint(p);if(!ep)return null;const key=ep.url;let c=conns[key];if(c)return c;
+ c=conns[key]={...ep,ws:null,ready:false,q:[],retry:1000};const go=()=>{let ws;try{ws=new WebSocket(ep.url)}catch(e){return later()}c.ws=ws;
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+   if(m.t==='challenge'){ws.send(JSON.stringify({t:'hello',role:'phone',key:PK,sig:b64e(nacl.sign.detached(enc.encode(m.nonce),SK))}));if(c.mode==='lan')c.lanId=m.id;return}
+   if(m.t==='ready'){c.ready=true;c.retry=1000;c.q.splice(0).forEach(x=>ws.send(x));onReady(c);return}
+   if(m.t==='presence'){S.online[m.printer]=m.online;paint();return}
+   if(m.t==='error'){onErr(m.printer||c.lanId,m.code);return}
+   const pid=m.t==='from'?m.printer:c.lanId,body=m.t==='from'?m.body:m;onBody(pid,body)};
+  ws.onclose=()=>{c.ready=false;c.ws=null;for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
+ const later=()=>{setTimeout(go,c.retry);c.retry=Math.min(c.retry*2,30000)};go();return c}
+function send(p,body){const c=conn(p);if(!c)return toast('This printer has no internet relay set up yet. Open the app on the same Wi-Fi from the printer address.',1);
+ const s=JSON.stringify(c.mode==='relay'?{t:'send',to:p.id,body}:{body});c.ready?c.ws.send(s):c.q.push(s)}
+function onReady(c){const mine=printers.filter(p=>conn(p)===c);if(c.mode==='relay')c.ws.send(JSON.stringify({t:'presence',printers:mine.map(p=>p.id)}));else if(c.lanId)S.online[c.lanId]=true;
+ for(const p of mine)op(p,{op:'watch',on:true});paint()}
+const op=(p,o)=>send(p,{kind:'box',box:seal(p,o)});
+function rpc(p,method,params){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},15000)})}
+function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline'){S.online[pid]=false;paint();return}
+ if(code==='not_paired'&&p){toast(`${p.n||p.id} removed this phone.`,1);printers=printers.filter(x=>x!==p);savePrinters();go('home')}}
+function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)return;
+ if(b.kind==='pair_result'){pending&&pending.done(b);return}
+ if(b.kind==='error'&&b.code==='not_paired')return onErr(pid,'not_paired');
+ if(b.kind!=='box')return;let m;try{m=open(p,b.box)}catch(e){return}
+ S.online[pid]=true;
+ if(m.op==='status'){S.status[pid]=m.data;paint()}
+ else if(m.op==='result'||m.op==='error'){const w=waits[pid+':'+m.id];if(w){delete waits[pid+':'+m.id];if(m.op==='error'){if(m.code==='viewer'){S.role[pid]='viewer';paint()}w.rej(new Error(m.msg||m.code))}else w.res(m.result)}}
+ else if(m.op==='event')onEvent(p,m)
+ else if(m.op==='unpaired')onErr(pid,'not_paired');
+ else if(m.op==='welcome'){S.role[pid]=m.role;p.n=m.name||p.n;savePrinters()}}
+const EVT={print_complete:['ok','Print finished'],print_error:['err','Print failed'],print_cancelled:['warn','Print cancelled'],print_paused:['warn','Print paused'],guard_alert:['err','AI Guard alert']};
+function onEvent(p,m){const e=EVT[m.event]||['',m.event];events.unshift({t:Date.now(),pid:p.id,name:p.n||p.id,kind:e[0],title:e[1],detail:m.file||m.detail||''});saveEvents();
+ toast(`${p.n||p.id}: ${e[1]}`,e[0]==='err');if('Notification' in window&&Notification.permission==='granted'&&document.hidden)try{new Notification(`${p.n||'Printer'}: ${e[1]}`,{body:m.file||m.detail||'',icon:'icon.svg',tag:p.id})}catch(x){}paint()}
+
+/* =============== pairing =============== */
+let pending=null;
+async function pair(text){let f;try{f=parseQR(text)}catch(e){return toast(e.message,1)}
+ if(printers.some(p=>p.id===f.id))return toast('This printer is already in your list.');
+ const p={id:f.id,k:f.k,r:f.r,l:f.l,n:f.n||f.id,added:Date.now()};if(!endpoint(p))return toast('This printer has no internet relay yet. Pair it on the same Wi-Fi by opening this app from the printer.',1);
+ const proof=await hmac(f.c,PK),name=store.get('name','')||'My phone';
+ toast('Connecting to '+p.n+'…');
+ const res=await new Promise(res=>{pending={p,done:res};send(p,{kind:'pair',proof,name,platform:/android/i.test(navigator.userAgent)?'android':/iphone|ipad/i.test(navigator.userAgent)?'ios':'web'});setTimeout(()=>res({ok:false,msg:'The printer did not answer. Is it switched on and online?'}),15000)});
+ pending=null;
+ if(!res.ok)return toast(res.msg||'Pairing failed',1);
+ try{const w=open(p,res.welcome);p.n=w.name||p.n;S.role[p.id]=w.role}catch(e){}
+ printers.push(p);savePrinters();op(p,{op:'watch',on:true});toast('Added '+p.n,0,'ok');
+ if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+ go('printer',p.id)}
+
+let stream=null,scanT=null;
+function scanner(){closeScan();$('#ovl').innerHTML=`<div class="scan"><video id="vid" playsinline muted></video><div class="frame"></div><div class="foot"><b>Scan the code on the printer's <i>Connect phone</i> page</b>
+ <div class="row" style="flex-wrap:nowrap"><input type="text" id="code" placeholder="…or paste the fused://pair link"><button class="pri" id="usecode">Add</button></div><button id="cancelscan">Cancel</button></div></div>`;
+ $('#cancelscan').onclick=closeScan;$('#usecode').onclick=()=>{const v=$('#code').value;closeScan();pair(v)};
+ const v=$('#vid'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ navigator.mediaDevices?.getUserMedia({video:{facingMode:'environment'}}).then(s=>{stream=s;v.srcObject=s;v.play();
+  const bd='BarcodeDetector' in window?new BarcodeDetector({formats:['qr_code']}):null;
+  const tick=async()=>{if(!stream)return;try{let t=null;if(bd){const r=await bd.detect(v);if(r[0])t=r[0].rawValue}else if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const d=cx.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,d.width,d.height);if(q)t=q.data}
+   if(t&&t.startsWith('fused://')){navigator.vibrate?.(60);closeScan();pair(t);return}}catch(e){}scanT=setTimeout(tick,180)};tick()})
+ .catch(()=>toast('Camera not available: paste the pairing link instead.',1))}
+function closeScan(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}clearTimeout(scanT);$('#ovl').innerHTML=''}
+
+/* =============== UI =============== */
+const I={print:'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',play:'M6 4l14 8-14 8z',x:'M18 6 6 18M6 6l12 12',stop:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 8h8v8H8z',
+ temp:'M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',trash:'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',cam:'M23 7l-7 5 7 5zM1 5h15v14H1z',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24"><path d="${I[k]}"/></svg>`;
+let tt=null;function toast(m,err,cls){clearTimeout(tt);let t=$('.toast');if(!t){t=document.createElement('div');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;tt=setTimeout(()=>t.remove(),4200)}
+function confirmDlg(title,text,okTxt,danger){return new Promise(r=>{$('#ovl').innerHTML=`<div class="dlg"><div class="card"><h3 style="margin:0 0 6px">${esc(title)}</h3><p class="lbl">${esc(text)}</p><div class="grid2" style="margin-top:12px"><button id="dno">Cancel</button><button id="dok" class="${danger?'estop':'pri'}">${esc(okTxt)}</button></div></div></div>`;
+ $('#dno').onclick=()=>{$('#ovl').innerHTML='';r(false)};$('#dok').onclick=()=>{$('#ovl').innerHTML='';r(true)}})}
+const st=(pid,o,k)=>(S.status[pid]||{})[o]?.[k];
+function pstate(pid){const ks=st(pid,'webhooks','state');if(ks&&ks!=='ready')return ['err',ks==='shutdown'?'Error':'Starting'];const s=st(pid,'print_stats','state');
+ return ({printing:['ok','Printing'],paused:['warn','Paused'],complete:['ok','Finished'],error:['err','Failed'],cancelled:['warn','Cancelled'],standby:['','Ready']})[s]||['','–']}
+const pct=pid=>Math.round((st(pid,'virtual_sdcard','progress')||0)*100);
+const fmtT=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
+const left=pid=>{const p=st(pid,'virtual_sdcard','progress')||0,d=st(pid,'print_stats','print_duration')||0;return p>.01?fmtT(d/p-d):'–'};
+const temp=(pid,h)=>{const t=st(pid,h,'temperature'),g=st(pid,h,'target');return t==null?'–':`${Math.round(t)}°${g?' → '+Math.round(g)+'°':''}`};
+function go(v,id){S.view=v;S.cur=id||null;if(v==='printer'){const p=cur();if(p){op(p,{op:'watch',on:true});snapLoop()}}render();window.scrollTo(0,0)}
+const cur=()=>printers.find(p=>p.id===S.cur);
+function home(){if(!printers.length)return `<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
+  <label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel"></div>`;
+ return printers.map(p=>{const s=pstate(p.id),on=S.online[p.id],pr=pct(p.id),printing=['Printing','Paused'].includes(s[1]);
+  return `<div class="card pcard" data-open="${esc(p.id)}">${S.snap[p.id]&&S.snap[p.id]!=='none'?`<img class="thumb" src="${S.snap[p.id]}" alt="">`:`<div class="ring" style="--p:${pr}"><span>${printing?pr+'%':ic('print')}</span></div>`}
+  <div><div class="row sp"><b style="font-size:17px">${esc(p.n||p.id)}</b><span class="pill ${on===false?'':s[0]}">${on===false?'Offline':s[1]}</span></div>
+  <div class="lbl" style="margin:2px 0 8px">${esc(st(p.id,'print_stats','filename')||p.id)}</div>${printing?`<div class="bar"><b style="width:${pr}%"></b></div><div class="row sp lbl" style="margin-top:6px"><span>${pr}%</span><span>${left(p.id)} left</span></div>`:`<div class="row lbl">${ic('temp')} ${temp(p.id,'extruder')} · Bed ${temp(p.id,'heater_bed')}</div>`}</div></div>`}).join('')
+  +(events.length?`<div class="card"><div class="row sp"><b>${ic('bell')} Alerts</b><span class="lbl">${events.length}</span></div>${events.slice(0,6).map(e=>`<div class="ev"><i class="dot ${e.kind==='ok'?'on':''}" style="${e.kind==='err'?'background:var(--er);box-shadow:0 0 10px var(--er)':''}"></i><div><b>${esc(e.title)}</b> · ${esc(e.name)}<div class="lbl">${esc(e.detail)} · ${new Date(e.t).toLocaleString()}</div></div></div>`).join('')}</div>`:'')}
+function printerView(){const p=cur();if(!p)return home();const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='viewer',ps=st(id,'print_stats','state'),printing=ps==='printing',paused=ps==='paused';
+ return `<div class="card" style="padding:10px">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" src="${S.snap[id]}" alt="Camera">`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>
+ <div class="card"><div class="row sp"><div><b style="font-size:19px">${esc(p.n||id)}</b><div class="lbl">${esc(st(id,'print_stats','filename')||'No print')}</div></div><span class="pill ${S.online[id]===false?'':s[0]}">${S.online[id]===false?'Offline':s[1]}</span></div>
+  <div class="row" style="margin-top:14px;flex-wrap:nowrap"><div class="ring" style="--p:${pr}"><span>${pr}%</span></div><div style="flex:1"><div class="bar"><b style="width:${pr}%"></b></div>
+  <div class="stats" style="grid-template-columns:1fr 1fr"><div><span class="lbl">Time left</span><b>${left(id)}</b></div><div><span class="lbl">Printing for</span><b>${fmtT(st(id,'print_stats','print_duration'))}</b></div></div></div></div>
+  <div class="stats"><div><span class="lbl">Nozzle</span><b>${temp(id,'extruder')}</b></div><div><span class="lbl">Bed</span><b>${temp(id,'heater_bed')}</b></div><div><span class="lbl">AI Guard</span><b style="font-size:14px">${esc(st(id,'gcode_macro _FUSED_GUARD','state')||'–')}</b></div></div></div>
+ ${viewer?`<div class="card lbl">This phone can watch only. The printer owner can give it control on the printer's Connect phone page.</div>`:`<div class="card col">
+  <div class="grid2">${paused?`<button class="pri" data-rpc="printer.print.resume">${ic('play')} Resume</button>`:`<button data-rpc="printer.print.pause" ${printing?'':'disabled'}>${ic('pause')} Pause</button>`}<button class="danger" data-rpc="printer.print.cancel" ${printing||paused?'':'disabled'}>${ic('x')} Cancel</button></div>
+  <div class="grid2"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
+  <div class="grid2"><button data-g="TURN_OFF_HEATERS">${ic('temp')} Heaters off</button><button class="estop" data-estop>${ic('stop')} Emergency stop</button></div></div>`}
+ <div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(id)}</b></span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
+function render(){$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
+ $('#view').innerHTML=S.view==='printer'?printerView():home();const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40))}
+let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;if(document.activeElement&&document.activeElement.tagName==='INPUT')return;render()})};
+async function snapLoop(){const p=cur();if(!p||S.view!=='printer'||document.hidden)return;try{const r=await rpc(p,'camera.snapshot');if(r&&r.jpeg){S.snap[p.id]='data:image/jpeg;base64,'+r.jpeg;S.nocam=0;paint()}}catch(e){if(++S.nocam>=2&&!S.snap[p.id]){S.snap[p.id]='none';paint()}}
+ clearTimeout(S.snT);S.snT=setTimeout(snapLoop,3000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view==='printer')snapLoop()});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-estop],[data-remove]');if(!t)return;const p=cur();
+ if(t.dataset.open)return go('printer',t.dataset.open);
+ try{if(t.dataset.rpc){const m=t.dataset.rpc;if(m.endsWith('cancel')&&!await confirmDlg('Cancel the print?','The print stops and cannot be resumed.','Cancel print',true))return;await rpc(p,m);toast('Done')}
+  else if(t.dataset.heat){const v=+($(t.dataset.heat==='extruder'?'#tn':'#tb').value||0);if(v<0||v>350)return toast('Enter 0–350 °C',1);await rpc(p,'printer.gcode.script',{script:`SET_HEATER_TEMPERATURE HEATER=${t.dataset.heat} TARGET=${v}`});toast('Target set to '+v+' °C')}
+  else if(t.dataset.g){await rpc(p,'printer.gcode.script',{script:t.dataset.g});toast('Done')}
+  else if(t.dataset.estop){if(await confirmDlg('Emergency stop?','Klipper stops immediately. The print is lost and the printer needs a restart.','Stop now',true)){await rpc(p,'printer.emergency_stop');toast('Emergency stop sent')}}
+  else if(t.dataset.remove){if(await confirmDlg('Remove '+(p.n||p.id)+'?','This phone stops receiving updates. You can add it again with a new code.','Remove',true)){op(p,{op:'unpair'});printers=printers.filter(x=>x!==p);savePrinters();go('home')}}}
+ catch(x){toast(x.message,1)}});
+$('#fab').onclick=scanner;$('#back').onclick=()=>go('home');
+const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComponent(location.hash.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>pair(t),300)}};fromLink();addEventListener('hashchange',fromLink);
+printers.forEach(conn);render();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

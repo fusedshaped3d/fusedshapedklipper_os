@@ -11,7 +11,11 @@ Put it behind Cloudflare / Caddy / nginx for TLS (wss://). See relay/README.md.
 """
 import asyncio, base64, json, logging, os, secrets, sqlite3, time
 
+import mimetypes
+
 import websockets
+from websockets.datastructures import Headers
+from websockets.http11 import Response
 
 try:
     import nacl.signing
@@ -200,11 +204,34 @@ class FCM:
             log.info("push failed: %s", e)
 
 
+APP_DIR = os.environ.get("FUSED_APP_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
+
+
+def serve_app(connection, request):
+    """Plain HTTP requests get the Fused web app (same origin as the relay's wss://)."""
+    if request.headers.get("Upgrade", "").lower() == "websocket":
+        return None
+    path = request.path.split("?", 1)[0].lstrip("/") or "index.html"
+    root = os.path.realpath(APP_DIR)
+    f = os.path.realpath(os.path.join(root, path))
+    if not f.startswith(root + os.sep) or not os.path.isfile(f):
+        return connection.respond(404, "Not found\n")
+    body = open(f, "rb").read()
+    ctype = mimetypes.guess_type(f)[0] or "application/octet-stream"
+    if f.endswith(".webmanifest"):
+        ctype = "application/manifest+json"
+    h = Headers([("Content-Type", ctype), ("Content-Length", str(len(body))), ("Cache-Control", "no-cache"),
+                 ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
+                 ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws:")])
+    return Response(200, "OK", h, body)
+
+
 async def main():
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(asctime)s %(name)s %(message)s")
     r = Relay(os.environ.get("FUSED_RELAY_DB", "relay.db"))
     port = int(os.environ.get("FUSED_RELAY_PORT", "8765"))
-    async with websockets.serve(r.handler, "0.0.0.0", port, max_size=MAX_MSG, ping_interval=25, ping_timeout=20):
+    async with websockets.serve(r.handler, "0.0.0.0", port, max_size=MAX_MSG, ping_interval=25, ping_timeout=20,
+                                process_request=serve_app if os.path.isdir(APP_DIR) else None):
         log.info("Fused relay on :%d (push %s)", port, "on" if r.fcm else "off")
         await asyncio.Future()
 

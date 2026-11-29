@@ -143,9 +143,13 @@ class Link(threading.Thread):
         f["s"] = b64e(self.store.sk.sign(pair_string(f).encode()).signature)
         self.pending = {"c": c, "e": e, "used": False}
         uri = pair_uri(f)
+        qr_text = uri
+        if self.relay.startswith(("wss://", "ws://")):           # any phone camera opens the Fused app straight away
+            web = ("https://" if self.relay.startswith("wss://") else "http://") + self.relay.split("://", 1)[1].rstrip("/")
+            qr_text = web + "/#pair=" + urllib.parse.quote(uri, safe="")
         try:
             import segno
-            segno.make(uri, error="m").save(os.path.join(self.dir, "link_qr.svg"), kind="svg", scale=6, border=2,
+            segno.make(qr_text, error="m").save(os.path.join(self.dir, "link_qr.svg"), kind="svg", scale=6, border=2,
                                              dark="#0b1020", light="#ffffff")
         except Exception as e:
             log.warning("QR not written: %s", e)
