@@ -673,6 +673,19 @@ class Guard:
             Tools(self.cfg, self.mr, self.dir).start()
         except Exception as e:
             log.warning("tools thread not started: %s", e)
+        try:                                   # new macro files after an OTA update: link them into config/fused
+            kdir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "klipper")
+            for f in os.listdir(kdir):
+                dst = os.path.join(self.dir, f)
+                if f.endswith(".cfg") and not os.path.lexists(dst):
+                    os.symlink(os.path.join(kdir, f), dst); log.info("linked new macro file %s (active after the next Klipper restart)", f)
+        except Exception as e:
+            log.warning("could not link macro files: %s", e)
+        try:
+            from fused_link import Link
+            Link(self.cfg, self.mr, self.dir).start()
+        except Exception as e:
+            log.warning("link thread not started: %s", e)
         was_printing, last_state = False, None
         while True:
             try:
