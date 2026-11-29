@@ -6,9 +6,10 @@ import fused_link
 from fused_guard import Moonraker
 from playwright.async_api import async_playwright
 async def main():
-    relay=subprocess.Popen([sys.executable,R+'/relay/fused_relay.py'],env=dict(os.environ,FUSED_RELAY_DB=tempfile.mkdtemp()+'/r.db'))
+    RELAY=os.environ.get('FUSED_RELAY_URL','ws://127.0.0.1:8765'); WEB=RELAY.replace('ws://','http://').replace('wss://','https://')
+    relay=None if 'FUSED_RELAY_URL' in os.environ else subprocess.Popen([sys.executable,R+'/relay/fused_relay.py'],env=dict(os.environ,FUSED_RELAY_DB=tempfile.mkdtemp()+'/r.db'))
     await asyncio.sleep(1.5)
-    d=tempfile.mkdtemp(); cp=configparser.ConfigParser(); cp.read_dict({"guard":{"link_relay":"ws://127.0.0.1:8765","link_lan":"false"}})
+    d=tempfile.mkdtemp(); cp=configparser.ConfigParser(); cp.read_dict({"guard":{"link_relay":RELAY,"link_lan":"false"}})
     mr=Moonraker("http://127.0.0.1:7125"); L=fused_link.Link(cp["guard"],mr,d); L.start()
     for _ in range(40):
         if L.state=='online': break
@@ -24,10 +25,10 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
         ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
-        await pg.goto('http://127.0.0.1:8765/'); await pg.wait_for_timeout(1500)
+        await pg.goto(WEB+'/'); await pg.wait_for_timeout(1500)
         await pg.fill('#pname',"Vignesh's Pixel"); await pg.dispatch_event('#pname','change')
         import urllib.parse
-        await pg.goto('http://127.0.0.1:8765/#pair='+urllib.parse.quote(uri)); await pg.wait_for_timeout(5000)
+        await pg.goto(WEB+'/#pair='+urllib.parse.quote(uri)); await pg.wait_for_timeout(5000)
         res['view']=await pg.evaluate("S.view"); res['printers']=await pg.evaluate("printers.length")
         res['dev_on_printer']=[x['name'] for x in L.store.d['devices']]
         await pg.wait_for_timeout(3000)
@@ -43,7 +44,7 @@ async def main():
         res['after_remove_printers']=await pg.evaluate("printers.length")
         res['errors']=errs[:3]
         await b.close()
-    relay.terminate()
+    relay and relay.terminate()
     want = {'view': 'printer', 'printers': 1, 'status_live': True, 'nozzle_target': 215.0, 'after_reload_online': True, 'after_remove_printers': 0, 'errors': []}
     bad = {k: (res.get(k), v) for k, v in want.items() if res.get(k) != v}
     if res.get('dev_on_printer') != ["Vignesh's Pixel"]:

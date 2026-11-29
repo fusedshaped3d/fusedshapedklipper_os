@@ -21,11 +21,12 @@ def check(name, cond, info=""):
 
 
 async def main():
-    relay = subprocess.Popen([sys.executable, os.path.join(HERE, "..", "relay", "fused_relay.py")],
+    RELAY = os.environ.get("FUSED_RELAY_URL", "ws://127.0.0.1:8765")     # set it to test the Cloudflare relay (wrangler dev)
+    relay = None if "FUSED_RELAY_URL" in os.environ else subprocess.Popen([sys.executable, os.path.join(HERE, "..", "relay", "fused_relay.py")],
                              env=dict(os.environ, FUSED_RELAY_DB=os.path.join(tempfile.mkdtemp(), "r.db")))
     await asyncio.sleep(1.5)
     d = tempfile.mkdtemp()
-    cp = configparser.ConfigParser(); cp.read_dict({"guard": {"link_relay": "ws://127.0.0.1:8765", "link_lan": "true"}})
+    cp = configparser.ConfigParser(); cp.read_dict({"guard": {"link_relay": RELAY, "link_lan": "true"}})
     mr = Moonraker("http://127.0.0.1:7125")
     link = fused_link.Link(cp["guard"], mr, d); link.start()
     try:
@@ -54,7 +55,7 @@ async def main():
         except Exception:
             check("tampered QR is rejected", True)
 
-        A = Phone("Phone A"); await A.connect("ws://127.0.0.1:8765", "relay")
+        A = Phone("Phone A"); await A.connect(RELAY, "relay")
         pid, r = await A.pair(uri)
         check("phone A pairs through the relay", r.get("ok") and r["welcome"]["id"] == pid, r)
         r = await A.rpc(pid, "printer.objects.query")
@@ -64,15 +65,15 @@ async def main():
         r = await A.rpc(pid, "machine.reboot")
         check("methods outside the allow-list are refused", r.get("code") == "not_allowed", r)
 
-        B = Phone("Phone B"); await B.connect("ws://127.0.0.1:8765", "relay")
+        B = Phone("Phone B"); await B.connect(RELAY, "relay")
         _, r = await B.pair(uri)
         check("used QR code can't be reused", not r.get("ok") and r.get("code") == "expired", r)
         uri = qr(); _, r = await B.pair(uri)
         check("phone B pairs with a new code", r.get("ok"), r)
-        C = Phone("Phone C"); await C.connect("ws://127.0.0.1:8765", "relay")
+        C = Phone("Phone C"); await C.connect(RELAY, "relay")
         uri = qr(); _, r = await C.pair(uri)
         check("phone C pairs (3 of 3)", r.get("ok"), r)
-        D = Phone("Phone D"); await D.connect("ws://127.0.0.1:8765", "relay")
+        D = Phone("Phone D"); await D.connect(RELAY, "relay")
         uri = qr()
         check("no QR offered when 3 phones are paired", uri is None, uri)
         link.pending = {"c": f["c"], "e": time.time() + 60, "used": False}   # force a code to test the printer-side limit too
@@ -125,7 +126,7 @@ async def main():
         for p in (A, B, C, D):
             await p.close()
     finally:
-        relay.terminate()
+        relay and relay.terminate()
     print("\n%d/%d passed" % (sum(OK), len(OK)))
     return all(OK)
 

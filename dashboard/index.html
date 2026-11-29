@@ -392,6 +392,28 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2p
 .scfg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ac) 50%,var(--ln));background:color-mix(in srgb,var(--ac) 9%,transparent)}.scfg>span{flex:1;min-width:200px}.scfg .ic{color:var(--ac)}
 
 .later{display:flex;gap:6px;flex-wrap:wrap}.later button{min-height:36px;padding:0 12px}.duec .btns{margin-left:auto}
+/* grouped side menu */
+.nav .ng{margin-bottom:4px}.nav .ng0{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--ln2)}
+.nav .ngh{width:100%;min-height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;background:none;color:var(--mu);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border-radius:8px}
+.nav .ngh:hover{background:var(--hov2);color:var(--ink2)}.nav .ngh .ic{width:14px;height:14px;transition:transform .2s}
+.nav .ng.shut .ngb{display:none}.nav .ng.shut .ngh .ic{transform:rotate(-90deg)}
+.nav .ngb a{height:40px}
+body.mini .nav .ngh{display:none}body.mini .nav .ng.shut .ngb{display:block}body.mini .nav .ng{margin:0;padding-top:4px;border-top:1px solid var(--ln2)}body.mini .nav .ng0{border:0}
+/* tablet: icon rail, tap the menu button for the full drawer */
+@media(min-width:761px) and (max-width:1180px){
+ .nav{width:64px;padding:8px 6px;transition:width .2s,box-shadow .2s;z-index:25}
+ .nav span,.nav .ngh{display:none}.nav .ng.shut .ngb{display:block}.nav .ng{margin:0;padding-top:4px;border-top:1px solid var(--ln2)}.nav .ng0{border:0}
+ .nav a{justify-content:center;padding:0;gap:0}.nav .badge{position:absolute;right:4px;top:4px;min-width:10px;height:10px;padding:0;font-size:0}
+ body.open .nav{position:fixed;left:0;top:56px;width:260px;box-shadow:8px 0 40px rgba(0,0,0,.6)}
+ body.open .nav span{display:inline}body.open .nav .ngh{display:flex}body.open .nav .ng.shut .ngb{display:none}body.open .nav a{justify-content:flex-start;padding:0 14px;gap:16px}
+ body.open .nav .badge{position:static;min-width:20px;height:20px;font-size:12px;padding:0 6px}
+ body.open .scrim{display:block;position:fixed;inset:56px 0 0;background:rgba(0,0,0,.45);z-index:24}
+ .app{grid-template-columns:64px minmax(0,1fr)}
+ #pname,#bLights{display:none!important}.bar{gap:6px}.bar .chip{padding:3px 8px}
+}
+@media(min-width:761px) and (max-width:960px){#bJob{display:none!important}}
+@media(min-width:1181px){body.open .scrim{display:none!important}}
+@media(max-width:760px) and (orientation:portrait){.nav{height:calc(100vh - 56px - 64px - env(safe-area-inset-bottom))!important}}
 </style>
 </head>
 <body>
@@ -1350,7 +1372,7 @@ const gv=(m,k,v)=>G(`SET_GCODE_VARIABLE MACRO=${m} VARIABLE=${k} VALUE='${klit(v
 const saveLayout=()=>{store.set('layout',layout);render()};
 let upPrint=false;
 const A={
- navtoggle:()=>{if(innerWidth<=760)document.body.classList.toggle('open');else{document.body.classList.toggle('mini');store.set('navMini',document.body.classList.contains('mini'));lastChart=0;setTimeout(drawChart,250)}},navclose:()=>document.body.classList.remove('open'),
+ navtoggle:()=>{if(innerWidth<=1180)document.body.classList.toggle('open');else{document.body.classList.toggle('mini');store.set('navMini',document.body.classList.contains('mini'));lastChart=0;setTimeout(drawChart,250)}},navclose:()=>document.body.classList.remove('open'),
  power:()=>{const m=$('#pmenu');m.hidden=!m.hidden;if(!m.hidden)m.innerHTML=[['fwrestart','refresh','Firmware restart'],['krestart','refresh','Restart Klipper'],['mrestart','refresh','Restart Moonraker'],0,['reboot','power','Reboot host'],['shutdown','power','Shut down host']].map(x=>x?`<button data-act="${x[0]}">${icon(x[1])}${x[2]}</button>`:'<hr>').join('')},
  estop:async()=>{if(store.get('estopConfirm',false)&&!await ask('Emergency stop?','Klipper halts immediately and all heaters turn off. You will need a firmware restart.','Stop now',true))return;try{await api.rpc('printer.emergency_stop');toast('Emergency stop sent','err')}catch(e){toast(e.message,'err')}},
  fwrestart:()=>{$('#pmenu').hidden=true;R('printer.firmware_restart').then(()=>toast('Firmware restart sent','ok')).catch(()=>{})},krestart:()=>{$('#pmenu').hidden=true;R('printer.restart').catch(()=>{})},
@@ -2816,6 +2838,24 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t.classList&&t.class
  if(e.key==='Escape'){$('#pmenu').hidden=true;document.body.classList.remove('open')}});
 {const oh=PAGES.health.html;PAGES.health.html=()=>{const h=oh();return HV()?h+`<div class="card" style="margin-top:12px"><div class="row sp"><h3>${icon('machine')} Machine behaviour</h3><span class="lbl">learns this printer's normal</span></div><p class="note" style="margin-top:4px">Compares how fans, heaters and electronics behave now with how they normally behave in the same situation (same speed, temperature and flow). Slow changes like a dusty fan or a missing silicone sock show up here days before they cause a failed print.</p><div data-res="behav" style="margin-top:8px"></div></div>`:h}}
 setInterval(paintBar,15000);
+/* ================= grouped side menu (v0.13) ================= */
+const NAV_GROUPS=[['','',['kiosk','dashboard']],
+ ['print','Print',['preview','files','objects','history','timelapse','recovery','printers']],
+ ['tools','Tools & material',['tools','filament']],
+ ['ai','Camera & AI',['webcam','sensors']],
+ ['cal','Calibration',['calibration','tuning','resonance','motion','heightmap']],
+ ['mach','Machine & care',['health','maint','lights','console','machine']],
+ ['sys','System',['link','updates','setup']]];
+const NAV_LABEL={preview:'3D preview',printers:'Print farm',heightmap:'Bed mesh',motion:'Input shaper & motors',tuning:'Tuning & test prints',calibration:'Z offset & leveling',setup:'Settings'};
+function paintNav(){const have=new Map(NAV.map(n=>[n[0],n])),used=new Set(),shut=store.get('navShut',{});
+ const item=k=>{const n=have.get(k);if(!n)return'';used.add(k);const[,i,l]=n,lab=NAV_LABEL[k]||l;return `<a href="#${k}" data-i="${k}" title="${esc(lab)}">${icon(i)}<span>${esc(lab)}</span><i class="badge" id="nb-${k}" hidden></i></a>`};
+ let h='';for(const[id,title,keys]of NAV_GROUPS){const body=keys.map(item).join('');if(!body)continue;
+  h+=title?`<div class="ng${shut[id]?' shut':''}" data-g="${id}"><button class="ngh" data-act="navgrp" data-g="${id}" aria-expanded="${!shut[id]}"><span>${esc(title)}</span>${icon('chev')}</button><div class="ngb">${body}</div></div>`:`<div class="ng ng0">${body}</div>`}
+ const rest=NAV.filter(n=>!used.has(n[0])).map(n=>item(n[0])).join('');if(rest)h+=`<div class="ng" data-g="more"><button class="ngh" data-act="navgrp" data-g="more"><span>More</span>${icon('chev')}</button><div class="ngb">${rest}</div></div>`;
+ $('#nav').innerHTML=h;$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.i===S.view));
+ const g=$('#nav a.on')?.closest('.ng.shut');if(g)g.classList.remove('shut');try{notifyBadge&&notifyBadge()}catch(e){}}
+A.navgrp=b=>{const sh=store.get('navShut',{});sh[b.dataset.g]=!sh[b.dataset.g];store.set('navShut',sh);b.closest('.ng').classList.toggle('shut',sh[b.dataset.g]);b.setAttribute('aria-expanded',!sh[b.dataset.g])};
+paintNav();addEventListener('hashchange',()=>{const a=$('#nav a.on');const g=a&&a.closest('.ng.shut');if(g)g.classList.remove('shut');if(innerWidth<=1180)document.body.classList.remove('open')});
 route();
 const onPrinter=defaultUrl().indexOf('fused.local')<0;
 start(onPrinter?Live(store.get('url',defaultUrl())):Demo());

@@ -1,0 +1,21 @@
+# Fused Relay on Cloudflare Workers (free plan).
+# Deploy:  npx wrangler login && npx wrangler deploy
+# Your relay + app address will be https://fused-relay.<your-subdomain>.workers.dev
+name = "fused-relay"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "../../app"
+binding = "ASSETS"
+run_worker_first = true   # WebSocket upgrades on "/" must reach the relay, not the app files
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# Optional push notifications: npx wrangler secret put FCM_SERVICE_ACCOUNT   (paste the Firebase service-account JSON)
