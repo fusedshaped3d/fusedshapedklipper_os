@@ -198,6 +198,10 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.9.4
+- **Self-test homes once.** The homing check used to home all axes, then re-home X and Y three times each just to measure scatter, then twice more for the skipped-step test. It now homes once and measures scatter from the next X/Y home (the one the skipped-step test needs anyway): from 9 homes down to 2 (1 in quick mode).
+- **Tool steps only on toolchangers.** "Tool pickups" and "Tool offsets (camera)" no longer appear in the self-test on single-tool printers; tool offsets still need a nozzle camera.
+
 ## v0.9.3
 - **Fix: Moonraker warning "managed_services ... invalid value 'fused-guard'".** Moonraker only restarts services listed in `~/printer_data/moonraker.asvc`. The installer added `fused-guard` only if that file already existed; it now creates the file with Moonraker's default list when it's missing and always adds `fused-guard`. Existing printers: run `echo fused-guard >> ~/printer_data/moonraker.asvc && sudo systemctl restart moonraker` once (or re-run `scripts/install.sh`).
 

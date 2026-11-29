@@ -447,29 +447,26 @@ class Health(threading.Thread):
                     "detail": ("implausible: %s; " % ", ".join(bad) if bad else "") + "%d sensors, cold spread %.1f °C" % (len(temps), spread)}
 
         def homing():
-            G("G28")
+            # Home once. Repeatability comes from comparing the X/Y endstop positions of
+            # this home with the next X/Y home (the stress-test reference), so the printer
+            # is not re-homed over and over just to measure scatter.
+            G("G28\nM400\nRESPOND MSG=FUSED_SELFTEST_HOME\nGET_POSITION"); time.sleep(.5)
+            first = self.mcu_after("FUSED_SELFTEST_HOME") or {}
+            G("G28 X Y\nM400\nRESPOND MSG=FUSED_SELFTEST_REF\nGET_POSITION"); time.sleep(.5)
+            ref = self.mcu_after("FUSED_SELFTEST_REF")
             out = []
             for a in "xy":
-                s = cfgset.get("stepper_" + a, {})
+                k = "stepper_" + a
+                s = cfgset.get(k, {})
                 mm_step = float(s.get("rotation_distance", 40)) / (float(s.get("full_steps_per_rotation", 200)) * float(s.get("microsteps", 16)))
-                pos = []
-                for _ in range(3):
-                    G("G28 %s\nG91\nG0 %s20 F6000\nG90\nG28 %s\nGET_POSITION" % (a.upper(), "X" if a == "x" else "Y", a.upper()))
-                    time.sleep(.3)
-                    for line in reversed(self.console(40)):
-                        m = re.search(r"mcu: .*?stepper_%s:(-?\d+)" % a, line)
-                        if m:
-                            pos.append(int(m.group(1))); break
-                if len(pos) >= 2:
-                    spread = (max(pos) - min(pos)) * mm_step
+                if ref and k in first and k in ref:
+                    spread = abs(ref[k] - first[k]) * mm_step
                     self.add("home.%s.spread" % a, spread); out.append("%s ±%.3f mm" % (a.upper(), spread / 2))
             worst = max([self.db["series"].get("home.%s.spread" % a, [[0, 0]])[-1][1] for a in "xy"])
             lost_txt, lost_worst = "", 0.0
             if not quick:
                 # stress test: fast zig-zags at full acceleration, then re-home and compare step counters
                 th = st("toolhead")["toolhead"]; ax = th.get("axis_maximum") or [300, 300]; acc = th.get("max_accel") or 5000
-                G("G28 X Y\nM400\nRESPOND MSG=FUSED_SELFTEST_REF\nGET_POSITION"); time.sleep(.5)
-                ref = self.mcu_after("FUSED_SELFTEST_REF")
                 zz = "\n".join("G0 X%.0f Y%.0f F%d" % ((ax[0] * .2 if i % 2 else ax[0] * .8), (ax[1] * .25 + (i % 7) * ax[1] * .07), 30000) for i in range(30))
                 G("SET_VELOCITY_LIMIT ACCEL=%d\nG90\n%s\nM400" % (acc, zz))
                 G("G28 X Y\nM400\nRESPOND MSG=FUSED_SELFTEST_CHECK\nGET_POSITION"); time.sleep(.5)
@@ -761,6 +758,8 @@ class Health(threading.Thread):
                                      ("pid_all", True), ("mesh", "bed_mesh" in objs and has_probe),
                                      ("tooloffs", "toolchanger" in objs and bool(self.cfg.get("nozzle_cam_url", "").strip()))) if ok]
         steps += [c for c in cal if c[0] in calib or (c[0] == "pid" and "pid_all" in calib)]
+        if "toolchanger" not in objs:                       # single-tool printer: no tool pickup / offset steps
+            steps = [x for x in steps if x[0] not in ("tools", "tooloffs")]
         if only:
             steps = [x for x in steps if x[0] in only]
         needs_home = {"motors", "probe", "tools", "shaper", "mesh", "level", "belts", "tooloffs"}
