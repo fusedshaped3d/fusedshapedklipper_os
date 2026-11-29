@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Fused OS Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: workshop control panel in the Mainsail / Fluidd tradition, calmer and denser
    IDEA: a machine's control desk: app bar, side drawer, stacked instrument panels
@@ -25,6 +25,62 @@
 :root[data-th=carbon] body{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(0,0,0,.25) 0 2px,transparent 2px 6px)}
 :root[data-th=light]{color-scheme:light;--bg:#eceef2;--pn:#ffffff;--ph:#f6f7f9;--pn2:#eceef2;--ln:#d9dce2;--ln2:#e6e8ec;--ink:#15171a;--ink2:#3a3f47;--mu:#646b76;--in:#f5f6f8;--vw:#1b1d22;--lg:#f7f8fa;--bar:#ffffff;--nav:#ffffff;--menu:#ffffff;--hov:#e2e5ea;--hov2:rgba(0,0,0,.05);--dlg:#ffffff;--edge:#d9dce2;--ok:#1b8a4b;--wa:#b26a00;--er:#d32f2f;--sh:0 1px 2px rgba(20,25,35,.08),0 8px 24px -14px rgba(20,25,35,.25)}
 :root[data-th=light] .pill.printing,:root[data-th=light] .pill.ok{color:#1b7a43}:root[data-th=light] .pill.error,:root[data-th=light] .pill.alert,:root[data-th=light] .pill.cancelled,:root[data-th=light] .pill.shutdown{color:#c62828}
+/* ===== NOVA: futuristic theme (default from v0.9.2) =====
+   deep space background with a faint grid and two soft glows, glass panels with a thin
+   gradient edge, neon accent glow on active items, display type for headings, glowing numbers */
+:root[data-th=nova]{color-scheme:dark;--bg:#05070d;--pn:rgba(16,21,34,.72);--ph:rgba(22,29,46,.55);--pn2:rgba(255,255,255,.06);--ln:rgba(140,170,255,.14);--ln2:rgba(140,170,255,.08);
+ --ink:#eef3ff;--ink2:#c8d3ee;--mu:#8c99b8;--in:rgba(4,8,18,.75);--vw:#04060c;--lg:#04060c;--bar:rgba(8,11,20,.72);--nav:rgba(8,11,20,.6);--menu:rgba(18,24,40,.96);--hov:rgba(255,255,255,.1);--hov2:rgba(255,255,255,.06);
+ --dlg:rgba(16,21,34,.97);--edge:rgba(140,170,255,.12);--ok:#2ee59d;--wa:#ffbe3d;--er:#ff4d6d;--ac2:#3cc8ff;--r:16px;
+ --sh:0 0 0 1px rgba(140,170,255,.10),0 10px 40px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);--glow:0 0 18px color-mix(in srgb,var(--ac) 55%,transparent)}
+:root[data-th=nova] body{background:
+ radial-gradient(900px 600px at 85% -10%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 60%),
+ radial-gradient(800px 600px at -10% 110%,rgba(60,200,255,.12),transparent 60%),
+ linear-gradient(rgba(120,150,255,.035) 1px,transparent 1px) 0 0/40px 40px,
+ linear-gradient(90deg,rgba(120,150,255,.035) 1px,transparent 1px) 0 0/40px 40px,#05070d;background-attachment:fixed}
+:root[data-th=nova] h1{font-family:Orbitron,Geist,system-ui,sans-serif;font-weight:700;letter-spacing:.04em;font-size:24px;
+ background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--ac2) 70%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-th=nova] h2,:root[data-th=nova] h3{letter-spacing:.02em}
+:root[data-th=nova] .bar{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 1px 0 rgba(140,170,255,.12),0 10px 30px -20px #000}
+:root[data-th=nova] .bar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--ac),var(--ac2),transparent);opacity:.7}
+:root[data-th=nova] .logo i{box-shadow:var(--glow);background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 50%,#ff2a6d))}
+:root[data-th=nova] .logo b,:root[data-th=nova] .logo>span{font-family:Orbitron,Geist,sans-serif;letter-spacing:.06em}
+:root[data-th=nova] .nav{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+:root[data-th=nova] .nav a{border-radius:12px;transition:background .2s,color .2s,transform .15s}
+:root[data-th=nova] .nav a:hover{transform:translateX(2px)}
+:root[data-th=nova] .nav a.on{background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 26%,transparent),transparent);color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 35%,transparent)}
+:root[data-th=nova] .nav a.on::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--ac);box-shadow:var(--glow)}
+:root[data-th=nova] .nav a.on .ic{filter:drop-shadow(0 0 6px var(--ac))}
+:root[data-th=nova] .panel,:root[data-th=nova] .card{position:relative;backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);border:1px solid transparent;
+ background:linear-gradient(var(--pn),var(--pn)) padding-box,linear-gradient(140deg,rgba(150,180,255,.28),rgba(150,180,255,.05) 40%,color-mix(in srgb,var(--ac) 30%,transparent)) border-box}
+:root[data-th=nova] .panel:hover,:root[data-th=nova] .card:hover{box-shadow:var(--sh),0 0 30px -12px color-mix(in srgb,var(--ac2) 40%,transparent)}
+:root[data-th=nova] .panel>header{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent);border-bottom:1px solid var(--ln2);min-height:50px}
+:root[data-th=nova] .panel>header .pt{text-transform:uppercase;font-size:13px;letter-spacing:.12em;color:var(--ink2)}
+:root[data-th=nova] .panel>header .pt .ic{filter:drop-shadow(0 0 5px var(--ac))}
+:root[data-th=nova] button{border-radius:10px;transition:background .2s,box-shadow .2s,transform .1s}
+:root[data-th=nova] button:active{transform:scale(.97)}
+:root[data-th=nova] button.pri{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#ff2a6d));box-shadow:0 6px 20px -8px var(--ac)}
+:root[data-th=nova] button.pri:hover{box-shadow:0 0 22px -4px var(--ac);filter:brightness(1.08)}
+:root[data-th=nova] button.sel,:root[data-th=nova] .seg button.sel{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#ff2a6d));box-shadow:var(--glow);color:#fff}
+:root[data-th=nova] .estop{box-shadow:0 0 18px -2px var(--er)!important;border-radius:10px}
+:root[data-th=nova] input[type=number],:root[data-th=nova] input[type=text],:root[data-th=nova] input[type=search],:root[data-th=nova] select{border-radius:10px;border-color:var(--ln)}
+:root[data-th=nova] input:focus,:root[data-th=nova] select:focus{border-color:var(--ac2);box-shadow:0 0 0 3px rgba(60,200,255,.18);outline:0}
+:root[data-th=nova] .chip{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--ln)}
+:root[data-th=nova] .pill.printing,:root[data-th=nova] .pill.ok{color:var(--ok);box-shadow:0 0 12px -3px var(--ok),inset 0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent)}
+:root[data-th=nova] .pill.paused,:root[data-th=nova] .pill.warn{box-shadow:0 0 12px -3px var(--wa),inset 0 0 0 1px color-mix(in srgb,var(--wa) 40%,transparent)}
+:root[data-th=nova] .pill.error,:root[data-th=nova] .pill.alert,:root[data-th=nova] .pill.cancelled,:root[data-th=nova] .pill.shutdown{color:var(--er);box-shadow:0 0 12px -3px var(--er),inset 0 0 0 1px color-mix(in srgb,var(--er) 40%,transparent)}
+:root[data-th=nova] .bar2{background:rgba(255,255,255,.07);height:7px}
+:root[data-th=nova] .bar2 b{background:linear-gradient(90deg,var(--ac2),var(--ac));box-shadow:0 0 12px color-mix(in srgb,var(--ac) 70%,transparent)}
+:root[data-th=nova] .big,:root[data-th=nova] .pos b,:root[data-th=nova] .stats dd{font-family:"Geist Mono",ui-monospace,monospace;text-shadow:0 0 14px color-mix(in srgb,var(--ac2) 35%,transparent)}
+:root[data-th=nova] .stats dt,:root[data-th=nova] th{text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+:root[data-th=nova] .pos div,:root[data-th=nova] .seg{border-radius:12px;box-shadow:inset 0 0 0 1px var(--ln2)}
+:root[data-th=nova] .thumb{border-radius:12px;box-shadow:inset 0 0 0 1px var(--ln)}
+:root[data-th=nova] td{border-bottom-color:var(--ln2)}
+:root[data-th=nova] tr:hover td{background:rgba(255,255,255,.02)}
+:root[data-th=nova] .menu{backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:14px}
+:root[data-th=nova] .kb{border-radius:14px;box-shadow:0 0 24px -10px var(--er)}
+:root[data-th=nova] ::-webkit-scrollbar{width:10px;height:10px}:root[data-th=nova] ::-webkit-scrollbar-thumb{background:rgba(140,170,255,.18);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+@media (prefers-reduced-motion:reduce){:root[data-th=nova] *{transition:none!important}}
+@supports not (backdrop-filter:blur(1px)){:root[data-th=nova]{--pn:#101522;--ph:#161d2e;--bar:#080b14;--nav:#080b14}}
 :root[data-dense] {--pad:10px;--bh:34px;--fs:14px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.45 Geist,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -1603,12 +1659,12 @@ Object.assign(CH,{
 Object.assign(P_,{menu:'M4 6h16M4 12h16M4 18h16',spool:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v6M12 15v6',sensor:'M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M3 20h18',
  wave:'M2 12h3l2-6 3 12 3-14 3 12 2-4h4',tune:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',ai:'M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4zM19 16l1 2.5 2.5 1-2.5 1L19 23l-1-2.5-2.5-1 2.5-1z',cube3:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'});
 /* ---- themes and look ---- */
-const THEMES=[['graphite','Graphite',['#121212','#1e1e1e','#2c2c2c']],['midnight','Midnight',['#0a0f1c','#111a2c','#1c2945']],['oled','OLED black',['#000000','#0b0b0b','#171717']],['carbon','Carbon',['#151515','#1d1d1f','#2b2b2f']],['light','Light',['#eceef2','#ffffff','#d9dce2']]];
-function applyLook(){const r=document.documentElement,th=store.get('theme','graphite');if(th==='graphite')delete r.dataset.th;else r.dataset.th=th;
+const THEMES=[['nova','Nova (futuristic)',['#05070d','#101522','#ff4f00']],['graphite','Graphite',['#121212','#1e1e1e','#2c2c2c']],['midnight','Midnight',['#0a0f1c','#111a2c','#1c2945']],['oled','OLED black',['#000000','#0b0b0b','#171717']],['carbon','Carbon',['#151515','#1d1d1f','#2b2b2f']],['light','Light',['#eceef2','#ffffff','#d9dce2']]];
+function applyLook(){const r=document.documentElement,th=store.get('theme','nova');if(th==='graphite')delete r.dataset.th;else r.dataset.th=th;
  if(store.get('dense',false))r.dataset.dense='';else delete r.dataset.dense;if(store.get('noanim',false))r.dataset.noanim='';else delete r.dataset.noanim;
  r.style.setProperty('--fs',(15*store.get('fscale',1)*(store.get('dense',false)?.93:1)).toFixed(1)+'px');const m=$('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bar').trim()||'#121212'}
 applyLook();
-const lookCard=()=>{const cur=store.get('theme','graphite');return `<div class="card" style="margin-top:12px"><div class="row sp"><h3>Theme</h3><span class="lbl">Saved on this device</span></div>
+const lookCard=()=>{const cur=store.get('theme','nova');return `<div class="card" style="margin-top:12px"><div class="row sp"><h3>Theme</h3><span class="lbl">Saved on this device</span></div>
  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-top:10px">${THEMES.map(([k,l,c])=>`<button class="thcard ${cur===k?'sel':''}" data-act="theme" data-t="${k}"><i>${c.map(x=>`<b style="background:${x}"></b>`).join('')}<b style="background:var(--ac);flex:.5"></b></i><span>${l}</span></button>`).join('')}</div>
  <div class="row" style="margin-top:12px;gap:18px"><label class="toggle"><input type="checkbox" data-chg="dense" ${store.get('dense',false)?'checked':''}>Compact layout</label><label class="toggle"><input type="checkbox" data-chg="noanim" ${store.get('noanim',false)?'checked':''}>Reduce animations</label>
  <label class="lbl row">Text size<select data-chg="fscale" style="width:120px">${[[.9,'Small'],[1,'Normal'],[1.1,'Large'],[1.2,'Extra large']].map(([v,l])=>`<option value="${v}"${+store.get('fscale',1)===v?' selected':''}>${l}</option>`).join('')}</select></label></div></div>`};
@@ -2688,7 +2744,7 @@ A.reloadnow=()=>location.reload();
 /* 3. Klipper restarted or the config changed: everything that depends on it reloads */
 {let ks=null;setInterval(()=>{const k=kstate();if(ks&&ks!=='ready'&&k==='ready'){S.cfgList=null;S.hwScan=null;S.farmCam={};S.mt=null;setTimeout(()=>{if(S.view!=='machine'||!S.cfgOpen)render()},1500)}ks=k},1000)}
 /* 4. pending SAVE_CONFIG (after calibrations): one banner with Save & restart */
-RES.duechip=()=>{const h=HV();if(!h||!h.due||busyPrint()||h.report?.running)return'';const sn=popSnoozed('due-'+h.due);
+RES.duechip=()=>{const h=HV();if(!h||!h.due||busyPrint()||h.report?.running)return'';const sn=popSnoozed('due-'+h.due);if(sn)return'';
  return `<div class="scfg duec">${icon('tools')}<span><b>${h.due==='first'?'First-time self-test recommended':'Self-test due'}</b><span class="lbl"> ${h.due==='first'?'Fused learns how your printer normally behaves.':h.every_h+' print hours since the last one.'}${sn?' Reminder snoozed.':''}</span></span><div class="btns"><button data-act="duelater" data-k="due-${esc(h.due)}">Later</button><button class="pri" data-act="hrun" data-q="${h.due==='first'?0:1}">Start</button></div></div>`};
 A.duelater=b=>dlg(`<h3>${icon('tools')} Remind me about the self-test</h3><div class="btns" style="margin-top:12px">${laterBtns(b.dataset.k)}</div><div class="btns" style="justify-content:flex-end;margin-top:12px"><button data-close>Cancel</button></div>`);
 RES.savecfg=()=>{const p=st('configfile','save_config_pending');if(!p)return'';const it=st('configfile','save_config_pending_items')||{};return `<div class="scfg">${icon('save')}<span><b>New calibration values are waiting to be saved</b><span class="lbl"> ${esc(Object.keys(it).join(', ')||'')}</span></span><button class="pri" data-act="savecfgnow">Save &amp; restart</button></div>`};
