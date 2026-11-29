@@ -1,0 +1,506 @@
+"""Fused Link - phone pairing and remote access for Fused OS.
+
+Runs inside the fused-guard service. It gives the printer a permanent identity, shows a
+one-time signed QR code on the dashboard's "Connect phone" page, and lets up to 3 paired
+phones watch and control the printer:
+
+  * through a Fused relay (works from anywhere, the printer only makes an outbound connection)
+  * directly on the same network (LAN server on port 7130, found by printer ID, not by IP)
+
+Pairing is tied to keys, not to IP addresses: a phone stays paired until it is removed on the
+printer or unpairs itself. Everything between phone and printer is end-to-end encrypted
+(NaCl box, X25519 + XSalsa20-Poly1305); the relay only forwards ciphertext.
+
+Protocol: docs/fused_link_protocol.md
+"""
+import asyncio, base64, hashlib, hmac, json, logging, os, secrets, threading, time, urllib.parse, urllib.request
+
+log = logging.getLogger("fused-link")
+MACRO = "_FUSED_LINK"
+MAX_DEVICES = 3
+PAIR_TTL = 600            # seconds a QR code stays valid
+LAN_PORT = 7130
+VERSION = 1
+
+try:
+    import nacl.signing, nacl.public, nacl.exceptions
+except Exception:          # the service still starts; the page explains what is missing
+    nacl = None
+
+
+def b64e(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def b64d(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def new_printer_id():
+    a = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"            # no 0/O/1/I/L: easy to read aloud
+    return "FX-" + "-".join("".join(secrets.choice(a) for _ in range(4)) for _ in range(3))
+
+
+def pair_string(f):
+    """Canonical text that the printer signs and the app verifies (order matters)."""
+    return "|".join(str(f.get(k, "")) for k in ("v", "id", "k", "c", "r", "l", "n", "e"))
+
+
+def pair_uri(f):
+    return "fused://pair?" + urllib.parse.urlencode(f)
+
+
+def proof(secret_b64, dev):
+    """Phone proves it read the QR without ever sending the secret: HMAC(secret, device key)."""
+    return b64e(hmac.new(b64d(secret_b64), dev.encode(), hashlib.sha256).digest())
+
+
+# Allow-list of what a phone may do. 'r' = viewer and owner, 'w' = owner only.
+RPC = {
+    "printer.objects.query": "r", "server.files.list": "r", "server.history.list": "r",
+    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r",
+    "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
+    "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
+}
+GCODE_OK = ("SET_HEATER_TEMPERATURE", "M104", "M140", "M106", "M107", "SET_FAN_SPEED", "SET_LED",
+            "SET_PIN", "M220", "M221", "SET_VELOCITY_LIMIT", "FUSED_SPEED", "FUSED_LIGHT", "TURN_OFF_HEATERS",
+            "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "FUSED_GUARD_FALSE_ALARM", "PAUSE", "RESUME", "CANCEL_PRINT")
+STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
+          "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target"],
+          "toolhead": ["homed_axes", "extruder"], "gcode_macro _FUSED_GUARD": ["state", "last"]}
+
+
+class Store:
+    """identity.json: printer ID, keys and paired phones. Kept across updates; removed by factory reset."""
+
+    def __init__(self, path):
+        self.path = path
+        try:
+            self.d = json.load(open(path))
+        except Exception:
+            self.d = {}
+        changed = False
+        if not self.d.get("id"):
+            self.d["id"] = new_printer_id(); changed = True
+        if nacl and not self.d.get("sk"):
+            self.d["sk"] = b64e(bytes(nacl.signing.SigningKey.generate())); changed = True
+        self.d.setdefault("devices", []); self.d.setdefault("name", "")
+        if changed:
+            self.save()
+        if nacl:
+            self.sk = nacl.signing.SigningKey(b64d(self.d["sk"]))
+            self.pk = b64e(bytes(self.sk.verify_key))
+            self.box_sk = self.sk.to_curve25519_private_key()
+
+    def save(self):
+        tmp = self.path + ".tmp"
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(tmp, "w") as f:
+            json.dump(self.d, f, indent=1)
+        os.chmod(tmp, 0o600); os.replace(tmp, self.path)
+
+    def device(self, dev):
+        return next((x for x in self.d["devices"] if x["key"] == dev), None)
+
+
+class Link(threading.Thread):
+    def __init__(self, cfg, mr, data_dir):
+        super().__init__(daemon=True, name="fused-link")
+        self.cfg, self.mr, self.dir = cfg, mr, data_dir
+        self.store = Store(os.path.join(data_dir, "identity.json"))
+        self.relay = (cfg.get("link_relay", "") or "").strip()
+        self.lan = cfg.getboolean("link_lan", True) if hasattr(cfg, "getboolean") else True
+        self.pending = None                       # current QR: {"c": secret, "e": expiry, "used": False}
+        self.watchers = {}                        # device key -> send coroutine (live sessions)
+        self.loop = None; self.relay_ws = None; self.state = "off"
+        self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
+
+    # ------------------------------------------------------------------ dashboard
+    def var(self, k, v):
+        from fused_guard import setvar
+        try:
+            setvar(self.mr, MACRO, k, v)
+        except Exception as e:
+            log.debug("could not set %s: %s", k, e)
+
+    def publish(self):
+        d = self.store.d
+        self.var("printer_id", d["id"]); self.var("name", d.get("name") or "")
+        self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform")} for x in d["devices"]])
+        self.var("max_devices", MAX_DEVICES); self.var("state", self.state); self.var("relay", self.relay)
+        self.var("lan", ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "")
+        self.var("pair", {"expires": int(self.pending["e"]), "qr": "fused/link_qr.svg"} if self.pending and not self.pending["used"] and self.pending["e"] > time.time() else {})
+        self.var("error", "" if nacl else "Install PyNaCl: ~/fused-guard-env/bin/pip install pynacl segno websockets")
+
+    def new_code(self):
+        if not nacl:
+            return
+        if len(self.store.d["devices"]) >= MAX_DEVICES:
+            self.pending = None; self.publish(); return
+        c = b64e(secrets.token_bytes(16)); e = int(time.time() + PAIR_TTL)
+        f = {"v": VERSION, "id": self.store.d["id"], "k": self.store.pk, "c": c, "r": self.relay,
+             "l": ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "", "n": self.store.d.get("name") or "", "e": e}
+        f["s"] = b64e(self.store.sk.sign(pair_string(f).encode()).signature)
+        self.pending = {"c": c, "e": e, "used": False}
+        uri = pair_uri(f)
+        try:
+            import segno
+            segno.make(uri, error="m").save(os.path.join(self.dir, "link_qr.svg"), kind="svg", scale=6, border=2,
+                                             dark="#0b1020", light="#ffffff")
+        except Exception as e:
+            log.warning("QR not written: %s", e)
+        with open(os.path.join(self.dir, "link_pair.txt"), "w") as fh:   # same text, for copy/paste and tests
+            fh.write(uri)
+        os.chmod(os.path.join(self.dir, "link_pair.txt"), 0o600)
+        self.publish()
+
+    def handle_request(self, req):
+        if req == "pair":
+            self.new_code()
+        elif req.startswith("remove:"):
+            self.remove(req[7:], "removed on the printer")
+        elif req.startswith("rename:"):
+            self.store.d["name"] = req[7:][:40]; self.store.save(); self.publish()
+        elif req.startswith("role:"):                       # role:<key>=owner|viewer
+            k, _, r = req[5:].partition("=")
+            x = self.store.device(k)
+            if x and r in ("owner", "viewer"):
+                x["role"] = r; self.store.save(); self.publish()
+        elif req == "reset":                                # factory reset of the link: new ID, no phones
+            for x in list(self.store.d["devices"]):
+                self.remove(x["key"], "printer was reset")
+            try:
+                os.remove(self.store.path)
+            except Exception:
+                pass
+            self.store = Store(self.store.path); self.pending = None
+            self.relay_resend_hello()
+            self.publish()
+
+    def remove(self, key, why):
+        x = self.store.device(key)
+        if not x:
+            return
+        self.send_dev(key, {"op": "unpaired", "why": why})
+        self.store.d["devices"] = [d for d in self.store.d["devices"] if d["key"] != key]
+        self.store.save(); self.watchers.pop(key, None)
+        self.relay_acl(); self.publish()
+        log.info("phone %s removed (%s)", x.get("name"), why)
+
+    # ------------------------------------------------------------------ crypto
+    def box(self, dev):
+        return nacl.public.Box(self.store.box_sk, nacl.signing.VerifyKey(b64d(dev)).to_curve25519_public_key())
+
+    def seal(self, dev, obj):
+        return b64e(bytes(self.box(dev).encrypt(json.dumps(obj).encode())))
+
+    def open_(self, dev, blob):
+        return json.loads(self.box(dev).decrypt(b64d(blob)).decode())
+
+    # ------------------------------------------------------------------ messages from phones
+    def on_pair(self, dev, body):
+        """Unencrypted pairing request: {kind:'pair', name, platform, proof, push?}."""
+        p = self.pending
+        res = None
+        if self.store.device(dev):
+            res = {"ok": True, "again": True}
+        elif not p or p["used"] or p["e"] < time.time():
+            res = {"ok": False, "code": "expired", "msg": "This QR code has expired. Press New code on the printer."}
+        elif len(self.store.d["devices"]) >= MAX_DEVICES:
+            res = {"ok": False, "code": "limit", "msg": "This printer already has %d phones. Remove one on the printer first." % MAX_DEVICES}
+        elif not hmac.compare_digest(str(body.get("proof", "")), proof(p["c"], dev)):
+            res = {"ok": False, "code": "bad_proof", "msg": "QR code did not match. Scan it again."}
+        else:
+            try:
+                nacl.signing.VerifyKey(b64d(dev))
+            except Exception:
+                return {"kind": "pair_result", "ok": False, "code": "bad_key"}
+            p["used"] = True
+            self.store.d["devices"].append({"key": dev, "name": str(body.get("name") or "Phone")[:40], "platform": str(body.get("platform") or "")[:16],
+                                            "role": "owner", "added": int(time.time()), "seen": int(time.time()),
+                                            "push": str(body.get("push") or "")[:4096]})
+            self.store.save(); self.relay_acl(); self.publish()
+            self.mr.say("Fused Link: %s connected" % body.get("name", "phone"))
+            res = {"ok": True}
+        if res.get("ok"):
+            res["welcome"] = self.seal(dev, {"op": "welcome", "id": self.store.d["id"], "name": self.store.d.get("name") or "",
+                                             "role": self.store.device(dev)["role"]})
+        return dict(res, kind="pair_result")
+
+    async def on_box(self, dev, blob, reply):
+        x = self.store.device(dev)
+        if not x:
+            await reply({"kind": "error", "code": "not_paired"}); return
+        try:
+            m = self.open_(dev, blob)
+        except Exception:
+            await reply({"kind": "error", "code": "bad_box"}); return
+        x["seen"] = int(time.time())
+        op = m.get("op")
+        if op == "rpc":
+            out = await self.rpc(x, m)
+            await reply({"kind": "box", "box": self.seal(dev, out)})
+        elif op == "watch":
+            if m.get("on", True):
+                self.watchers[dev] = reply
+            else:
+                self.watchers.pop(dev, None)
+        elif op == "push_token":
+            x["push"] = str(m.get("token") or "")[:4096]; self.store.save()
+        elif op == "unpair":
+            self.remove(dev, "removed on the phone")
+        elif op == "ping":
+            await reply({"kind": "box", "box": self.seal(dev, {"op": "pong", "t": time.time()})})
+
+    async def rpc(self, dev, m):
+        meth, params, rid = m.get("method", ""), m.get("params") or {}, m.get("id")
+        need = RPC.get(meth)
+        if not need:
+            return {"op": "error", "id": rid, "code": "not_allowed", "msg": "%s is not available remotely" % meth}
+        if need == "w" and dev.get("role") != "owner":
+            return {"op": "error", "id": rid, "code": "viewer", "msg": "This phone can only watch"}
+        if meth == "printer.gcode.script":
+            lines = [l.strip() for l in str(params.get("script", "")).splitlines() if l.strip()]
+            if not lines or any(not l.split()[0].upper().startswith(GCODE_OK) for l in lines):
+                return {"op": "error", "id": rid, "code": "not_allowed", "msg": "Only safe commands are allowed remotely"}
+        try:
+            res = await asyncio.get_running_loop().run_in_executor(None, self.call, meth, params)
+            return {"op": "result", "id": rid, "result": res}
+        except Exception as e:
+            return {"op": "error", "id": rid, "code": "failed", "msg": str(e)[:300]}
+
+    def call(self, meth, p):
+        q = urllib.parse.quote
+        if meth == "printer.objects.query":
+            objs = p.get("objects") or STATUS
+            return self.mr._req("/printer/objects/query?" + "&".join(q(k) + ("=" + ",".join(v) if v else "") for k, v in objs.items()))
+        if meth == "server.files.list":
+            return self.mr._req("/server/files/list?root=gcodes")
+        if meth == "server.files.metadata":
+            return self.mr._req("/server/files/metadata?filename=" + q(str(p.get("filename", ""))))
+        if meth == "server.history.list":
+            return self.mr._req("/server/history/list?limit=%d" % min(int(p.get("limit", 20)), 50))
+        if meth == "server.history.totals":
+            return self.mr._req("/server/history/totals")
+        if meth == "camera.snapshot":
+            cams = self.mr.webcams()
+            url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
+            if url.startswith("/"):
+                url = "http://127.0.0.1" + url
+            with urllib.request.urlopen(url, timeout=5) as r:
+                img = r.read(400_000)
+            return {"jpeg": base64.b64encode(img).decode()}
+        if meth == "printer.print.start":
+            return self.mr._req("/printer/print/start?filename=" + q(str(p.get("filename", ""))), b"{}")
+        if meth == "printer.gcode.script":
+            return self.mr.gcode(str(p.get("script", "")))
+        path = {"printer.print.pause": "/printer/print/pause", "printer.print.resume": "/printer/print/resume",
+                "printer.print.cancel": "/printer/print/cancel", "printer.emergency_stop": "/printer/emergency_stop"}[meth]
+        return self.mr._req(path, b"{}")
+
+    # ------------------------------------------------------------------ transport helpers
+    def send_dev(self, dev, obj):
+        """Encrypt and send to one phone over whatever path it is connected on (best effort)."""
+        if not nacl or not self.loop:
+            return
+        msg = {"kind": "box", "box": self.seal(dev, obj)}
+        r = self.watchers.get(dev)
+        if r:
+            asyncio.run_coroutine_threadsafe(r(msg), self.loop)
+        elif self.relay_ws:
+            asyncio.run_coroutine_threadsafe(self.relay_send({"t": "send", "to": dev, "body": msg}), self.loop)
+
+    async def relay_send(self, m):
+        try:
+            if self.relay_ws:
+                await self.relay_ws.send(json.dumps(m))
+        except Exception:
+            pass
+
+    def relay_acl(self):
+        if self.loop and self.relay_ws:
+            asyncio.run_coroutine_threadsafe(self.relay_send({"t": "acl", "devs": [x["key"] for x in self.store.d["devices"]]}), self.loop)
+
+    def relay_resend_hello(self):
+        if self.loop and self.relay_ws:
+            asyncio.run_coroutine_threadsafe(self.relay_ws.close(), self.loop)
+
+    async def session(self, recv, send, src):
+        """One authenticated phone connection (LAN). Relay messages use handle_relay instead."""
+        nonce = b64e(secrets.token_bytes(24))
+        await send({"t": "challenge", "nonce": nonce, "id": self.store.d["id"], "k": self.store.pk})
+        hello = await recv()
+        dev = hello.get("key", "")
+        try:
+            nacl.signing.VerifyKey(b64d(dev)).verify(nonce.encode(), b64d(hello.get("sig", "")))
+        except Exception:
+            await send({"t": "error", "code": "auth"}); return
+        await send({"t": "ready"})
+
+        async def reply(m):
+            await send(m)
+        try:
+            while True:
+                m = await recv()
+                body = m.get("body") or {}
+                if body.get("kind") == "pair":
+                    await send(self.on_pair(dev, body))
+                elif body.get("kind") == "box":
+                    await self.on_box(dev, body.get("box", ""), reply)
+        finally:
+            if self.watchers.get(dev) is reply:
+                self.watchers.pop(dev, None)
+
+    async def lan_server(self):
+        import websockets
+
+        async def handler(ws):
+            async def recv():
+                return json.loads(await asyncio.wait_for(ws.recv(), 3600))
+
+            async def send(m):
+                await ws.send(json.dumps(m))
+            try:
+                await self.session(recv, send, "lan")
+            except Exception:
+                pass
+        try:
+            async with websockets.serve(handler, "0.0.0.0", LAN_PORT, max_size=512_000):
+                log.info("LAN link on port %d", LAN_PORT)
+                await asyncio.Future()
+        except Exception as e:
+            log.warning("LAN link not started: %s", e)
+
+    async def relay_client(self):
+        import websockets
+        delay = 2
+        while True:
+            try:
+                async with websockets.connect(self.relay, max_size=1_000_000, ping_interval=25) as ws:
+                    ch = json.loads(await ws.recv())
+                    await ws.send(json.dumps({"t": "hello", "role": "printer", "id": self.store.d["id"], "key": self.store.pk,
+                                              "sig": b64e(self.store.sk.sign(ch["nonce"].encode()).signature)}))
+                    ok = json.loads(await ws.recv())
+                    if ok.get("t") != "ready":
+                        raise RuntimeError(ok.get("code") or "relay refused")
+                    self.relay_ws, self.state, delay = ws, "online", 2
+                    self.relay_acl(); self.publish()
+                    log.info("connected to relay %s as %s", self.relay, self.store.d["id"])
+                    async for raw in ws:
+                        m = json.loads(raw)
+                        if m.get("t") != "from":
+                            continue
+                        dev, body = m.get("dev", ""), m.get("body") or {}
+
+                        async def reply(out, dev=dev):
+                            await self.relay_send({"t": "send", "to": dev, "body": out})
+                        if body.get("kind") == "pair":
+                            await reply(self.on_pair(dev, body))
+                        elif body.get("kind") == "box":
+                            await self.on_box(dev, body.get("box", ""), reply)
+            except Exception as e:
+                log.info("relay: %s (retry in %ds)", e, delay)
+            self.relay_ws = None
+            self.state = "lan" if self.lan else "off"; self.publish()
+            await asyncio.sleep(delay); delay = min(delay * 2, 120)
+
+    # ------------------------------------------------------------------ live status, events, push
+    async def watcher(self):
+        loop = asyncio.get_running_loop()
+        while True:
+            await asyncio.sleep(2)
+            try:
+                st = await loop.run_in_executor(None, self.call, "printer.objects.query", {})
+                st = st.get("status", st)
+            except Exception:
+                continue
+            for dev, send in list(self.watchers.items()):
+                if self.store.device(dev):
+                    try:
+                        await send({"kind": "box", "box": self.seal(dev, {"op": "status", "data": st})})
+                    except Exception:
+                        self.watchers.pop(dev, None)
+            ps = (st.get("print_stats") or {}).get("state")
+            g = (st.get("gcode_macro _FUSED_GUARD") or {}).get("state")
+            ev = None
+            if self.prev_state and ps != self.prev_state and ps in ("complete", "error", "cancelled", "paused"):
+                ev = {"event": "print_" + ps, "file": (st.get("print_stats") or {}).get("filename", "")}
+            if g == "alert" and self.prev_guard != "alert":
+                ev = {"event": "guard_alert", "detail": (st.get("gcode_macro _FUSED_GUARD") or {}).get("last", "")}
+            self.prev_state, self.prev_guard = ps, g
+            if ev:
+                await self.notify(dict(ev, printer=self.store.d.get("name") or self.store.d["id"], t=int(time.time())))
+
+    async def notify(self, ev):
+        """Live event to connected phones + encrypted push through the relay for phones that are closed."""
+        devs = self.store.d["devices"]
+        for x in devs:
+            if x["key"] in self.watchers:
+                try:
+                    await self.watchers[x["key"]]({"kind": "box", "box": self.seal(x["key"], {"op": "event", **ev})})
+                except Exception:
+                    pass
+        if self.relay_ws:
+            await self.relay_send({"t": "push", "items": [{"dev": x["key"], "data": self.seal(x["key"], {"op": "event", **ev})}
+                                                          for x in devs], "high": ev["event"] in ("print_error", "guard_alert")})
+
+    # ------------------------------------------------------------------ main
+    def lan_address(self):
+        import socket
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("10.255.255.255", 1)); ip = s.getsockname()[0]; s.close()
+            return ip
+        except Exception:
+            return ""
+
+    def advertise(self):
+        """mDNS: the app finds the printer by ID on the LAN even when its IP address changes."""
+        try:
+            from zeroconf import Zeroconf, ServiceInfo
+            import socket
+            info = ServiceInfo("_fused._tcp.local.", "%s._fused._tcp.local." % self.store.d["id"],
+                               addresses=[socket.inet_aton(self.lan_ip)], port=LAN_PORT,
+                               properties={"id": self.store.d["id"], "k": self.store.pk})
+            zc = Zeroconf(); zc.register_service(info); return zc
+        except Exception as e:
+            log.info("mDNS not available (%s): the app falls back to the last known address", e)
+
+    async def main(self):
+        self.loop = asyncio.get_running_loop()
+        tasks = [self.watcher(), self.dashboard()]
+        if self.lan:
+            tasks.append(self.lan_server())
+        if self.relay:
+            tasks.append(self.relay_client())
+        await asyncio.gather(*tasks)
+
+    async def dashboard(self):
+        loop = asyncio.get_running_loop()
+        last_pub = 0
+        while True:
+            try:
+                v = await loop.run_in_executor(None, lambda: (self.mr.query("gcode_macro " + MACRO).get("gcode_macro " + MACRO) or {}))
+                req = v.get("request") or ""
+                if req:
+                    self.var("request", "")
+                    await loop.run_in_executor(None, self.handle_request, req)
+                if self.pending and not self.pending["used"] and self.pending["e"] < time.time():
+                    self.pending = None; self.publish()
+                if time.time() - last_pub > 60:
+                    last_pub = time.time(); await loop.run_in_executor(None, self.publish)
+            except Exception as e:
+                log.debug("dashboard poll: %s", e)
+            await asyncio.sleep(1.5)
+
+    def run(self):
+        self.lan_ip = self.lan_address() if self.lan else ""
+        self.state = "connecting" if self.relay else ("lan" if self.lan else "off")
+        if not nacl:
+            log.warning("PyNaCl missing: phone pairing disabled")
+        self.publish()
+        zc = self.advertise() if self.lan and self.lan_ip and nacl else None
+        try:
+            asyncio.run(self.main())
+        finally:
+            if zc:
+                zc.close()

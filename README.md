@@ -198,6 +198,18 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.11.0 - Fused Link (phone pairing and remote access)
+- **Connect phone page:** a one-time, signed pairing QR code (expires after 10 minutes, works once), printer ID, connection status and the list of paired phones with Owner/Viewer role and Remove.
+- **Permanent pairing:** every printer gets its own ID (`FX-XXXX-XXXX-XXXX`) and key pair on first start. Phones are paired by key, not by IP address or Wi-Fi name, so they stay connected when the printer's address changes, until they are removed on the printer or in the app.
+- **Max 3 phones per printer**, enforced by the printer and by the relay.
+- **End-to-end encrypted:** phone and printer talk through sealed NaCl boxes; the relay only forwards ciphertext. Remote commands are limited to an allow-list (status, camera snapshot, files, pause/resume/cancel/start, emergency stop, safe G-code like temperatures, fans, LEDs and speed). Viewers can only watch.
+- **Two paths:** from anywhere through a Fused relay (`link_relay` in guard.conf), or directly on the same Wi-Fi (port 7130, found by printer ID over mDNS).
+- **Push-ready:** print finished / failed / cancelled / paused and AI Guard alerts are sent live to open apps and, through the relay, as encrypted Firebase pushes to closed apps.
+- **Relay server** (`relay/`): open source, Docker image, free hosting guide for Oracle Cloud Always Free + Firebase. Anyone can self-host and point printers to it.
+- **Protocol** for the Fused app and other clients: `docs/fused_link_protocol.md`; reference client `tests/link_phone.py`; end-to-end test `tests/link_e2e.py` (22 checks).
+- Older installs: `fused_link.cfg` is included with a glob and linked automatically by fused-guard, so the update can't stop Klipper from starting. New Python packages (pynacl, websockets, segno, zeroconf) install with the update.
+- The Fused phone app itself is the next step (v1.0); until then the protocol and reference client are ready for it.
+
 ## v0.9.4
 - **Self-test homes once.** The homing check used to home all axes, then re-home X and Y three times each just to measure scatter, then twice more for the skipped-step test. It now homes once and measures scatter from the next X/Y home (the one the skipped-step test needs anyway): from 9 homes down to 2 (1 in quick mode).
 - **Tool steps only on toolchangers.** "Tool pickups" and "Tool offsets (camera)" no longer appear in the self-test on single-tool printers; tool offsets still need a nozzle camera.

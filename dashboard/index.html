@@ -81,6 +81,18 @@
 :root[data-th=nova] ::-webkit-scrollbar{width:10px;height:10px}:root[data-th=nova] ::-webkit-scrollbar-thumb{background:rgba(140,170,255,.18);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
 @media (prefers-reduced-motion:reduce){:root[data-th=nova] *{transition:none!important}}
 @supports not (backdrop-filter:blur(1px)){:root[data-th=nova]{--pn:#101522;--ph:#161d2e;--bar:#080b14;--nav:#080b14}}
+.lqr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}@media(max-width:640px){.lqr{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.lqr-frame{position:relative;width:236px;height:236px;padding:12px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--ln),0 0 40px -10px color-mix(in srgb,var(--ac2,var(--ac)) 70%,transparent)}
+.lqr-frame img{width:100%;height:100%;display:block;image-rendering:pixelated}.lqr-frame i{position:absolute;width:26px;height:26px;border:3px solid var(--ac)}
+.lqr-frame .c1{left:-6px;top:-6px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}.lqr-frame .c2{right:-6px;top:-6px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.lqr-frame .c3{left:-6px;bottom:-6px;border-right:0;border-top:0;border-radius:0 0 0 10px}.lqr-frame .c4{right:-6px;bottom:-6px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.lqr-frame::after{content:"";position:absolute;left:12px;right:12px;height:3px;top:12px;background:linear-gradient(90deg,transparent,var(--ac),transparent);box-shadow:0 0 12px var(--ac);animation:lqrscan 2.4s ease-in-out infinite;border-radius:3px}
+@keyframes lqrscan{0%,100%{top:14px}50%{top:calc(100% - 17px)}}@media(prefers-reduced-motion:reduce){.lqr-frame::after{display:none}}
+.lqr-scan{width:100%;height:100%;border-radius:8px;background:linear-gradient(90deg,#eee 25%,#ddd 37%,#eee 63%);background-size:400% 100%;animation:shimmer 1.4s infinite}
+.lqr-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:22px 8px}.lqr-empty>.ic{width:46px;height:46px;color:var(--ac);filter:drop-shadow(0 0 10px var(--ac))}
+.ldevs{display:grid;gap:8px;margin-top:10px}.ldev{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--in);box-shadow:inset 0 0 0 1px var(--ln2)}.ldev select{width:auto}
+.ldev-ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+.lstat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lstat>div{background:var(--in);border-radius:10px;padding:8px 12px;display:grid;gap:4px}
 :root[data-dense] {--pad:10px;--bh:34px;--fs:14px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.45 Geist,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -606,6 +618,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  {const TS={};for(let i=0;i<N;i++){D['tool T'+i]={name:'T'+i,tool_number:i,extruder:'extruder'+(i||''),gcode_x_offset:i?+((Math.sin(i*2.3))*.3).toFixed(3):0,gcode_y_offset:i?+((Math.cos(i*1.7))*.25).toFixed(3):0,gcode_z_offset:0,active:i===0};
    TS[i]={changes:[412,388,301,120,96,40,12,5][i],print_h:[182,160,121,52,40,17,6,2][i],filament_m:[2410,1980,1405,610,460,190,61,20][i],heat_s:[38,41,36,44,39,40,37,42][i],nozzle_h:[431,160,121,52,40,17,6,2][i],temp:220}}
   const cols=['#ff5a1f','#f2f2f2','#1d1d1f','#2f6fde','#f5c400','#2fbf5b','#ff6fb1','#ff5a1f'];
+  D['gcode_macro _FUSED_LINK']={request:'',state:'online',printer_id:'FX-7Q2M-K9PD-3HTA',name:'Toolchanger 8T',devices:[{key:'demo-pixel',name:"Vignesh's Pixel 9",platform:'android',role:'owner',added:Date.now()/1000-86400*12,seen:Date.now()/1000-40}],max_devices:3,pair:{},relay:'wss://relay.fused3d.example',lan:'192.168.1.5:7130',error:''};
   D['gcode_macro _FUSED_TOOLS']={request:'',preheat:true,preheat_s:45,standby_temp:150,standby_after_s:300,off_unused:true,stats:TS,cam_x:150,cam_y:20,cam_z:4,cal_tools:[],cal_state:'idle',cal_results:{},pa_pattern:{},pa_result:{},
    spools:Object.fromEntries(cols.map((c,i)=>[String(i),{type:i===4?'PETG':'PLA',color:c,brand:i===7?'Fused (backup)':'Fused',min_temp:'200',max_temp:'230'}])),backup:true,toolmap:{},empty:[],nfc_target:-1,nfc_last:{},nfc_write:{}};
   for(const m of['FUSED_MESH','FUSED_TOOL_CAL','FUSED_TOOL_CAL_APPLY','FUSED_PA_SCAN','FUSED_T','FUSED_RUNOUT','FUSED_TOOLMAP_RESET'])D['gcode_macro '+m]={}}
@@ -736,6 +749,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   else if(cmd==='FUSED_TOOL_CAL_APPLY'){const r=D['gcode_macro _FUSED_TOOLS'].cal_results.tools||{};for(const[t,o]of Object.entries(r))if(!o.ref){D['tool T'+t].gcode_x_offset=o.new_x;D['tool T'+t].gcode_y_offset=o.new_y}say(`// Fused Tools: offsets applied to ${Object.keys(r).length-1} tools`)}
   else if(cmd==='FUSED_PA_SCAN'){const v=D['gcode_macro _FUSED_TOOLS'],pt=v.pa_pattern||{n:17,start:0,step:.005};later(['// Fused Tools: scanning the plate'],900,()=>{const n=pt.n||17,bi=Math.round(n*.45);const lines=[...Array(n)].map((_,i)=>({line:i+1,k:+(pt.start+i*pt.step).toFixed(4),score:+(.15+Math.abs(i-bi)*.09+Math.random()*.05).toFixed(3),width:.48}));v.pa_result={lines,best:lines[bi],px_per_mm:7.4,reliable:true,time:Date.now()/1000};say(`// Fused Tools: best line ${bi+1}, K=${lines[bi].k}`)})}
   else if(cmd==='FUSED_MESH'){later([`// ${(p.MODE||'adaptive').toUpperCase()} mesh: probing${(p.MODE||'adaptive')==='adaptive'?' 4×4 points around the objects':p.MODE==='rapid'?' (rapid scan, 30×30)':' 7×7'}`,'// Mesh Bed Leveling Complete'],900)}
+  else if(cmd==='FUSED_LINK'||cmd==='FUSED_LINK_PAIR'){const v=D['gcode_macro _FUSED_LINK'],r=String(p.REQ||'pair');if(r==='pair'&&v.devices.length<3){v.pair={expires:Math.floor(Date.now()/1000)+600,qr:'fused/link_qr.svg'};CFG['fused/link_qr.svg']=demoQR()}else if(r.startsWith('remove:'))v.devices=v.devices.filter(d=>d.key!==r.slice(7));else if(r.startsWith('role:')){const[k,ro]=r.slice(5).split('=');const d=v.devices.find(x=>x.key===k);if(d)d.role=ro}else if(r.startsWith('rename:'))v.name=r.slice(7);if(v.devices.length>=3)v.pair={};emit()}
   else if(cmd==='FUSED_TOOLMAP_RESET'){D['gcode_macro _FUSED_TOOLS'].toolmap={};D['gcode_macro _FUSED_TOOLS'].empty=[];say('// Tool map cleared')}
   else if(cmd==='FUSED_SELFTEST'){const h=D['gcode_macro _FUSED_HEALTH'],q=+(p.QUICK||0),only=(p.STEPS||'').split(',').filter(Boolean),cr=(p.CALIB||'').split(',').filter(Boolean);
    const base=['inventory','mcu','sensors','filament','camera','homing','motors','probe','fans','accel','tools','heaters'],calAll=['level','shaper','belts','pid','mesh','tooloffs'];
@@ -1656,7 +1670,7 @@ Object.assign(CH,{
 
 
 /* ================= v0.4 ================= */
-Object.assign(P_,{menu:'M4 6h16M4 12h16M4 18h16',spool:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v6M12 15v6',sensor:'M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M3 20h18',
+Object.assign(P_,{phone:'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14h1',menu:'M4 6h16M4 12h16M4 18h16',spool:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v6M12 15v6',sensor:'M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M3 20h18',
  wave:'M2 12h3l2-6 3 12 3-14 3 12 2-4h4',tune:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',ai:'M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4zM19 16l1 2.5 2.5 1-2.5 1L19 23l-1-2.5-2.5-1 2.5-1z',cube3:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'});
 /* ---- themes and look ---- */
 const THEMES=[['nova','Nova (futuristic)',['#05070d','#101522','#ff4f00']],['graphite','Graphite',['#121212','#1e1e1e','#2c2c2c']],['midnight','Midnight',['#0a0f1c','#111a2c','#1c2945']],['oled','OLED black',['#000000','#0b0b0b','#171717']],['carbon','Carbon',['#151515','#1d1d1f','#2b2b2f']],['light','Light',['#eceef2','#ffffff','#d9dce2']]];
@@ -1671,7 +1685,7 @@ const lookCard=()=>{const cur=store.get('theme','nova');return `<div class="card
 {const o=PAGES.setup.html;PAGES.setup.html=()=>o().replace('<h1>Settings</h1>','<h1>Settings</h1>'+lookCard())}
 /* ---- navigation ---- */
 const navAdd=(after,item)=>{const i=NAV.findIndex(n=>n[0]===after);NAV.splice(i+1,0,item)};
-navAdd('tools',['filament','spool','Filament & colours']);navAdd('webcam',['sensors','sensor','Sensors & Assist']);navAdd('motion',['resonance','wave','Resonance lab']);navAdd('calibration',['tuning','tune','Tuning & test prints']);
+navAdd('tools',['filament','spool','Filament & colours']);navAdd('webcam',['sensors','sensor','Sensors & Assist']);navAdd('motion',['resonance','wave','Resonance lab']);navAdd('calibration',['tuning','tune','Tuning & test prints']);navAdd('setup',['link','phone','Connect phone']);
 NAV.find(n=>n[0]==='webcam')[2]='AI Guard & camera';NAV.find(n=>n[0]==='webcam')[1]='ai';
 $('#nav').innerHTML=NAV.map(([k,i,l])=>`<a href="#${k}" data-i="${k}" title="${l}">${icon(i)}<span>${l}</span><i class="badge" id="nb-${k}" hidden></i></a>`).join('');
 $('#bnav').innerHTML=[['dashboard','dash','Home'],['preview','cube3','3D'],['files','files','Files'],['webcam','ai','Guard'],['more','menu','More']].map(([k,i,l])=>k==='more'?`<a href="#" data-act="navtoggle">${icon(i)}<span>${l}</span></a>`:`<a href="#${k}" data-i="${k}">${icon(i)}<span>${l}</span></a>`).join('');
@@ -1884,6 +1898,42 @@ async function loadExtSensors(){try{S.msens=(await api.rpc('server.sensors.list'
 Object.assign(A,{srefresh:()=>{loadExtSensors();toast('Sensors refreshed','ok')}});
 Object.assign(CH,{pwr:e=>R('machine.device_power.post_device',{device:e.dataset.d,action:e.checked?'on':'off'}).then(loadExtSensors).catch(()=>{})});
 
+/* ================= Connect phone (Fused Link) ================= */
+const LV=()=>S.status['gcode_macro _FUSED_LINK'];
+function demoQR(){const n=29,c=6,o=2*c;let x=7,r='';const inF=(i,j)=>(i<8&&j<8)||(i<8&&j>=n-8)||(i>=n-8&&j<8);for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(inF(i,j))continue;x=(x*1103515245+12345)&0x7fffffff;if((x>>16)&1)r+=`<rect x="${o+j*c}" y="${o+i*c}" width="${c}" height="${c}"/>`}
+ const fp=(i,j)=>`<rect x="${o+j*c}" y="${o+i*c}" width="${7*c}" height="${7*c}"/><rect x="${o+(j+1)*c}" y="${o+(i+1)*c}" width="${5*c}" height="${5*c}" fill="#fff"/><rect x="${o+(j+2)*c}" y="${o+(i+2)*c}" width="${3*c}" height="${3*c}"/>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n*c+2*o} ${n*c+2*o}"><rect width="100%" height="100%" fill="#fff"/><g fill="#0b1020">${r}${fp(0,0)}${fp(0,n-7)}${fp(n-7,0)}</g></svg>`}
+async function linkQR(){const v=LV(),e=v?.pair?.expires;if(!e||S.lqrE===e)return;S.lqrE=e;S.lqr=null;try{const t=await api.readFile('config',v.pair.qr||'fused/link_qr.svg');S.lqr='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(t)))}catch(x){S.lqr='err'}refreshRes()}
+const lago=t=>{const d=Date.now()/1000-(t||0);return !t?'never':d<90?'just now':d<5400?Math.round(d/60)+' min ago':d<129600?Math.round(d/3600)+' h ago':Math.round(d/86400)+' days ago'};
+RES.linkqr=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max_devices||3,e=v.pair?.expires||0,left=Math.max(0,Math.round(e-Date.now()/1000));
+ if(v.error)return `<div class="lqr-empty">${icon('warn')}<p><b>Phone pairing needs one more step</b><br><span class="lbl">${esc(v.error)}</span></p></div>`;
+ if(devs.length>=max)return `<div class="lqr-empty">${icon('phone')}<p><b>${max} of ${max} phones connected</b><br><span class="lbl">This is the limit. Remove a phone below to add another.</span></p></div>`;
+ if(!left)return `<div class="lqr-empty">${icon('qr')}<p><b>Add a phone</b><br><span class="lbl">Show a one-time code, then scan it with the Fused app.</span></p><button class="pri" data-act="lkpair">${icon('qr')} Show pairing code</button></div>`;
+ if(S.lqrE!==e)linkQR();
+ const m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
+ return `<div class="lqr"><div class="lqr-frame">${S.lqr&&S.lqr!=='err'?`<img alt="Pairing QR code" src="${S.lqr}">`:S.lqr==='err'?`<p class="lbl">QR image missing</p>`:'<div class="lqr-scan"></div>'}<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div>
+  <div class="lqr-side"><b style="font-size:18px">Scan with the Fused app</b><ol class="lbl" style="padding-left:18px;margin:8px 0"><li>Open the app and tap <b>Add printer</b>.</li><li>Point the camera at this code.</li><li>Confirm on the phone. Done.</li></ol>
+  <p class="lbl">Single use, signed by this printer. Expires in <b class="mono" style="color:var(--ink)">${m}:${sec}</b></p><div class="btns"><button data-act="lkpair">${icon('refresh')} New code</button></div></div></div>`};
+RES.linkdev=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max_devices||3;
+ return `<div class="row sp"><h3>${icon('phone')} Paired phones</h3><span class="pill ${devs.length>=max?'warn':'ok'}">${devs.length} of ${max}</span></div>`+(devs.length?`<div class="ldevs">${devs.map(d=>`<div class="ldev"><div class="ldev-ic">${icon('phone')}</div><div style="flex:1"><b>${esc(d.name||'Phone')}</b><div class="lbl">${esc(d.platform||'')}${d.platform?' · ':''}paired ${lago(d.added)} · last seen ${lago(d.seen)}</div></div>
+  <select data-chg="lkrole" data-k="${esc(d.key)}" aria-label="Role">${['owner','viewer'].map(r=>`<option value="${r}" ${d.role===r?'selected':''}>${r==='owner'?'Owner (control)':'Viewer (watch)'}</option>`).join('')}</select>
+  <button class="danger" data-act="lkrm" data-k="${esc(d.key)}" data-n="${esc(d.name||'this phone')}">${icon('trash')} Remove</button></div>`).join('')}</div>`:`<p class="lbl" style="margin-top:8px">No phones yet. Paired phones stay connected, even when the printer's IP address changes, until you remove them here or in the app.</p>`)};
+RES.linkst=()=>{const v=LV();if(!v)return '';const st={online:['ok','Online from anywhere'],lan:['','Same Wi-Fi only'],connecting:['warn','Connecting…'],off:['','Off']}[v.state]||['',v.state];
+ return `<div class="lstat"><div><span class="lbl">Status</span><b><span class="pill ${st[0]}">${st[1]}</span></b></div><div><span class="lbl">Printer ID</span><b class="mono">${esc(v.printer_id||'–')}</b></div>
+  <div><span class="lbl">Relay</span><b class="mono" style="font-size:13px">${esc(v.relay||'not set (same Wi-Fi only)')}</b></div><div><span class="lbl">Local address</span><b class="mono" style="font-size:13px">${esc(v.lan||'–')}</b></div></div>`};
+PAGES.link={html:()=>{const v=LV();if(!v)return `<h1>Connect phone</h1><div class="card" style="margin-top:12px"><p>Phone pairing needs Fused OS 0.11 on the printer and the fused-guard service running.</p><p class="lbl">Update Fused OS on the Updates page, then restart Klipper.</p></div>`;
+ return `<div class="row sp"><h1>Connect phone</h1><span class="lbl">Watch and control this printer from anywhere</span></div>
+ <div class="cols" style="margin-top:12px"><div class="col"><section class="panel"><header><div class="pt">${icon('qr')} Pairing code</div></header><div class="pb" data-res="linkqr"></div></section>
+  <section class="panel"><header><div class="pt">${icon('machine')} This printer</div></header><div class="pb"><div data-res="linkst"></div>
+  <label class="lbl" style="display:block;margin-top:12px">Name shown in the app</label><div class="row" style="margin-top:4px;flex-wrap:nowrap"><input type="text" id="lkname" maxlength="40" value="${esc(v.name||'')}" placeholder="e.g. Trident 430"><button data-act="lkname">${icon('save')} Save</button></div></div></section></div>
+ <div class="col"><section class="panel"><header><div class="pt">${icon('phone')} Phones</div></header><div class="pb" data-res="linkdev"></div></section>
+  <section class="panel"><header><div class="pt">${icon('guard')} Privacy &amp; security</div></header><div class="pb"><ul class="lbl" style="margin:0;padding-left:18px;line-height:1.7">
+  <li>Up to <b>3 phones</b> per printer.</li><li>Everything between phone and printer is <b>end-to-end encrypted</b>; the relay only passes sealed messages.</li><li>Each code works <b>once</b> and expires after 10 minutes.</li><li>Viewers can watch; only Owners can pause, cancel or change temperatures. Remote access never allows config edits or shell commands.</li>
+  <li>Removing a phone cuts its access immediately.</li></ul></div></section></div></div>`},live(){refreshRes()}};
+Object.assign(A,{lkpair:()=>G('FUSED_LINK REQ=pair'),
+ lkrm:async b=>{if(await ask('Remove '+b.dataset.n+'?','It loses access to this printer right away. You can pair it again with a new code.','Remove',true))G('FUSED_LINK REQ="remove:'+b.dataset.k+'"')},
+ lkname:()=>{const n=($('#lkname').value||'').replace(/[^\w .\-()]/g,'').trim().slice(0,40);G('FUSED_LINK REQ="rename:'+n+'"');toast('Name saved','ok')}});
+CH.lkrole=e=>G('FUSED_LINK REQ="role:'+e.dataset.k+'='+e.value+'"');
 /* ---- Resonance lab ---- */
 async function loadAn(force){if(S.an&&!force)return;S.an=S.an||{};try{if(api.analysis){S.an=await api.analysis()}else{const idx=JSON.parse(await api.readFile('config','fused/analysis/index.json'));for(const k of Object.keys(idx)){try{S.an[k]=JSON.parse(await api.readFile('config','fused/analysis/'+k))}catch(e){}}}}catch(e){S.anErr=true}if(S.view==='resonance')render()}
 const PSDC={x:'#42a5f5',y:'#66bb6a',z:'#ab47bc',xyz:'var(--ac)'},SHC={zv:'#9e9e9e',mzv:'#ffca28',ei:'#26c6da',ei2:'#ec407a','2hump_ei':'#ec407a','3hump_ei':'#8d6e63',zvd:'#9ccc65'};
