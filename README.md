@@ -198,6 +198,12 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.13.0 - Cloudflare relay and a tidier menu
+- **Relay on Cloudflare Workers** (`relay/cloudflare/`): free plan, no card and no domain needed (`*.workers.dev`). Same protocol as the Python relay: Ed25519 sign-in, printer ID bound to its key, 3 phones per printer, end-to-end encrypted messages, rate limits, optional Firebase push (secret `FCM_SERVICE_ACCOUNT`). Serves the Fused app from the same address. Deploy with `npx wrangler deploy`; guide in `relay/cloudflare/README.md`. Both relays pass `tests/link_e2e.py` (22/22) and `tests/app_e2e.py`.
+- **Grouped side menu:** Print, Tools & material, Camera & AI, Calibration, Machine & care, System; each group folds away and remembers it. Clearer names (Bed mesh, Print farm, Z offset & leveling).
+- **Tablet layout:** 761–1180 px wide screens get an icon rail; the menu button opens the full grouped menu over the page. The top bar drops the printer name and job chip when space is short, so nothing overlaps.
+- **Phone:** the slide-out menu no longer hides behind the bottom bar.
+
 ## v0.12.0 - Fused app
 - **Fused phone app** (`app/`): installs from the browser on Android and iPhone, served by the Fused relay. Add printers by scanning the Connect phone QR (camera, or open the link), printer list with live state and progress, printer page with camera snapshots, temperatures, AI Guard state, Pause / Resume / Cancel, set nozzle and bed, heaters off, emergency stop with confirmation, alerts list and notifications while open. Owner/Viewer roles respected; removed on the printer → disappears from the app.
 - **QR opens the app from any camera:** with a relay set, the pairing QR is an `https://<relay>/#pair=…` link, so the phone's normal camera opens the app and pairs.
