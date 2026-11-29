@@ -198,6 +198,12 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.12.0 - Fused app
+- **Fused phone app** (`app/`): installs from the browser on Android and iPhone, served by the Fused relay. Add printers by scanning the Connect phone QR (camera, or open the link), printer list with live state and progress, printer page with camera snapshots, temperatures, AI Guard state, Pause / Resume / Cancel, set nozzle and bed, heaters off, emergency stop with confirmation, alerts list and notifications while open. Owner/Viewer roles respected; removed on the printer → disappears from the app.
+- **QR opens the app from any camera:** with a relay set, the pairing QR is an `https://<relay>/#pair=…` link, so the phone's normal camera opens the app and pairs.
+- Relay serves the app on the same address (security headers, no directory escape); Docker image includes it.
+- Test: `tests/app_e2e.py` (mobile browser: pair, live status, set temperature, reload keeps pairing, removal).
+
 ## v0.11.0 - Fused Link (phone pairing and remote access)
 - **Connect phone page:** a one-time, signed pairing QR code (expires after 10 minutes, works once), printer ID, connection status and the list of paired phones with Owner/Viewer role and Remove.
 - **Permanent pairing:** every printer gets its own ID (`FX-XXXX-XXXX-XXXX`) and key pair on first start. Phones are paired by key, not by IP address or Wi-Fi name, so they stay connected when the printer's address changes, until they are removed on the printer or in the app.
