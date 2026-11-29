@@ -1,0 +1,53 @@
+"""Browser test of the Fused phone app (app/) against the relay, Fused Link and tests/mock_moonraker.py."""
+import asyncio, configparser, os, sys, subprocess, tempfile, time
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+sys.path.insert(0,R+'/guard')
+import fused_link
+from fused_guard import Moonraker
+from playwright.async_api import async_playwright
+async def main():
+    relay=subprocess.Popen([sys.executable,R+'/relay/fused_relay.py'],env=dict(os.environ,FUSED_RELAY_DB=tempfile.mkdtemp()+'/r.db'))
+    await asyncio.sleep(1.5)
+    d=tempfile.mkdtemp(); cp=configparser.ConfigParser(); cp.read_dict({"guard":{"link_relay":"ws://127.0.0.1:8765","link_lan":"false"}})
+    mr=Moonraker("http://127.0.0.1:7125"); L=fused_link.Link(cp["guard"],mr,d); L.start()
+    for _ in range(40):
+        if L.state=='online': break
+        await asyncio.sleep(.25)
+    mr.gcode("FUSED_LINK REQ=rename:Trident-430"); await asyncio.sleep(2.5)
+    mr.gcode("FUSED_LINK REQ=pair")
+    for _ in range(40):
+        if os.path.exists(d+'/link_pair.txt'): break
+        await asyncio.sleep(.25)
+    uri=open(d+"/link_pair.txt").read()
+    res={}  # pairs from a link, live status, set nozzle temp, survives reload, removed on printer -> gone in app
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
+        pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+        await pg.goto('http://127.0.0.1:8765/'); await pg.wait_for_timeout(1500)
+        await pg.fill('#pname',"Vignesh's Pixel"); await pg.dispatch_event('#pname','change')
+        import urllib.parse
+        await pg.goto('http://127.0.0.1:8765/#pair='+urllib.parse.quote(uri)); await pg.wait_for_timeout(5000)
+        res['view']=await pg.evaluate("S.view"); res['printers']=await pg.evaluate("printers.length")
+        res['dev_on_printer']=[x['name'] for x in L.store.d['devices']]
+        await pg.wait_for_timeout(3000)
+        res['status_live']=await pg.evaluate("!!(S.status[S.cur]&&S.status[S.cur].print_stats)")
+        await pg.fill('#tn','215'); await pg.click('[data-heat=extruder]'); await pg.wait_for_timeout(2500)
+        res['nozzle_target']=mr.query('extruder')['extruder'].get('target')
+        await pg.click('#back'); await pg.wait_for_timeout(2500)
+        # reload: pairing persists (keys in storage)
+        await pg.reload(); await pg.wait_for_timeout(4000)
+        res['after_reload_online']=await pg.evaluate("Object.values(S.online).some(Boolean)")
+        # remove on the printer -> app drops it
+        key=L.store.d['devices'][0]['key']; mr.gcode('FUSED_LINK REQ="remove:%s"'%key); await pg.wait_for_timeout(5000)
+        res['after_remove_printers']=await pg.evaluate("printers.length")
+        res['errors']=errs[:3]
+        await b.close()
+    relay.terminate()
+    want = {'view': 'printer', 'printers': 1, 'status_live': True, 'nozzle_target': 215.0, 'after_reload_online': True, 'after_remove_printers': 0, 'errors': []}
+    bad = {k: (res.get(k), v) for k, v in want.items() if res.get(k) != v}
+    if res.get('dev_on_printer') != ["Vignesh's Pixel"]:
+        bad['dev_on_printer'] = res.get('dev_on_printer')
+    print('app e2e:', 'PASS' if not bad else 'FAIL %s' % bad)
+    return not bad
+sys.exit(0 if asyncio.run(main()) else 1)

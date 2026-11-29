@@ -10,8 +10,8 @@ encrypted messages (it cannot read printer status, camera images or commands).
 3. On the VM:
    ```bash
    sudo apt install -y docker.io caddy
-   git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git && cd fusedshapedklipper_os/relay
-   sudo docker build -t fused-relay . && sudo docker run -d --restart=always -p 127.0.0.1:8765:8765 -v fused-relay:/data --name fused-relay fused-relay
+   git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git && cd fusedshapedklipper_os
+   sudo docker build -f relay/Dockerfile -t fused-relay . && sudo docker run -d --restart=always -p 127.0.0.1:8765:8765 -v fused-relay:/data --name fused-relay fused-relay
    echo 'relay.yourdomain.com { reverse_proxy 127.0.0.1:8765 }' | sudo tee /etc/caddy/Caddyfile && sudo systemctl reload caddy
    ```
    Caddy gets a free HTTPS certificate, so printers use `wss://relay.yourdomain.com`.
@@ -21,6 +21,10 @@ encrypted messages (it cannot read printer status, camera images or commands).
    link_relay = wss://relay.yourdomain.com
    ```
    and restart: `sudo systemctl restart fused-guard`.
+
+## The Fused app
+The relay also serves the Fused phone app (`../app`) at its own address, e.g. `https://relay.yourdomain.com`.
+Open it on the phone and use **Add to Home screen**: it installs like a normal app.
 
 ## Push notifications (optional, free with Firebase)
 Create a Firebase project, download a service-account JSON, mount it and set
