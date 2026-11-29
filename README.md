@@ -198,6 +198,9 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.9.1
+- **Fix: dashboard blinking / reloading by itself.** The Fused services save their data (health, behaviour, watch, tools) inside the config folder. Every save made Moonraker send a "file list changed" message, and the dashboard treated it as a new G-code upload: it re-fetched the file list and rebuilt the whole page, replaying the panel fade-in each time. Now only changes in the G-code folder refresh the file list, the dashboard updates its recent-files list in place, and the panel fade-in plays only when you open a page, not on refreshes.
+
 ## v0.9.0
 - **AI Guard v4** (`guard/fused_vision.py`): grades every frame first (light, focus, frozen camera) and skips frames it can't trust; splits the plate into 192 areas that each learn their normal look; ignores the moving toolhead; an area must stay abnormal in 3 of 5 frames; tangled shapes (spaghetti, blobs) score high while straight printed walls don't. On the synthetic benchmark (`tests/guard_eval.py`: 40 normal prints with light changes, hands, glare and a moving toolhead, plus 40 failures) v4 caught 39/40 failures with 0 false alarms; v3 caught 3/40. Real-camera results depend on the camera, light and angle.
 - **Alert window**: a Guard alert now opens a window with the snapshot, the detection box, how sure it is and what to do: Resume, False alarm (the AI gets slightly less sensitive for that check and relearns the scene), Cancel print, Watch camera. Sound and vibration on phones.

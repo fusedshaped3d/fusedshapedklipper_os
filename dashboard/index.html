@@ -67,7 +67,7 @@ main{padding:16px clamp(10px,1.6vw,22px) 70px;max-width:1700px;width:100%}
 .kb{background:color-mix(in srgb,var(--er) 18%,var(--pn));border:1px solid var(--er);border-radius:8px;padding:12px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 /* panels */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.col{display:grid;gap:14px}
-.panel{background:var(--pn);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;animation:pin .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.panel{background:var(--pn);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}#view.enter .panel{animation:pin .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
 .panel>header{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 6px 0 14px;background:var(--ph);border-bottom:1px solid var(--edge)}
 .panel>header .pt{display:flex;align-items:center;gap:10px;flex:1;font-weight:600}.panel>header .pt .ic{color:var(--ac)}
 .panel>header .pa{display:flex;align-items:center;gap:2px}
@@ -183,7 +183,7 @@ button.card{border:0;color:inherit;font:inherit;cursor:pointer}button.card:hover
 @keyframes shimmer{to{background-position:-200% 0}}
 @keyframes lift{40%{transform:translateY(-3px)}}@keyframes pop{40%{transform:scale(1.2)}}@keyframes glow{50%{filter:drop-shadow(0 0 5px var(--ac))}}@keyframes reel{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--er) 60%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
-#view>*{animation:vin .35s ease both}.toast{animation:tin .3s cubic-bezier(.2,.7,.2,1)}
+#view.enter>*{animation:vin .35s ease both}.toast{animation:tin .3s cubic-bezier(.2,.7,.2,1)}
 .card,.panel{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-1px)}
 button:active{transform:scale(.97)}button{transition:background .15s,transform .08s,filter .15s}
 .pbar b,.topprog{background:linear-gradient(90deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#fff),var(--ac));background-size:200% 100%;animation:shimmer 2.2s linear infinite}
@@ -440,7 +440,7 @@ function Live(url){let ws,id=0;const pend={},self={kind:'live',url};
    else if(m.method==='notify_gcode_response')addLog(P[0],'in');
    else if(m.method==='notify_klippy_ready')init().catch(x=>toast(x.message,'err'));
    else if(m.method==='notify_klippy_shutdown'||m.method==='notify_klippy_disconnected'){S.status.webhooks=Object.assign(S.status.webhooks||{},{state:'shutdown'});schedule()}
-   else if(m.method==='notify_filelist_changed'){S.files=null;if(S.view==='files')loadFiles()}
+   else if(m.method==='notify_filelist_changed'){const it=(P[0]||{}).item||{},si=(P[0]||{}).source_item||{};if(!it.root||it.root==='gcodes'||si.root==='gcodes'){S.files=null;if(S.view==='files')loadFiles()}}
    else if(m.method==='notify_history_changed'){S.jobs=null}
    else if(m.method==='notify_timelapse_event')tlEvent(P[0]);
    else if(m.method==='notify_update_response'){const r=P[0]||{};if(r.message)addLog(r.message,'in');updMsg(r);if(r.complete&&!S.upr){S.busy=false;loadUpdates()}}};
@@ -829,7 +829,7 @@ async function start(a,quiet){if(api&&api!==a)api.close();api=a;S.conn=false;S.m
 async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err');toast(e.message,'err')}}
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
 async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status');if(S.view==='updates')render();paintBar()}catch(e){S.updates=null}}
-async function loadFiles(){if(!api||!S.conn){S.files=null;return}try{const l=await api.rpc('server.files.list',{root:'gcodes'});S.files=l.sort((a,b)=>b.modified-a.modified);if(S.view==='files'||S.view==='dashboard')render()}catch(e){S.files=[];toast(e.message,'err')}}
+async function loadFiles(){if(!api||!S.conn){S.files=null;return}try{const l=await api.rpc('server.files.list',{root:'gcodes'});S.files=l.sort((a,b)=>b.modified-a.modified);if(S.view==='files')render()}catch(e){S.files=[];toast(e.message,'err')}}
 function getMeta(p){if(!api)return Promise.resolve({thumb:''});if(!S.meta[p])S.meta[p]=api.rpc('server.files.metadata',{filename:p}).then(m=>{const th=(m.thumbnails||[]).slice().sort((a,b)=>b.width-a.width)[0];m.thumb=th?api.thumb(p,th.relative_path):'';m.slicerThumb=m.thumb;return m}).then(async m=>{if((api.kind==='demo'||!m.thumb)&&(m.size||0)<(api.kind==='demo'?1e9:15e6)){const r=await modelThumb(p,m).catch(()=>'');if(r)m.thumb=r}return m}).catch(()=>({thumb:''}));return S.meta[p]}
 function addLog(t,k){if(k==='in')parseResp(t);S.log.push({t:String(t),k});if(S.log.length>500)S.log.shift();for(const b of $$('.log')){b.insertAdjacentHTML('beforeend',`<div class="${k}">${esc(t)}</div>`);b.scrollTop=b.scrollHeight}}
 function toast(msg,k=''){const d=document.createElement('div');d.className='toast '+k;d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),4800)}
@@ -1268,7 +1268,7 @@ window.__fused={renderModel,loadGcode,getMeta,toolCols,S,store};
 
 /* ---------- routing ---------- */
 let snapT=null;
-function render(){curFile='';const v=PAGES[S.view]?S.view:'dashboard';S.view=v;$$('#nav a,#bnav a[data-i]').forEach(a=>a.classList.toggle('on',a.dataset.i===v));for(const x of VIEWERS.slice())if(!DLGV.includes(x))x.destroy();S.pvV=null;S.stV=null;S.mv=null;S.p3V=null;$('#view').innerHTML=PAGES[v].html();PAGES[v].mount?.();if(v==='dashboard'){mountStatus3d();mountPrinter3d()}tick();
+function render(){curFile='';const v=PAGES[S.view]?S.view:'dashboard';S.view=v;$$('#nav a,#bnav a[data-i]').forEach(a=>a.classList.toggle('on',a.dataset.i===v));for(const x of VIEWERS.slice())if(!DLGV.includes(x))x.destroy();S.pvV=null;S.stV=null;S.mv=null;S.p3V=null;{const vw=$('#view'),nav=S._rv!==v;S._rv=v;vw.classList.toggle('enter',nav)}$('#view').innerHTML=PAGES[v].html();PAGES[v].mount?.();if(v==='dashboard'){mountStatus3d();mountPrinter3d()}tick();
  clearInterval(snapT);const imgs=$$('img[data-snap]');if(imgs.length){const f=()=>imgs.forEach(i=>i.src=i.dataset.snap+(i.dataset.snap.includes('?')?'&':'?')+'t='+Date.now());f();snapT=setInterval(f,2000)}
  for(const lg of $$('.log'))lg.scrollTop=lg.scrollHeight;lastChart=0;drawChart()}
 function route(){S.view=(location.hash||'#dashboard').slice(1);if(!PAGES[S.view])S.view='dashboard';if(S.view!=='machine')S.cfgOpen=null;document.body.classList.remove('open');$('#pmenu').hidden=true;render();window.scrollTo(0,0)}
