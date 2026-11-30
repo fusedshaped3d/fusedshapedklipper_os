@@ -349,6 +349,12 @@ async def h_store(req): return await http_rpc("server.gcode_store", {"count": in
 async def h_proc(req): return await http_rpc("machine.proc_stats", {})
 async def h_tot(req): return await http_rpc("server.history.totals", {})
 async def h_cams(req): return await http_rpc("server.webcams.list", {})
+async def h_flist(req): return await http_rpc("server.files.list", dict(req.query))
+async def h_hlist(req): return await http_rpc("server.history.list", dict(req.query))
+async def h_meta(req):
+    f = req.query.get("filename", "")
+    return web.json_response({"result": {"filename": f, "estimated_time": 5400, "filament_weight_total": 42.5, "layer_height": 0.2,
+                                         "slicer": "OrcaSlicer", "filament_type": "PLA", "object_height": 30, "thumbnails": []}})
 async def h_file_get(req):
     root, path = req.match_info["root"], req.match_info["path"]
     base = CFGDIR if root == "config" else os.path.join(ROOT, root)
@@ -387,6 +393,7 @@ def main():
     app.router.add_get("/printer/objects/query", h_query); app.router.add_get("/printer/objects/list", h_list)
     app.router.add_get("/server/gcode_store", h_store); app.router.add_get("/machine/proc_stats", h_proc)
     app.router.add_get("/server/history/totals", h_tot); app.router.add_get("/server/webcams/list", h_cams)
+    app.router.add_get("/server/files/list", h_flist); app.router.add_get("/server/files/metadata", h_meta); app.router.add_get("/server/history/list", h_hlist)
     app.router.add_post("/server/files/upload", h_upload); app.router.add_get("/server/files/{root}/{path:.*}", h_file_get)
     app.router.add_get("/", lambda r: web.FileResponse(os.path.join(REPO, "dashboard", "index.html")))
     app.router.add_static("/", os.path.join(REPO, "dashboard"))

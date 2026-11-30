@@ -198,6 +198,17 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.15.0 - Phone app like Bambu Handy: files, history, controls, notifications with the app closed
+
+- App tabs **Live / Files / History / Controls**, all working remotely through the relay (any network) or on the same Wi-Fi:
+  - Live: camera, progress, layer, time left, temperatures, speed, fan, AI Guard. A Guard alert shows *False alarm, resume* / *Cancel* / *Dismiss*.
+  - Files: every G-code with thumbnail, print time and filament; tap to start a print.
+  - History: past prints with status, and totals.
+  - Controls: temperatures and presets (PLA/PETG/ABS/TPU), speed, flow, part fan, lights, emergency stop.
+- **Notifications with the app closed** (Android APK + Firebase): print started, finished, paused, cancelled, failed, AI Guard alerts, printer errors and hardware warnings from Fused Watch. Each can be switched off per phone.
+- Pushes carry a short readable line so Android can show them while the app is closed; `link_push_preview = false` in guard.conf keeps them fully encrypted.
+- The QR code works with the app's scanner whether it is a `fused://` code or a relay `https://…#pair=` link.
+
 ## v0.14.0 - Pop-ups for every error and detection, smarter detection, Android APK
 
 - **Pop-ups instead of console-only messages**: Klipper errors and shutdowns, failed commands, and every Fused Watch, Health, Guard and Tools detection now open a pop-up with a link to the right page. Closing one keeps it closed (the same message stays quiet for 10 minutes; repeats show a ×N counter). Close all, and Esc closes the newest.

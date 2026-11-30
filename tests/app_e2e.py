@@ -20,6 +20,7 @@ async def main():
         if os.path.exists(d+'/link_pair.txt'): break
         await asyncio.sleep(.25)
     uri=open(d+"/link_pair.txt").read()
+    os.makedirs(R+'/tests/gcodes',exist_ok=True); open(R+'/tests/gcodes/benchy_PLA_1h30m.gcode','w').write(';TYPE:Outer wall\nG1 X10 Y10 E1\n')
     res={}  # pairs from a link, live status, set nozzle temp, survives reload, removed on printer -> gone in app
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
@@ -33,8 +34,21 @@ async def main():
         res['dev_on_printer']=[x['name'] for x in L.store.d['devices']]
         await pg.wait_for_timeout(3000)
         res['status_live']=await pg.evaluate("!!(S.status[S.cur]&&S.status[S.cur].print_stats)")
+        await pg.click('[data-tab=files]'); await pg.wait_for_timeout(4000)
+        res['files']=await pg.locator('.fl').count()>0
+        if res['files']:
+            await pg.locator('.fl').first.click(); await pg.wait_for_timeout(2500)
+            res['file_sheet']=await pg.locator('#dprint').count()==1; await pg.click('#dno')
+        await pg.click('[data-tab=history]'); await pg.wait_for_timeout(3000)
+        res['history']=await pg.evaluate("!!(S.hist[S.cur]&&S.hist[S.cur].jobs)")
+        await pg.click('[data-tab=ctrl]'); await pg.wait_for_timeout(500)
+        await pg.screenshot(path=os.path.join(R,'tests','_shots','app_ctrl.png'))
         await pg.fill('#tn','215'); await pg.click('[data-heat=extruder]'); await pg.wait_for_timeout(2500)
         res['nozzle_target']=mr.query('extruder')['extruder'].get('target')
+        await pg.evaluate("(()=>{const r=document.querySelector('[data-sl^=M220]');r.value=150;r.dispatchEvent(new Event('change',{bubbles:true}))})()"); await pg.wait_for_timeout(2500)
+        res['speed']=round(mr.query('gcode_move')['gcode_move'].get('speed_factor',0),2)
+        await pg.click('[data-tab=live]'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path=os.path.join(R,'tests','_shots','app_live.png'))
         await pg.click('#back'); await pg.wait_for_timeout(2500)
         # reload: pairing persists (keys in storage)
         await pg.reload(); await pg.wait_for_timeout(4000)
@@ -45,7 +59,7 @@ async def main():
         res['errors']=errs[:3]
         await b.close()
     relay and relay.terminate()
-    want = {'view': 'printer', 'printers': 1, 'status_live': True, 'nozzle_target': 215.0, 'after_reload_online': True, 'after_remove_printers': 0, 'errors': []}
+    want = {'view': 'printer', 'printers': 1, 'status_live': True, 'files': True, 'file_sheet': True, 'history': True, 'speed': 1.5, 'nozzle_target': 215.0, 'after_reload_online': True, 'after_remove_printers': 0, 'errors': []}
     bad = {k: (res.get(k), v) for k, v in want.items() if res.get(k) != v}
     if res.get('dev_on_printer') != ["Vignesh's Pixel"]:
         bad['dev_on_printer'] = res.get('dev_on_printer')

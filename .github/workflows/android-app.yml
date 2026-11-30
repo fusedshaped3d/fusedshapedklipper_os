@@ -15,15 +15,29 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Create the Capacitor project
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           mkdir -p build && cd build
           cp ../app/android/capacitor.config.json .
-          mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/icon.svg ../app/vendor www/
+          mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/icon.svg ../app/native.js ../app/vendor www/
           npm init -y >/dev/null
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/push-notifications@6
           npx cap add android
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo 'window.FUSED_PUSH = true;' > www/native.js
+            echo "Firebase push: ON"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON secret not set: APK built without closed-app notifications"
+          fi
+          npx cap sync android
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application android:usesCleartextTraffic="true"#' $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application android:usesCleartextTraffic="true"#' $M
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_fused" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/fused_accent" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="alerts" />\n    </application>#' $M
+          R=android/app/src/main/res
+          cp ../app/android/ic_stat_fused.xml $R/drawable/ic_stat_fused.xml
+          mkdir -p $R/values && printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="fused_accent">#FF4F00</color></resources>\n' > $R/values/fused_colors.xml
           VER=$(cat ../VERSION)
           sed -i "s/versionName \"1.0\"/versionName \"$VER\"/; s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
       - name: App icon

@@ -58,16 +58,21 @@ def proof(secret_b64, dev):
 # Allow-list of what a phone may do. 'r' = viewer and owner, 'w' = owner only.
 RPC = {
     "printer.objects.query": "r", "server.files.list": "r", "server.history.list": "r",
-    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r",
+    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
 }
 GCODE_OK = ("SET_HEATER_TEMPERATURE", "M104", "M140", "M106", "M107", "SET_FAN_SPEED", "SET_LED",
             "SET_PIN", "M220", "M221", "SET_VELOCITY_LIMIT", "FUSED_SPEED", "FUSED_LIGHT", "TURN_OFF_HEATERS",
-            "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "FUSED_GUARD_FALSE_ALARM", "PAUSE", "RESUME", "CANCEL_PRINT")
+            "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "FUSED_GUARD_FALSE_ALARM", "FUSED_GUARD_DISMISS", "FUSED_GUARD_FEEDBACK",
+            "PAUSE", "RESUME", "CANCEL_PRINT")
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
           "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target"],
-          "toolhead": ["homed_axes", "extruder"], "gcode_macro _FUSED_GUARD": ["state", "last"]}
+          "toolhead": ["homed_axes", "extruder"], "gcode_macro _FUSED_GUARD": ["state", "last_alert"],
+          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor"], "gcode_macro _FUSED_WATCH": ["events"]}
+EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
+              "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
+              "klipper_error": "Printer error", "watch": "Printer warning"}
 
 
 class Store:
@@ -251,6 +256,8 @@ class Link(threading.Thread):
                 self.watchers.pop(dev, None)
         elif op == "push_token":
             x["push"] = str(m.get("token") or "")[:4096]; self.store.save()
+        elif op == "prefs":                       # which events this phone wants as notifications
+            x["mute"] = [str(e)[:24] for e in (m.get("mute") or [])][:16]; self.store.save()
         elif op == "unpair":
             self.remove(dev, "removed on the phone")
         elif op == "ping":
@@ -294,6 +301,13 @@ class Link(threading.Thread):
             with urllib.request.urlopen(url, timeout=5) as r:
                 img = r.read(400_000)
             return {"jpeg": base64.b64encode(img).decode()}
+        if meth == "server.files.thumbnail":
+            path = str(p.get("path", "")).lstrip("/")
+            if not path or ".." in path.split("/") or not path.lower().endswith((".png", ".jpg", ".jpeg", ".qoi")):
+                raise ValueError("bad thumbnail path")
+            with urllib.request.urlopen(self.mr.url + "/server/files/gcodes/" + q(path), timeout=8) as r:
+                img = r.read(300_000)
+            return {"png": base64.b64encode(img).decode()}
         if meth == "printer.print.start":
             return self.mr._req("/printer/print/start?filename=" + q(str(p.get("filename", ""))), b"{}")
         if meth == "printer.gcode.script":
@@ -424,16 +438,36 @@ class Link(threading.Thread):
                         await send({"kind": "box", "box": self.seal(dev, {"op": "status", "data": st})})
                     except Exception:
                         self.watchers.pop(dev, None)
-            ps = (st.get("print_stats") or {}).get("state")
-            g = (st.get("gcode_macro _FUSED_GUARD") or {}).get("state")
-            ev = None
-            if self.prev_state and ps != self.prev_state and ps in ("complete", "error", "cancelled", "paused"):
-                ev = {"event": "print_" + ps, "file": (st.get("print_stats") or {}).get("filename", "")}
-            if g == "alert" and self.prev_guard != "alert":
-                ev = {"event": "guard_alert", "detail": (st.get("gcode_macro _FUSED_GUARD") or {}).get("last", "")}
-            self.prev_state, self.prev_guard = ps, g
-            if ev:
+            for ev in self.events_from(st):
                 await self.notify(dict(ev, printer=self.store.d.get("name") or self.store.d["id"], t=int(time.time())))
+
+    def events_from(self, st):
+        """Status changes worth a notification, like the Bambu Handy / Creality apps send."""
+        out = []
+        pst = st.get("print_stats") or {}
+        ps, fn = pst.get("state"), pst.get("filename", "")
+        g = st.get("gcode_macro _FUSED_GUARD") or {}
+        ks = (st.get("webhooks") or {}).get("state")
+        if self.prev_state and ps != self.prev_state:
+            if ps in ("complete", "error", "cancelled", "paused"):
+                out.append({"event": "print_" + ps, "file": fn, "detail": pst.get("message", "") if ps == "error" else ""})
+            elif ps == "printing" and self.prev_state != "paused":
+                out.append({"event": "print_started", "file": fn})
+        if g.get("state") == "alert" and self.prev_guard != "alert":
+            out.append({"event": "guard_alert", "detail": str(g.get("last_alert", ""))[:200]})
+        prev_ks = getattr(self, "prev_ks", None)
+        if prev_ks and ks != prev_ks and ks in ("shutdown", "error"):
+            out.append({"event": "klipper_error", "detail": str((st.get("webhooks") or {}).get("state_message", ""))[:200]})
+        evs = (st.get("gcode_macro _FUSED_WATCH") or {}).get("events") or []
+        last = getattr(self, "watch_t", None)
+        new = [e for e in evs if isinstance(e, dict) and e.get("time", 0) > (last or 0)]
+        if last is not None:
+            for e in new[-3:]:
+                out.append({"event": "watch", "sev": e.get("sev", "warn"),
+                            "detail": ("%s: %s - %s" % (e.get("part", ""), e.get("title", ""), e.get("detail", "")))[:200]})
+        self.watch_t = max([e.get("time", 0) for e in evs if isinstance(e, dict)] + [last or 0])
+        self.prev_state, self.prev_guard, self.prev_ks = ps, g.get("state"), ks
+        return out
 
     async def notify(self, ev):
         """Live event to connected phones + encrypted push through the relay for phones that are closed."""
@@ -445,8 +479,15 @@ class Link(threading.Thread):
                 except Exception:
                     pass
         if self.relay_ws:
-            await self.relay_send({"t": "push", "items": [{"dev": x["key"], "data": self.seal(x["key"], {"op": "event", **ev})}
-                                                          for x in devs], "high": ev["event"] in ("print_error", "guard_alert")})
+            m = {"t": "push", "items": [{"dev": x["key"], "data": self.seal(x["key"], {"op": "event", **ev})} for x in devs
+                                        if ev["event"] not in (x.get("mute") or [])],
+                 "high": ev["event"] in ("print_error", "guard_alert", "klipper_error") or ev.get("sev") == "crit"}
+            if self.cfg.getboolean("link_push_preview", True) if hasattr(self.cfg, "getboolean") else True:
+                # a short readable line so Android can show it with the app closed (like Bambu Handy).
+                # link_push_preview = false keeps pushes fully encrypted: the phone then shows "Printer update".
+                m["title"] = "%s: %s" % (ev.get("printer", "Printer"), EVENT_TEXT.get(ev["event"], "Update"))
+                m["body"] = (ev.get("detail") or ev.get("file") or "")[:160]
+            await self.relay_send(m)
 
     # ------------------------------------------------------------------ main
     def lan_address(self):
