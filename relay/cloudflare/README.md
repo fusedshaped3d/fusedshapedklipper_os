@@ -13,12 +13,12 @@ You get a free address like `https://fused-relay.<your-name>.workers.dev`.
    npx wrangler login        # opens the browser: log in to your Cloudflare account and allow
    npx wrangler deploy
    ```
-   The last line printed is your address, e.g. `https://fused-relay.vignesh.workers.dev`.
+   The last line printed is your address, e.g. `https://fused-relay.pheonixlogos3d.workers.dev`.
    The first time, Cloudflare asks you to pick your free `workers.dev` subdomain.
 3. Make it the default for **every** Fused OS printer: open `relay/DEFAULT_RELAY` in this repository and add your
    address on the last line, with `wss://` instead of `https://`:
    ```
-   wss://fused-relay.vignesh.workers.dev
+   wss://fused-relay.pheonixlogos3d.workers.dev
    ```
    Commit it. The next Fused OS update brings it to all printers, yours and your customers', with no setup on them.
    Their **Connect phone** page then shows *Online from anywhere*, and the QR code opens the Fused app.
