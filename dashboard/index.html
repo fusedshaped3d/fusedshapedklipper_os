@@ -389,6 +389,15 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2p
 .edw .ed[readonly]{opacity:.85}
 .updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:400;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--dlg);border:1px solid var(--ac);box-shadow:0 12px 30px rgba(0,0,0,.4)}
 .updbar .ic{color:var(--ac);animation:spin 1.2s linear infinite}
+.uchk-ic .ic,button.busy .ic{animation:spin .9s linear infinite}
+.uchk{margin-top:12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);border-radius:12px;background:color-mix(in srgb,var(--ac) 6%,transparent)}
+.uchk-bar{position:relative;height:6px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--ac) 14%,transparent);margin-top:10px}
+.uchk-bar i{position:absolute;top:0;bottom:0;width:35%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);animation:uchk 1.3s ease-in-out infinite}
+@keyframes uchk{from{left:-35%}to{left:100%}}
+.uchk-st{display:flex;flex-direction:column;gap:4px;margin-top:10px}.uchk-st span{display:flex;gap:8px;align-items:center;opacity:.45;transition:opacity .3s}.uchk-st span.on{opacity:1}.uchk-st span.ok{opacity:.8}.uchk-st span.ok::before{content:'✓';color:#4caf50}.uchk-st span.on::before{content:'•';color:var(--ac);animation:uplp 1s ease-in-out infinite}.uchk-st span:not(.ok):not(.on)::before{content:'○'}
+@keyframes uplp{50%{opacity:.3}}
+.skel{height:44px;border-radius:8px;margin:8px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--ink2) 8%,transparent) 25%,color-mix(in srgb,var(--ink2) 18%,transparent) 50%,color-mix(in srgb,var(--ink2) 8%,transparent) 75%);background-size:200% 100%;animation:skel 1.2s linear infinite}@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.uchk-bar i{animation-duration:3s}.skel{animation:none}}
 .scfg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ac) 50%,var(--ln));background:color-mix(in srgb,var(--ac) 9%,transparent)}.scfg>span{flex:1;min-width:200px}.scfg .ic{color:var(--ac)}
 
 .later{display:flex;gap:6px;flex-wrap:wrap}.later button{min-height:36px;padding:0 12px}.duec .btns{margin-left:auto}
@@ -519,7 +528,7 @@ let api=null;
 function merge(s){for(const k in s){S.status[k]=Object.assign(S.status[k]||{},s[k])}schedule()}
 function Live(url){let ws,id=0;const pend={},self={kind:'live',url};
  const base=()=>url.replace(/^ws/,'http').replace(/\/websocket\/?$/,'');
- self.rpc=(method,params)=>new Promise((res,rej)=>{if(!ws||ws.readyState!==1)return rej(new Error('Not connected to printer'));const i=++id;pend[i]={res,rej};ws.send(JSON.stringify({jsonrpc:'2.0',method,params,id:i}));setTimeout(()=>{if(pend[i]){delete pend[i];rej(new Error(method+' timed out'))}},30000)});
+ self.rpc=(method,params,tmo=30000)=>new Promise((res,rej)=>{if(!ws||ws.readyState!==1)return rej(new Error('Not connected to printer'));const i=++id;pend[i]={res,rej};ws.send(JSON.stringify({jsonrpc:'2.0',method,params,id:i}));setTimeout(()=>{if(pend[i]){delete pend[i];rej(new Error(method+' timed out'))}},tmo)});
  self.open=()=>new Promise((res,rej)=>{try{ws=new WebSocket(url)}catch(e){return rej(e)}
   ws.onopen=()=>res();ws.onerror=()=>rej(new Error('Could not reach '+url));
   ws.onclose=()=>{if(api!==self)return;S.conn=false;paintBar();setTimeout(()=>{if(api===self)start(self,true)},5000)};
@@ -533,7 +542,7 @@ function Live(url){let ws,id=0;const pend={},self={kind:'live',url};
    else if(m.method==='notify_filelist_changed'){const it=(P[0]||{}).item||{},si=(P[0]||{}).source_item||{};if(!it.root||it.root==='gcodes'||si.root==='gcodes'){S.files=null;if(S.view==='files')loadFiles()}}
    else if(m.method==='notify_history_changed'){S.jobs=null}
    else if(m.method==='notify_timelapse_event')tlEvent(P[0]);
-   else if(m.method==='notify_update_response'){const r=P[0]||{};if(r.message)addLog(r.message,'in');updMsg(r);if(r.complete&&!S.upr){S.busy=false;loadUpdates()}}};
+   else if(m.method==='notify_update_response'){const r=P[0]||{};if(r.message)addLog(r.message,'in');if(S.uchk&&r.message){S.uchk.msg=String(r.message).trim().slice(0,160);const p=$('.uchk p');if(p)p.textContent=S.uchk.msg}updMsg(r);if(r.complete&&!S.upr&&!S.uchk){S.busy=false;loadUpdates()}}};
  });
  self.close=()=>{try{ws&&ws.close()}catch(e){}};
  self.fileUrl=(r,p)=>base()+`/server/files/${r}/${encodeURI(p)}`;
@@ -884,7 +893,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   case'server.files.copy':await wait(200);CFG[p.dest.replace(/^config\//,'')]=CFG[p.source.replace(/^config\//,'')]||'';return{item:{path:p.dest}};
   case'server.files.get_directory':return{dirs:[],files:[],disk_usage:{total:59e9,used:11.2e9,free:47.8e9}};
   case'machine.update.status':return{busy:false,version_info:cp(U)};
-  case'machine.update.refresh':await wait(800);say('// Checked GitHub for updates');return{busy:false,version_info:cp(U)};
+  case'machine.update.refresh':await wait(4000);say('// Checked GitHub for updates');return{busy:false,version_info:cp(U)};
   case'machine.update.upgrade':{const names=p.name?[p.name]:Object.keys(U);for(const n of names){const um=(m,c)=>typeof updMsg==='function'&&updMsg({application:n,message:m,complete:!!c});say(`// Updating ${n}…`);um(`Updating ${n}: fetching from GitHub`);await wait(900);um(`${n}: downloading changes (git pull)`);await wait(900);um(`${n}: installing dependencies`);await wait(1000);um(`${n}: restarting services`);await wait(800);if(U[n].configured_type==='system')U[n].package_count=0;else U[n].version=U[n].remote_version;say(`// ${n} updated`);um(`${n} update complete`,1)}return'ok'}
   case'printer.gcode.script':await wait(100);gcode(p.script);return'ok';
   case'printer.emergency_stop':D.webhooks.state='shutdown';D.webhooks.state_message='Shutdown due to M112 command (emergency stop)';D.print_stats.state='error';for(const k in D)if(/^extruder|heater_bed/.test(k))D[k].target=0;D.toolhead.homed_axes='';say('!! Emergency stop');emit();return'ok';
@@ -920,7 +929,7 @@ async function start(a,quiet){if(api&&api!==a)api.close();api=a;S.conn=false;S.m
  catch(e){if(!quiet)toast(e.message,'err');paintBar()}}
 async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err');toast(e.message,'err')}}
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
-async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status');if(S.view==='updates')render();paintBar()}catch(e){S.updates=null}}
+async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar()}
 async function loadFiles(){if(!api||!S.conn){S.files=null;return}try{const l=await api.rpc('server.files.list',{root:'gcodes'});S.files=l.sort((a,b)=>b.modified-a.modified);if(S.view==='files')render()}catch(e){S.files=[];toast(e.message,'err')}}
 function getMeta(p){if(!api)return Promise.resolve({thumb:''});if(!S.meta[p])S.meta[p]=api.rpc('server.files.metadata',{filename:p}).then(m=>{const th=(m.thumbnails||[]).slice().sort((a,b)=>b.width-a.width)[0];m.thumb=th?api.thumb(p,th.relative_path):'';m.slicerThumb=m.thumb;return m}).then(async m=>{if((api.kind==='demo'||!m.thumb)&&(m.size||0)<(api.kind==='demo'?1e9:15e6)){const r=await modelThumb(p,m).catch(()=>'');if(r)m.thumb=r}return m}).catch(()=>({thumb:''}));return S.meta[p]}
 function addLog(t,k){if(k==='in')parseResp(t);S.log.push({t:String(t),k});if(S.log.length>500)S.log.shift();for(const b of $$('.log')){b.insertAdjacentHTML('beforeend',`<div class="${k}">${esc(t)}</div>`);b.scrollTop=b.scrollHeight}}
@@ -1148,9 +1157,10 @@ recovery:{html:()=>{const pl=S.status['gcode_macro _FUSED_PLR'],v=plrv();
  <h2>How it works</h2><div class="card"><p style="margin:0">At every layer change the slicer calls <code>_FUSED_PLR_SAVE</code>, which stores the file, byte position, Z, tool and temperatures. After a power cut, Fused OS finds that save at boot and offers to resume. Relative and absolute extrusion both work: the mode, E position, offsets, bed mesh and excluded objects are restored too.</p><p class="note">Optional: wire a UPS or PSU power-good signal to a GPIO so Fused OS can park the head and save mid-layer when the mains drops.</p></div>`},
  live(){const d=$('[data-pend]');if(d&&d.dataset.pend!==(plrPending()?'1':'0'))render()}},
 updates:{html:()=>{const vi=S.updates?.version_info||{};const names=Object.keys(vi);const avail=n=>{const x=vi[n];return x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version)};
- return `<div class="row sp"><h1>Updates</h1><div class="btns"><button data-act="uref" ${S.busy?'disabled':''}>${icon('refresh')} Check for updates</button><button class="pri" data-act="uall" ${S.busy||!names.some(avail)?'disabled':''}>Update all</button></div></div>
+ return `<div class="row sp"><h1>Updates</h1><div class="btns"><button data-act="uref" class="${S.uchk?'busy':''}" ${S.busy?'disabled':''} aria-busy="${S.uchk?'true':'false'}">${icon('refresh')} ${S.uchk?'Checking…':'Check for updates'}</button><button class="pri" data-act="uall" ${S.busy||!names.some(avail)?'disabled':''}>Update all</button></div></div>
  <p class="note">Over-the-air updates through Moonraker's update manager. <b>fused-os</b> is one GitHub repository that carries the dashboard, the Klipper macro pack and the Fused services: one update refreshes all of them and restarts fused-guard and Klipper.</p>
- <div class="card" style="margin-top:12px">${names.length?names.map(n=>{const x=vi[n],a=avail(n);return `<div class="check"><div><b>${esc(n)}</b><div class="lbl">${x.configured_type==='system'?`${esc(x.package_count||0)} system packages to upgrade`:`${esc(x.version||'?')}${a?' → '+esc(x.remote_version):''}${x.channel?` · ${esc(x.channel)} channel`:''}`}</div>${(x.warnings||[]).length||x.is_valid===false||x.is_dirty?`<div class="lbl wa">${esc([...(x.warnings||[]),x.is_dirty?'local changes in the repository':'',x.is_valid===false?'repository not valid for updates':''].filter(Boolean).join('; '))}</div>`:''}${a&&(x.commits_behind||[]).length?`<ul class="lbl" style="margin:6px 0 0 18px">${x.commits_behind.slice(0,6).map(c=>`<li>${esc(c.subject)} <span class="mono">${esc(String(c.sha).slice(0,7))}</span></li>`).join('')}</ul>`:''}</div>${a?`<button class="pri" data-act="uone" data-n="${esc(n)}" ${S.busy?'disabled':''}>Update</button>`:'<span class="pill ok">Up to date</span>'}</div>`}).join(''):'<p class="lbl">Update manager not available.</p>'}</div>
+ ${uchkHtml()}
+ <div class="card" style="margin-top:12px">${!S.updLoaded&&!names.length?'<p class="lbl">Loading update status…</p><div class="skel"></div><div class="skel"></div>':names.length?names.map(n=>{const x=vi[n],a=avail(n);return `<div class="check"><div><b>${esc(n)}</b><div class="lbl">${x.configured_type==='system'?`${esc(x.package_count||0)} system packages to upgrade`:`${esc(x.version||'?')}${a?' → '+esc(x.remote_version):''}${x.channel?` · ${esc(x.channel)} channel`:''}`}</div>${(x.warnings||[]).length||x.is_valid===false||x.is_dirty?`<div class="lbl wa">${esc([...(x.warnings||[]),x.is_dirty?'local changes in the repository':'',x.is_valid===false?'repository not valid for updates':''].filter(Boolean).join('; '))}</div>`:''}${a&&(x.commits_behind||[]).length?`<ul class="lbl" style="margin:6px 0 0 18px">${x.commits_behind.slice(0,6).map(c=>`<li>${esc(c.subject)} <span class="mono">${esc(String(c.sha).slice(0,7))}</span></li>`).join('')}</ul>`:''}</div>${a?`<button class="pri" data-act="uone" data-n="${esc(n)}" ${S.busy?'disabled':''}>Update</button>`:'<span class="pill ok">Up to date</span>'}</div>`}).join(''):'<p class="lbl">Update manager not available.</p>'}</div>
  ${(()=>{const hl=store.get('updHist',[]);return hl.length?`<div class="card" style="margin-top:12px"><h3>${icon('history')} Update history</h3>${hl.slice(0,10).map(h=>`<details class="check" style="display:block"><summary class="row sp" style="flex-wrap:nowrap"><span><b>${esc(h.names.join(', '))}</b> <span class="lbl">${new Date(h.t).toLocaleString()} · ${h.dur<60?h.dur+' s':Math.round(h.dur/60)+' min'}</span></span><span class="pill ${h.ok?'ok':'alert'}">${h.ok?'Updated':'Failed'}</span></summary><div class="lbl" style="margin:6px 0 0">${h.names.map(n=>`<div><b>${esc(n)}</b> <span class="mono">${esc(h.from?.[n]||'?')} → ${esc(h.to?.[n]||'?')}</span>${(h.commits?.[n]||[]).length?`<ul style="margin:4px 0 0 18px">${h.commits[n].map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}</div>`).join('')}${h.err?`<div class="wa">${esc(h.err)}</div>`:''}${h.bak?`<div>printer.cfg backup: <span class="mono">${esc(h.bak)}</span></div>`:''}</div></details>`).join('')}</div>`:''})()}
  <p class="note">Updates are blocked while a print is running. Before each update your dashboard settings are saved on the printer and printer.cfg is copied to config/backups.</p>`}},
 machine:{html:()=>S.cfgOpen?`<div class="row sp"><h1 class="mono" style="font-size:20px">${esc(S.cfgOpen.path)}</h1><div class="btns"><button data-act="cfgclose">Close</button><button data-act="cfgsave">${icon('save')} Save</button><button class="pri" data-act="cfgsave" data-r="1">Save &amp; restart</button></div></div>
@@ -1407,7 +1417,7 @@ const A={
   if(await ask('Print '+f+'?',[m.estimated_time?'About '+hms(m.estimated_time):'',m.filament_total?(m.filament_total/1000).toFixed(1)+' m of filament':'',m.slicer||''].filter(Boolean).join(' · ')||'Start this file now.','Print',false,m.thumb?`<img src="${esc(m.thumb)}" alt="" style="width:100%;max-height:220px;object-fit:contain;background:#141414;border-radius:6px;margin-bottom:12px">`:''))R('printer.print.start',{filename:f}).then(()=>{location.hash='#dashboard'}).catch(()=>{})},
  fdel:async b=>{const f=b.dataset.f;closeDlg();if(await ask('Delete '+f+'?','The file is removed from the printer.','Delete',true)){await R('server.files.delete_file',{path:'gcodes/'+f}).catch(()=>{});delete S.meta[f];S.files=null;render()}},
  frefresh:()=>{S.files=null;S.meta={};render()},hrefresh:()=>{S.jobs=null;render()},
- uref:async()=>{S.busy=true;render();try{S.updates=await api.rpc('machine.update.refresh')}catch(e){toast(e.message,'err')}S.busy=false;render()},
+ uref:()=>updCheck(),
  uone:b=>upd(b.dataset.n),uall:()=>upd(null),
  cfgrefresh:()=>{const c=$('#cfglist');if(c){delete c.dataset.k;c.innerHTML='<p class="lbl">Loading…</p>'}},
  cfgopen:async b=>{try{const text=await api.readFile('config',b.dataset.f);S.cfgOpen={path:b.dataset.f,text};render()}catch(e){toast(e.message,'err')}},
@@ -1421,6 +1431,21 @@ const UPD_STEPS=[['save','Saving your settings','Dashboard settings, layouts and
 const updAvail=x=>x&&(x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version));
 const updSave=()=>{if(S.upr)store.set('updRun',{...S.upr,log:S.upr.log.slice(-40)})};
 const updSet=(step,o={})=>{const u=S.upr;if(!u)return;const i=UPD_STEPS.findIndex(x=>x[0]===step);if(i>u.si)u.si=i;Object.assign(u,o);u.pct=Math.max(u.pct||0,o.pct??Math.round(u.si/(UPD_STEPS.length-1)*100));updSave();updPaint()};
+const UCHK=[['Connecting to the printer',0],['Fetching from GitHub',1.5],['Checking system packages',6],['Comparing versions',14]];
+function uchkHtml(){const c=S.uchk;if(!c){const t=store.get('updChecked',0);return t?`<p class="lbl" style="margin-top:8px">Last checked ${esc(new Date(t).toLocaleString())}${S.uchkRes?` · ${esc(S.uchkRes)}`:''}</p>`:''}
+ const el=Math.floor((Date.now()-c.t0)/1000);const cur=UCHK.reduce((a,s,i)=>el>=s[1]?i:a,0);
+ return `<div class="uchk" role="status" aria-live="polite"><div class="row sp"><b class="uchk-ic">${icon('refresh')} Checking for updates…</b><span class="lbl mono" id="uchkt">${el} s</span></div><div class="uchk-bar"><i></i></div>
+ <div class="uchk-st lbl" id="uchks">${UCHK.map((s,i)=>`<span class="${i<cur?'ok':i===cur?'on':''}">${esc(s[0])}</span>`).join('')}</div>
+ <p class="lbl" style="margin:8px 0 0">${c.msg?esc(c.msg):'This can take up to a minute when system packages are checked too.'}</p></div>`}
+function uchkTick(){const c=S.uchk;if(!c)return;const t=$('#uchkt'),st=$('#uchks');if(!t||!st)return;const el=Math.floor((Date.now()-c.t0)/1000);t.textContent=el+' s';const cur=UCHK.reduce((a,s,i)=>el>=s[1]?i:a,0);[...st.children].forEach((x,i)=>x.className=i<cur?'ok':i===cur?'on':'')}
+async function updCheck(){if(S.uchk||!api)return;S.busy=true;S.uchk={t0:Date.now(),msg:''};render();const iv=setInterval(uchkTick,500);let err=null;
+ try{await api.rpc('machine.update.refresh',{},180000)}catch(e){err=e}
+ try{S.updates=await api.rpc('machine.update.status')}catch(e){err=err||e}
+ clearInterval(iv);S.uchk=null;S.busy=false;S.updLoaded=true;
+ const vi=S.updates?.version_info||{};const n=Object.keys(vi).filter(k=>{const x=vi[k];return x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version)}).length;
+ if(err&&!S.updates){S.uchkRes='check failed';toast('Update check failed: '+err.message,'err')}
+ else{store.set('updChecked',Date.now());S.uchkRes=n?`${n} update${n>1?'s':''} available`:'everything is up to date';toast(n?`${n} update${n>1?'s':''} available`:'Fused OS is up to date',n?'':'ok');if(err)toast('Some sources could not be checked: '+err.message,'err')}
+ render();paintBar()}
 function updMsg(r){const u=S.upr;if(!u||u.done||!r)return;const m=String(r.message||'').trim();if(m){u.log.push({t:Date.now(),a:r.application||'',m});if(u.log.length>200)u.log.shift()}
  const k=u.names.length,j=Math.max(0,u.names.indexOf(r.application)),base=k?j/k:0,share=k?1/k:1,at=(f)=>Math.round(30+60*(base+share*f));
  if(/restart/i.test(m))updSet('restart',{pct:at(.85),cur:r.application});else if(/install|pip|apt|npm|build|unpack|setting up|dependenc/i.test(m))updSet('install',{pct:at(.6),cur:r.application});else if(/download|fetch|pull|clone|git|receiv/i.test(m))updSet('download',{pct:at(.3),cur:r.application});

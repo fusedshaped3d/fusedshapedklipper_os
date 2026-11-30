@@ -198,6 +198,13 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.13.1 - Visible update check
+
+- **Check for updates** now shows a live panel: a spinning icon, an animated progress bar, the steps (printer, GitHub, system packages, versions), a seconds counter and Moonraker's own messages.
+- The check no longer fails after 30 s: it waits up to 3 minutes, which a slow apt update needs.
+- A toast says "up to date" or how many updates are available, and the page shows when it last checked.
+- The update list shows a loading skeleton instead of "Update manager not available" while it loads.
+
 ## v0.13.0 - Cloudflare relay and a tidier menu
 - **Relay on Cloudflare Workers** (`relay/cloudflare/`): free plan, no card and no domain needed (`*.workers.dev`). Same protocol as the Python relay: Ed25519 sign-in, printer ID bound to its key, 3 phones per printer, end-to-end encrypted messages, rate limits, optional Firebase push (secret `FCM_SERVICE_ACCOUNT`). Serves the Fused app from the same address. Deploy with `npx wrangler deploy`; guide in `relay/cloudflare/README.md`. Both relays pass `tests/link_e2e.py` (22/22) and `tests/app_e2e.py`.
 - **Grouped side menu:** Print, Tools & material, Camera & AI, Calibration, Machine & care, System; each group folds away and remembers it. Clearer names (Bed mesh, Print farm, Z offset & leveling).

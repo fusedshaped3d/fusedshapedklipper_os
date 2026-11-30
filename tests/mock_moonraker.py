@@ -280,6 +280,9 @@ async def rpc(method, params):
         return {"job_totals": {"total_jobs": 0, "total_time": 0, "total_print_time": 0, "total_filament_used": 0}}
     if method == "server.history.list":
         return {"count": 0, "jobs": []}
+    if method == "machine.update.refresh":
+        await asyncio.sleep(4)
+        method = "machine.update.status"
     if method == "machine.update.status":
         return {"busy": False, "version_info": {"fused-os": {"configured_type": "git_repo", "version": "v0.7.0", "remote_version": "v0.7.0", "channel": "dev", "is_valid": True, "is_dirty": False, "commits_behind": []}, "klipper": {"configured_type": "git_repo", "version": "v0.13.0", "remote_version": "v0.13.0"}}}
     if method == "server.database.get_item":
