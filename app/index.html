@@ -60,6 +60,17 @@ main{padding:16px 16px calc(90px + env(safe-area-inset-bottom));max-width:760px;
 .dlg{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:16px}.dlg .card{width:min(100%,520px);margin:0 0 env(safe-area-inset-bottom)}
 .ev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln2)}.ev:last-child{border:0}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mu);margin-top:5px;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--in);margin-bottom:14px;position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:4}
+.tabs button{min-height:40px;padding:0 6px;font-size:13px;background:transparent;border-radius:10px;color:var(--mu)}.tabs button.on{background:rgba(255,255,255,.09);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ac)}
+.fl{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln2);cursor:pointer}.fl:last-child{border:0}
+.fl img,.fl .ph{width:56px;height:56px;border-radius:10px;background:#04060c;object-fit:contain;display:grid;place-items:center;color:var(--mu);box-shadow:inset 0 0 0 1px var(--ln)}
+.fl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sld{display:grid;grid-template-columns:90px 1fr 52px;gap:10px;align-items:center;margin:8px 0}.sld input{width:100%;accent-color:var(--ac)}.sld b{text-align:right;font-family:ui-monospace,monospace}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-height:38px;padding:0 12px;font-size:13px}
+.galert{border-color:var(--er);background:linear-gradient(rgba(60,10,20,.85),rgba(40,8,16,.85)) padding-box,linear-gradient(140deg,var(--er),transparent) border-box}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln2)}.sw:last-child{border:0}.sw input{width:22px;height:22px;accent-color:var(--ac)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--ac);animation:rot .8s linear infinite;margin:18px auto}@keyframes rot{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -71,6 +82,7 @@ main{padding:16px 16px calc(90px + env(safe-area-inset-bottom));max-width:760px;
 <script src="vendor/nacl-fast.min.js"></script>
 <script src="vendor/ed2curve.min.js"></script>
 <script src="vendor/jsQR.js"></script>
+<script src="native.js"></script>
 <script>
 'use strict';
 /* =============== storage, keys =============== */
@@ -84,14 +96,15 @@ if(!me){const kp=nacl.sign.keyPair();me={sk:b64e(kp.secretKey),pk:b64e(kp.public
 const SK=b64d(me.sk),PK=me.pk,XSK=ed2curve.convertSecretKey(SK);
 let printers=store.get('printers',[]);const savePrinters=()=>store.set('printers',printers);
 const events=store.get('events',[]);const saveEvents=()=>store.set('events',events.slice(0,60));
-const S={view:'home',cur:null,status:{},online:{},snap:{},role:{},nocam:0};
+const S={view:'home',cur:null,status:{},online:{},snap:{},role:{},nocam:0,tab:'live',files:{},hist:{},thumbs:{},fq:''};
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 
 /* =============== crypto =============== */
 const xpk=p=>ed2curve.convertPublicKey(b64d(p.k));
 function seal(p,obj){const n=nacl.randomBytes(24),c=nacl.box(enc.encode(JSON.stringify(obj)),n,xpk(p),XSK),o=new Uint8Array(24+c.length);o.set(n);o.set(c,24);return b64e(o)}
 function open(p,b){const u=b64d(b),m=nacl.box.open(u.subarray(24),u.subarray(0,24),xpk(p),XSK);if(!m)throw new Error('bad box');return JSON.parse(dec.decode(m))}
 const pairText=f=>['v','id','k','c','r','l','n','e'].map(k=>f[k]??'').join('|');
-function parseQR(t){let u;try{u=new URL(t.trim())}catch(e){throw new Error('That is not a Fused printer code')}
+function parseQR(t){t=String(t||'').trim();const h=t.indexOf('#pair=');if(h>=0)t=decodeURIComponent(t.slice(h+6));let u;try{u=new URL(t.trim())}catch(e){throw new Error('That is not a Fused printer code')}
  if(u.protocol!=='fused:')throw new Error('That is not a Fused printer code');const f=Object.fromEntries(new URLSearchParams(u.search||u.href.split('?')[1]||''));
  if(!f.id||!f.k||!f.s||!f.c)throw new Error('Incomplete code');
  if(!nacl.sign.detached.verify(enc.encode(pairText(f)),b64d(f.s),b64d(f.k)))throw new Error('This code was not made by a Fused printer');
@@ -110,11 +123,11 @@ function conn(p){const ep=endpoint(p);if(!ep)return null;const key=ep.url;let c=
    if(m.t==='error'){onErr(m.printer||c.lanId,m.code);return}
    const pid=m.t==='from'?m.printer:c.lanId,body=m.t==='from'?m.body:m;onBody(pid,body)};
   ws.onclose=()=>{c.ready=false;c.ws=null;for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
- const later=()=>{setTimeout(go,c.retry);c.retry=Math.min(c.retry*2,30000)};go();return c}
+ const later=()=>{if(c.paused){const w=setInterval(()=>{if(!c.paused){clearInterval(w);go()}},500);return}setTimeout(go,c.retry);c.retry=Math.min(c.retry*2,30000)};go();return c}
 function send(p,body){const c=conn(p);if(!c)return toast('This printer has no internet relay set up yet. Open the app on the same Wi-Fi from the printer address.',1);
  const s=JSON.stringify(c.mode==='relay'?{t:'send',to:p.id,body}:{body});c.ready?c.ws.send(s):c.q.push(s)}
-function onReady(c){const mine=printers.filter(p=>conn(p)===c);if(c.mode==='relay')c.ws.send(JSON.stringify({t:'presence',printers:mine.map(p=>p.id)}));else if(c.lanId)S.online[c.lanId]=true;
- for(const p of mine)op(p,{op:'watch',on:true});paint()}
+function onReady(c){const mine=printers.filter(p=>conn(p)===c);if(c.mode==='relay'){c.ws.send(JSON.stringify({t:'presence',printers:mine.map(p=>p.id)}));const tk=store.get('pushToken','');if(tk)c.ws.send(JSON.stringify({t:'push_token',token:tk}))}else if(c.lanId)S.online[c.lanId]=true;
+ for(const p of mine){op(p,{op:'watch',on:true});const tk=store.get('pushToken','');if(tk)op(p,{op:'push_token',token:tk});op(p,{op:'prefs',mute:mutes()})}paint()}
 const op=(p,o)=>send(p,{kind:'box',box:seal(p,o)});
 function rpc(p,method,params){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},15000)})}
 function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline'){S.online[pid]=false;paint();return}
@@ -129,8 +142,10 @@ function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)re
  else if(m.op==='event')onEvent(p,m)
  else if(m.op==='unpaired')onErr(pid,'not_paired');
  else if(m.op==='welcome'){S.role[pid]=m.role;p.n=m.name||p.n;savePrinters()}}
-const EVT={print_complete:['ok','Print finished'],print_error:['err','Print failed'],print_cancelled:['warn','Print cancelled'],print_paused:['warn','Print paused'],guard_alert:['err','AI Guard alert']};
-function onEvent(p,m){const e=EVT[m.event]||['',m.event];events.unshift({t:Date.now(),pid:p.id,name:p.n||p.id,kind:e[0],title:e[1],detail:m.file||m.detail||''});saveEvents();
+const EVT={print_started:['ok','Print started'],print_complete:['ok','Print finished'],print_error:['err','Print failed'],print_cancelled:['warn','Print cancelled'],print_paused:['warn','Print paused'],guard_alert:['err','AI Guard alert'],klipper_error:['err','Printer error'],watch:['warn','Printer warning']};
+const NOTE_KINDS=[['print_started','Print started'],['print_complete','Print finished'],['print_paused','Print paused'],['print_cancelled','Print cancelled'],['print_error','Print failed'],['guard_alert','AI Guard alerts'],['klipper_error','Printer errors'],['watch','Hardware warnings (heaters, motors, fans)']];
+const mutes=()=>store.get('mute',[]);
+function onEvent(p,m){const e=EVT[m.event]||['',m.event];if(m.event==='watch'&&m.sev==='crit')e[0]='err';if(mutes().includes(m.event))return;events.unshift({t:Date.now(),pid:p.id,name:p.n||p.id,kind:e[0],title:e[1],detail:m.file||m.detail||''});saveEvents();
  toast(`${p.n||p.id}: ${e[1]}`,e[0]==='err');if('Notification' in window&&Notification.permission==='granted'&&document.hidden)try{new Notification(`${p.n||'Printer'}: ${e[1]}`,{body:m.file||m.detail||'',icon:'icon.svg',tag:p.id})}catch(x){}paint()}
 
 /* =============== pairing =============== */
@@ -156,7 +171,7 @@ function scanner(){closeScan();$('#ovl').innerHTML=`<div class="scan"><video id=
  navigator.mediaDevices?.getUserMedia({video:{facingMode:'environment'}}).then(s=>{stream=s;v.srcObject=s;v.play();
   const bd='BarcodeDetector' in window?new BarcodeDetector({formats:['qr_code']}):null;
   const tick=async()=>{if(!stream)return;try{let t=null;if(bd){const r=await bd.detect(v);if(r[0])t=r[0].rawValue}else if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const d=cx.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,d.width,d.height);if(q)t=q.data}
-   if(t&&t.startsWith('fused://')){navigator.vibrate?.(60);closeScan();pair(t);return}}catch(e){}scanT=setTimeout(tick,180)};tick()})
+   if(t&&(t.startsWith('fused://')||t.includes('#pair=fused'))){navigator.vibrate?.(60);closeScan();pair(t);return}}catch(e){}scanT=setTimeout(tick,180)};tick()})
  .catch(()=>toast('Camera not available: paste the pairing link instead.',1))}
 function closeScan(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}clearTimeout(scanT);$('#ovl').innerHTML=''}
 
@@ -174,7 +189,7 @@ const pct=pid=>Math.round((st(pid,'virtual_sdcard','progress')||0)*100);
 const fmtT=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
 const left=pid=>{const p=st(pid,'virtual_sdcard','progress')||0,d=st(pid,'print_stats','print_duration')||0;return p>.01?fmtT(d/p-d):'–'};
 const temp=(pid,h)=>{const t=st(pid,h,'temperature'),g=st(pid,h,'target');return t==null?'–':`${Math.round(t)}°${g?' → '+Math.round(g)+'°':''}`};
-function go(v,id){S.view=v;S.cur=id||null;if(v==='printer'){const p=cur();if(p){op(p,{op:'watch',on:true});snapLoop()}}render();window.scrollTo(0,0)}
+function go(v,id){if(v==='printer'&&id!==S.cur)S.tab='live';S.view=v;S.cur=id||null;if(v==='printer'){const p=cur();if(p){op(p,{op:'watch',on:true});snapLoop()}}render();window.scrollTo(0,0)}
 const cur=()=>printers.find(p=>p.id===S.cur);
 function home(){if(!printers.length)return `<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
   <label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel"></div>`;
@@ -183,31 +198,88 @@ function home(){if(!printers.length)return `<div class="card empty">${ic('print'
   <div><div class="row sp"><b style="font-size:17px">${esc(p.n||p.id)}</b><span class="pill ${on===false?'':s[0]}">${on===false?'Offline':s[1]}</span></div>
   <div class="lbl" style="margin:2px 0 8px">${esc(st(p.id,'print_stats','filename')||p.id)}</div>${printing?`<div class="bar"><b style="width:${pr}%"></b></div><div class="row sp lbl" style="margin-top:6px"><span>${pr}%</span><span>${left(p.id)} left</span></div>`:`<div class="row lbl">${ic('temp')} ${temp(p.id,'extruder')} · Bed ${temp(p.id,'heater_bed')}</div>`}</div></div>`}).join('')
   +(events.length?`<div class="card"><div class="row sp"><b>${ic('bell')} Alerts</b><span class="lbl">${events.length}</span></div>${events.slice(0,6).map(e=>`<div class="ev"><i class="dot ${e.kind==='ok'?'on':''}" style="${e.kind==='err'?'background:var(--er);box-shadow:0 0 10px var(--er)':''}"></i><div><b>${esc(e.title)}</b> · ${esc(e.name)}<div class="lbl">${esc(e.detail)} · ${new Date(e.t).toLocaleString()}</div></div></div>`).join('')}</div>`:'')}
-function printerView(){const p=cur();if(!p)return home();const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='viewer',ps=st(id,'print_stats','state'),printing=ps==='printing',paused=ps==='paused';
- return `<div class="card" style="padding:10px">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" src="${S.snap[id]}" alt="Camera">`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>
+const fanPct=id=>Math.round((st(id,'fan','speed')||0)*100);
+const layer=id=>{const i=st(id,'print_stats','info')||{};return i.current_layer!=null?`${i.current_layer}${i.total_layer?' / '+i.total_layer:''}`:'–'};
+function tabs(){return `<div class="tabs">${[['live','Live'],['files','Files'],['history','History'],['ctrl','Controls']].map(([k,t])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${t}</button>`).join('')}</div>`}
+function guardCard(id){const g=st(id,'gcode_macro _FUSED_GUARD','state');if(g!=='alert')return '';const la=String(st(id,'gcode_macro _FUSED_GUARD','last_alert')||'AI Guard stopped the print');const viewer=S.role[id]==='viewer';
+ return `<div class="card galert"><div class="row" style="flex-wrap:nowrap">${ic('bell')}<b>AI Guard alert</b></div><p style="margin:8px 0">${esc(la)}</p><p class="lbl" style="margin:0 0 10px">Check the camera before you continue.</p>
+ ${viewer?'':`<div class="grid2"><button data-galert="false">False alarm, resume</button><button class="danger" data-rpc="printer.print.cancel">${ic('x')} Cancel print</button></div><button style="width:100%;margin-top:10px" data-galert="dismiss">Keep paused, dismiss alert</button>`}</div>`}
+function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='viewer',ps=st(id,'print_stats','state'),printing=ps==='printing',paused=ps==='paused';
+ return `${guardCard(id)}<div class="card" style="padding:10px">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" src="${S.snap[id]}" alt="Camera">`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>
  <div class="card"><div class="row sp"><div><b style="font-size:19px">${esc(p.n||id)}</b><div class="lbl">${esc(st(id,'print_stats','filename')||'No print')}</div></div><span class="pill ${S.online[id]===false?'':s[0]}">${S.online[id]===false?'Offline':s[1]}</span></div>
   <div class="row" style="margin-top:14px;flex-wrap:nowrap"><div class="ring" style="--p:${pr}"><span>${pr}%</span></div><div style="flex:1"><div class="bar"><b style="width:${pr}%"></b></div>
-  <div class="stats" style="grid-template-columns:1fr 1fr"><div><span class="lbl">Time left</span><b>${left(id)}</b></div><div><span class="lbl">Printing for</span><b>${fmtT(st(id,'print_stats','print_duration'))}</b></div></div></div></div>
-  <div class="stats"><div><span class="lbl">Nozzle</span><b>${temp(id,'extruder')}</b></div><div><span class="lbl">Bed</span><b>${temp(id,'heater_bed')}</b></div><div><span class="lbl">AI Guard</span><b style="font-size:14px">${esc(st(id,'gcode_macro _FUSED_GUARD','state')||'–')}</b></div></div></div>
- ${viewer?`<div class="card lbl">This phone can watch only. The printer owner can give it control on the printer's Connect phone page.</div>`:`<div class="card col">
-  <div class="grid2">${paused?`<button class="pri" data-rpc="printer.print.resume">${ic('play')} Resume</button>`:`<button data-rpc="printer.print.pause" ${printing?'':'disabled'}>${ic('pause')} Pause</button>`}<button class="danger" data-rpc="printer.print.cancel" ${printing||paused?'':'disabled'}>${ic('x')} Cancel</button></div>
-  <div class="grid2"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
-  <div class="grid2"><button data-g="TURN_OFF_HEATERS">${ic('temp')} Heaters off</button><button class="estop" data-estop>${ic('stop')} Emergency stop</button></div></div>`}
- <div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(id)}</b></span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
+  <div class="stats" style="grid-template-columns:1fr 1fr"><div><span class="lbl">Time left</span><b>${left(id)}</b></div><div><span class="lbl">Layer</span><b>${layer(id)}</b></div></div></div></div>
+  <div class="stats"><div><span class="lbl">Nozzle</span><b>${temp(id,'extruder')}</b></div><div><span class="lbl">Bed</span><b>${temp(id,'heater_bed')}</b></div><div><span class="lbl">Printing for</span><b>${fmtT(st(id,'print_stats','print_duration'))}</b></div></div>
+  <div class="stats"><div><span class="lbl">Speed</span><b>${Math.round((st(id,'gcode_move','speed_factor')||1)*100)}%</b></div><div><span class="lbl">Part fan</span><b>${fanPct(id)}%</b></div><div><span class="lbl">AI Guard</span><b style="font-size:14px">${esc(st(id,'gcode_macro _FUSED_GUARD','state')||'–')}</b></div></div></div>
+ ${viewer?`<div class="card lbl">This phone can watch only. The printer owner can give it control on the printer's Connect phone page.</div>`:`<div class="card col"><div class="grid2">${paused?`<button class="pri" data-rpc="printer.print.resume">${ic('play')} Resume</button>`:`<button data-rpc="printer.print.pause" ${printing?'':'disabled'}>${ic('pause')} Pause</button>`}<button class="danger" data-rpc="printer.print.cancel" ${printing||paused?'':'disabled'}>${ic('x')} Cancel</button></div></div>`}`}
+async function loadFiles(p,force){if(S.files[p.id]&&!force)return;S.files[p.id]={loading:true};paint();try{const r=await rpc(p,'server.files.list');S.files[p.id]={list:(Array.isArray(r)?r:[]).filter(f=>/\.(gcode|g|gco)$/i.test(f.path)).sort((a,b)=>b.modified-a.modified)}}catch(e){S.files[p.id]={err:e.message}}paint()}
+async function thumb(p,f){const k=p.id+'/'+f;if(k in S.thumbs)return;S.thumbs[k]='';try{const m=await rpc(p,'server.files.metadata',{filename:f});S.meta=S.meta||{};S.meta[k]=m;const t=(m.thumbnails||[]).sort((a,b)=>b.width-a.width)[0];if(t){const dir=f.includes('/')?f.slice(0,f.lastIndexOf('/')+1):'';const r=await rpc(p,'server.files.thumbnail',{path:dir+t.relative_path});if(r&&r.png)S.thumbs[k]='data:image/png;base64,'+r.png}}catch(e){}paint()}
+function filesTab(p){const F=S.files[p.id];if(!F||F.loading){loadFiles(p);return '<div class="card"><div class="spin"></div><p class="lbl" style="text-align:center">Loading files…</p></div>'}
+ if(F.err)return `<div class="card lbl">Could not load files: ${esc(F.err)} <button data-reload="files">Try again</button></div>`;
+ const q=S.fq.toLowerCase(),L=F.list.filter(f=>!q||f.path.toLowerCase().includes(q)).slice(0,60);
+ return `<div class="card"><div class="row" style="flex-wrap:nowrap"><input type="text" id="fq" placeholder="Search ${F.list.length} files" value="${esc(S.fq)}"><button class="ib" data-reload="files" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button></div>
+ <div style="margin-top:8px">${L.length?L.map(f=>{const k=p.id+'/'+f.path,m=(S.meta||{})[k];setTimeout(()=>thumb(p,f.path),0);return `<div class="fl" data-file="${esc(f.path)}">${S.thumbs[k]?`<img src="${S.thumbs[k]}" alt="">`:`<span class="ph">${ic('print')}</span>`}<div><b>${esc(f.path.split('/').pop())}</b><div class="lbl">${m&&m.estimated_time?fmtT(m.estimated_time)+' · ':''}${m&&m.filament_weight_total?Math.round(m.filament_weight_total)+' g · ':''}${new Date(f.modified*1000).toLocaleDateString()}</div></div><span class="lbl">›</span></div>`}).join(''):'<p class="lbl">No G-code files found.</p>'}</div></div>`}
+async function fileSheet(p,f){const k=p.id+'/'+f;await thumb(p,f);const m=(S.meta||{})[k]||{},ps=st(p.id,'print_stats','state'),busy=['printing','paused'].includes(ps),viewer=S.role[p.id]==='viewer';
+ $('#ovl').innerHTML=`<div class="dlg"><div class="card">${S.thumbs[k]?`<img src="${S.thumbs[k]}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#04060c">`:''}<h3 style="margin:10px 0 4px;overflow-wrap:anywhere">${esc(f.split('/').pop())}</h3>
+ <div class="stats"><div><span class="lbl">Time</span><b>${m.estimated_time?fmtT(m.estimated_time):'–'}</b></div><div><span class="lbl">Filament</span><b>${m.filament_weight_total?Math.round(m.filament_weight_total)+' g':m.filament_total?(m.filament_total/1000).toFixed(1)+' m':'–'}</b></div><div><span class="lbl">Layer</span><b>${m.layer_height?m.layer_height+' mm':'–'}</b></div></div>
+ <p class="lbl">${esc([m.slicer,m.filament_type,m.object_height?'height '+m.object_height+' mm':''].filter(Boolean).join(' · '))}</p>
+ ${busy?'<p class="lbl">The printer is busy. Start this when the current print ends.</p>':''}<div class="grid2" style="margin-top:10px"><button id="dno">Close</button><button class="pri" id="dprint" ${busy||viewer?'disabled':''}>${ic('play')} Print</button></div></div></div>`;
+ $('#dno').onclick=()=>$('#ovl').innerHTML='';$('#dprint').onclick=async()=>{$('#ovl').innerHTML='';try{await rpc(p,'printer.print.start',{filename:f});toast('Print started');S.tab='live';render()}catch(e){toast(e.message,1)}}}
+async function loadHist(p,force){if(S.hist[p.id]&&!force)return;S.hist[p.id]={loading:true};paint();try{const [l,t]=await Promise.all([rpc(p,'server.history.list',{limit:30}),rpc(p,'server.history.totals').catch(()=>({}))]);S.hist[p.id]={jobs:l.jobs||[],tot:t.job_totals||{}}}catch(e){S.hist[p.id]={err:e.message}}paint()}
+function histTab(p){const H=S.hist[p.id];if(!H||H.loading){loadHist(p);return '<div class="card"><div class="spin"></div><p class="lbl" style="text-align:center">Loading history…</p></div>'}
+ if(H.err)return `<div class="card lbl">Could not load history: ${esc(H.err)} <button data-reload="history">Try again</button></div>`;const T=H.tot;
+ const cls={completed:'ok',cancelled:'warn',error:'err',klippy_shutdown:'err',interrupted:'err'};
+ return `<div class="card"><div class="stats" style="margin:0"><div><span class="lbl">Prints</span><b>${T.total_jobs||0}</b></div><div><span class="lbl">Print time</span><b>${fmtT(T.total_print_time)}</b></div><div><span class="lbl">Filament</span><b>${((T.total_filament_used||0)/1000).toFixed(0)} m</b></div></div></div>
+ <div class="card">${H.jobs.length?H.jobs.map(j=>`<div class="ev"><i class="dot ${j.status==='completed'?'on':''}" style="${cls[j.status]==='err'?'background:var(--er)':''}"></i><div style="flex:1"><div class="row sp" style="flex-wrap:nowrap"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(j.filename||'').split('/').pop())}</b><span class="pill ${cls[j.status]||''}">${esc(j.status==='completed'?'Done':j.status)}</span></div><div class="lbl">${new Date((j.start_time||0)*1000).toLocaleString()} · ${fmtT(j.print_duration)} · ${((j.filament_used||0)/1000).toFixed(1)} m</div></div></div>`).join(''):'<p class="lbl">No prints yet.</p>'}</div>`}
+function ctrlTab(p){const id=p.id;if(S.role[id]==='viewer')return `<div class="card lbl">This phone can watch only.</div>${notifCard()}`;
+ const sp=Math.round((st(id,'gcode_move','speed_factor')||1)*100),fl=Math.round((st(id,'gcode_move','extrude_factor')||1)*100);
+ return `<div class="card"><b>Temperature</b><div class="grid2" style="margin-top:10px"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
+  <div class="chips" style="margin-top:10px">${[['PLA',210,60],['PETG',240,80],['ABS',250,100],['TPU',225,50]].map(([n,a,b])=>`<button data-g="SET_HEATER_TEMPERATURE HEATER=extruder TARGET=${a}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${b}">${n} ${a}/${b}</button>`).join('')}<button data-g="TURN_OFF_HEATERS">${ic('temp')} Off</button></div></div>
+ <div class="card"><b>Print</b>
+  <div class="sld"><span class="lbl">Speed</span><input type="range" min="50" max="200" step="5" value="${sp}" data-sl="M220 S{v}"><b>${sp}%</b></div>
+  <div class="sld"><span class="lbl">Flow</span><input type="range" min="80" max="120" step="1" value="${fl}" data-sl="M221 S{v}"><b>${fl}%</b></div>
+  <div class="sld"><span class="lbl">Part fan</span><input type="range" min="0" max="100" step="5" value="${fanPct(id)}" data-sl="M106 S{f}"><b>${fanPct(id)}%</b></div>
+  <div class="chips"><button data-g="FUSED_LIGHTS_ON">Lights on</button><button data-g="FUSED_LIGHTS_OFF">Lights off</button></div></div>
+ <div class="card"><button class="estop" style="width:100%" data-estop>${ic('stop')} Emergency stop</button></div>${notifCard()}`}
+function notifCard(){const mu=mutes();return `<div class="card"><div class="row sp"><b>${ic('bell')} Notifications</b><span class="lbl">${NATIVE?(store.get('pushToken','')?'Arrive with the app closed':'Allow notifications in Android settings'):'Only while the app is open'}</span></div>
+ ${NOTE_KINDS.map(([k,t])=>`<label class="sw"><span>${t}</span><input type="checkbox" data-mute="${k}" ${mu.includes(k)?'':'checked'}></label>`).join('')}</div>`}
+function printerView(){const p=cur();if(!p)return home();const body={live:liveTab,files:filesTab,history:histTab,ctrl:ctrlTab}[S.tab]||liveTab;
+ return tabs()+body(p)+`<div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(p.id)}</b></span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
 function render(){$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
- $('#view').innerHTML=S.view==='printer'?printerView():home();const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40))}
-let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;if(document.activeElement&&document.activeElement.tagName==='INPUT')return;render()})};
-async function snapLoop(){const p=cur();if(!p||S.view!=='printer'||document.hidden)return;try{const r=await rpc(p,'camera.snapshot');if(r&&r.jpeg){S.snap[p.id]='data:image/jpeg;base64,'+r.jpeg;S.nocam=0;paint()}}catch(e){if(++S.nocam>=2&&!S.snap[p.id]){S.snap[p.id]='none';paint()}}
+ $('#view').innerHTML=S.view==='printer'?printerView():home();const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)}}
+let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&/^(text|number|url)$/.test(ae.type))return;render()})};
+async function snapLoop(){const p=cur();if(!p||S.view!=='printer'||document.hidden)return;if(S.tab!=='live'){clearTimeout(S.snT);S.snT=setTimeout(snapLoop,3000);return}try{const r=await rpc(p,'camera.snapshot');if(r&&r.jpeg){S.snap[p.id]='data:image/jpeg;base64,'+r.jpeg;S.nocam=0;paint()}}catch(e){if(++S.nocam>=2&&!S.snap[p.id]){S.snap[p.id]='none';paint()}}
  clearTimeout(S.snT);S.snT=setTimeout(snapLoop,3000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view==='printer')snapLoop()});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-estop],[data-remove]');if(!t)return;const p=cur();
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert]');if(!t)return;const p=cur();
  if(t.dataset.open)return go('printer',t.dataset.open);
+ if(t.dataset.tab){S.tab=t.dataset.tab;render();if(S.tab==='live')snapLoop();return}
+ if(t.dataset.file)return fileSheet(p,t.dataset.file);
+ if(t.dataset.reload){t.dataset.reload==='files'?loadFiles(p,true):loadHist(p,true);return}
+ if(t.dataset.galert){const la=String(st(p.id,'gcode_macro _FUSED_GUARD','last_alert')||''),chk=(la.split(':')[0]||'spaghetti').trim().replace(/\W/g,'')||'spaghetti';try{await rpc(p,'printer.gcode.script',{script:t.dataset.galert==='false'?`FUSED_GUARD_FEEDBACK KIND=false CHECK=${chk}\nFUSED_GUARD_DISMISS\nRESUME`:'FUSED_GUARD_DISMISS'});toast(t.dataset.galert==='false'?'Thanks: Guard learns from this. Resuming…':'Alert dismissed')}catch(x){toast(x.message,1)}return}
  try{if(t.dataset.rpc){const m=t.dataset.rpc;if(m.endsWith('cancel')&&!await confirmDlg('Cancel the print?','The print stops and cannot be resumed.','Cancel print',true))return;await rpc(p,m);toast('Done')}
   else if(t.dataset.heat){const v=+($(t.dataset.heat==='extruder'?'#tn':'#tb').value||0);if(v<0||v>350)return toast('Enter 0–350 °C',1);await rpc(p,'printer.gcode.script',{script:`SET_HEATER_TEMPERATURE HEATER=${t.dataset.heat} TARGET=${v}`});toast('Target set to '+v+' °C')}
   else if(t.dataset.g){await rpc(p,'printer.gcode.script',{script:t.dataset.g});toast('Done')}
   else if(t.dataset.estop){if(await confirmDlg('Emergency stop?','Klipper stops immediately. The print is lost and the printer needs a restart.','Stop now',true)){await rpc(p,'printer.emergency_stop');toast('Emergency stop sent')}}
   else if(t.dataset.remove){if(await confirmDlg('Remove '+(p.n||p.id)+'?','This phone stops receiving updates. You can add it again with a new code.','Remove',true)){op(p,{op:'unpair'});printers=printers.filter(x=>x!==p);savePrinters();go('home')}}}
  catch(x){toast(x.message,1)}});
+document.addEventListener('change',async e=>{const t=e.target,p=cur();
+ if(t.dataset.mute){const k=t.dataset.mute;let mu=mutes().filter(x=>x!==k);if(!t.checked)mu.push(k);store.set('mute',mu);for(const q of printers)op(q,{op:'prefs',mute:mu});toast(t.checked?'Notifications on':'Notifications off');return}
+ if(t.dataset.sl&&p){const v=+t.value,cmd=t.dataset.sl.replace('{v}',v).replace('{f}',Math.round(v*2.55));try{await rpc(p,'printer.gcode.script',{script:cmd});toast('Set to '+v+'%')}catch(x){toast(x.message,1)}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sl){const b=t.parentElement.querySelector('b');if(b)b.textContent=t.value+'%'}});
+/* =============== native app (Android APK): push notifications with the app closed =============== */
+async function nativePush(){if(!NATIVE||!window.FUSED_PUSH)return;const PN=Capacitor.Plugins.PushNotifications;if(!PN)return;
+ try{await PN.createChannel({id:'alerts',name:'Failures and alerts',importance:5,vibration:true,visibility:1});await PN.createChannel({id:'prints',name:'Print progress',importance:4,visibility:1})}catch(e){}
+ PN.addListener('registration',t=>{const tk=t.value;if(!tk)return;store.set('pushToken',tk);for(const c of Object.values(conns))if(c.ready&&c.mode==='relay')c.ws.send(JSON.stringify({t:'push_token',token:tk}));for(const p of printers)op(p,{op:'push_token',token:tk});paint()});
+ PN.addListener('registrationError',()=>{});
+ PN.addListener('pushNotificationActionPerformed',a=>{const d=(a.notification||{}).data||{};if(d.printer&&printers.some(p=>p.id===d.printer))go('printer',d.printer)});
+ PN.addListener('pushNotificationReceived',n=>{const d=n.data||{},p=printers.find(x=>x.id===d.printer);if(p&&d.box)try{const m=open(p,d.box);if(m.op==='event')onEvent(p,m)}catch(e){}});
+ try{let r=await PN.checkPermissions();if(r.receive!=='granted')r=await PN.requestPermissions();if(r.receive==='granted')await PN.register()}catch(e){}}
+/* while the app is in the background, close the connections so the relay sends real push notifications */
+let bgT=null;document.addEventListener('visibilitychange',()=>{if(!NATIVE)return;clearTimeout(bgT);
+ if(document.hidden)bgT=setTimeout(()=>{for(const c of Object.values(conns)){c.paused=true;try{c.ws&&c.ws.close()}catch(e){}}},8000);
+ else for(const c of Object.values(conns))if(c.paused){c.paused=false;c.retry=300}});
+nativePush();
 $('#fab').onclick=scanner;$('#back').onclick=()=>go('home');
 const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComponent(location.hash.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>pair(t),300)}};fromLink();addEventListener('hashchange',fromLink);
 printers.forEach(conn);render();

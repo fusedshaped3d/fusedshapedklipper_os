@@ -207,6 +207,18 @@ td{padding:7px 8px;border-bottom:1px solid var(--ln2);vertical-align:middle}tr:l
 textarea.ed{width:100%;height:62vh;background:var(--lg);border:1px solid var(--ln);border-radius:6px;padding:12px;font:13px/1.55 "Geist Mono",ui-monospace,monospace;color:var(--ink);resize:vertical;tab-size:2;white-space:pre;overflow:auto}
 .ftable img{width:44px;height:44px;border-radius:4px;background:var(--vw);object-fit:contain;display:block}
 .ftable tr[data-act]{cursor:pointer}.ftable tr[data-act]:hover td{background:var(--dlg)}
+/* error & detection pop-ups */
+#notices{position:fixed;top:68px;right:16px;z-index:420;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 24px));pointer-events:none}
+.ntc{pointer-events:auto;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--dlg);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-left:4px solid var(--c);box-shadow:0 14px 34px rgba(0,0,0,.45);animation:ntcin .28s cubic-bezier(.2,.8,.2,1)}
+.ntc.err{--c:var(--er)}.ntc.warn{--c:#ffb300}.ntc.det{--c:var(--ac)}
+.ntc>.ic{color:var(--c);width:22px;height:22px;margin-top:1px}.ntc b{display:block;font-size:14px}.ntc p{margin:3px 0 0;font-size:13px;line-height:1.35;overflow-wrap:anywhere;max-height:7.5em;overflow:auto}
+.ntc .lbl{font-size:11.5px;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ntc .lbl a{color:var(--ac)}
+.ntc .nx{background:none;border:0;padding:4px;min-height:0;color:inherit;opacity:.7;cursor:pointer}.ntc .nx:hover{opacity:1}
+.ntc .cnt{font-size:11px;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--c) 25%,transparent);margin-left:6px}
+.ntc.out{animation:ntcout .2s ease forwards}.ntc-all{pointer-events:auto;align-self:flex-end;font-size:12px;min-height:0;padding:5px 10px;border-radius:8px}
+@keyframes ntcin{from{transform:translateX(30px);opacity:0}}@keyframes ntcout{to{transform:translateX(30px);opacity:0}}
+@media(max-width:640px){#notices{top:58px;left:8px;right:8px;width:auto}}
+@media (prefers-reduced-motion:reduce){.ntc,.ntc.out{animation:none}}
 .toasts{position:fixed;right:14px;bottom:14px;z-index:40;display:grid;gap:8px;max-width:min(380px,calc(100vw - 28px))}
 .toast{background:var(--dlg);border-left:4px solid var(--mu);border-radius:6px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:14px}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--er)}
 #modal{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}
@@ -389,6 +401,15 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2p
 .edw .ed[readonly]{opacity:.85}
 .updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:400;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--dlg);border:1px solid var(--ac);box-shadow:0 12px 30px rgba(0,0,0,.4)}
 .updbar .ic{color:var(--ac);animation:spin 1.2s linear infinite}
+.uchk-ic .ic,button.busy .ic{animation:spin .9s linear infinite}
+.uchk{margin-top:12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);border-radius:12px;background:color-mix(in srgb,var(--ac) 6%,transparent)}
+.uchk-bar{position:relative;height:6px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--ac) 14%,transparent);margin-top:10px}
+.uchk-bar i{position:absolute;top:0;bottom:0;width:35%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);animation:uchk 1.3s ease-in-out infinite}
+@keyframes uchk{from{left:-35%}to{left:100%}}
+.uchk-st{display:flex;flex-direction:column;gap:4px;margin-top:10px}.uchk-st span{display:flex;gap:8px;align-items:center;opacity:.45;transition:opacity .3s}.uchk-st span.on{opacity:1}.uchk-st span.ok{opacity:.8}.uchk-st span.ok::before{content:'✓';color:#4caf50}.uchk-st span.on::before{content:'•';color:var(--ac);animation:uplp 1s ease-in-out infinite}.uchk-st span:not(.ok):not(.on)::before{content:'○'}
+@keyframes uplp{50%{opacity:.3}}
+.skel{height:44px;border-radius:8px;margin:8px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--ink2) 8%,transparent) 25%,color-mix(in srgb,var(--ink2) 18%,transparent) 50%,color-mix(in srgb,var(--ink2) 8%,transparent) 75%);background-size:200% 100%;animation:skel 1.2s linear infinite}@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.uchk-bar i{animation-duration:3s}.skel{animation:none}}
 .scfg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ac) 50%,var(--ln));background:color-mix(in srgb,var(--ac) 9%,transparent)}.scfg>span{flex:1;min-width:200px}.scfg .ic{color:var(--ac)}
 
 .later{display:flex;gap:6px;flex-wrap:wrap}.later button{min-height:36px;padding:0 12px}.duec .btns{margin-left:auto}
@@ -440,6 +461,7 @@ body.mini .nav .ngh{display:none}body.mini .nav .ng.shut .ngb{display:block}body
   <main><div id="kbanner"></div><div id="view"></div></main>
 </div>
 <nav class="bnav" id="bnav" aria-label="Quick"></nav>
+<div id="notices" role="alert" aria-live="assertive"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="modal" hidden></div>
 <script>
@@ -519,7 +541,7 @@ let api=null;
 function merge(s){for(const k in s){S.status[k]=Object.assign(S.status[k]||{},s[k])}schedule()}
 function Live(url){let ws,id=0;const pend={},self={kind:'live',url};
  const base=()=>url.replace(/^ws/,'http').replace(/\/websocket\/?$/,'');
- self.rpc=(method,params)=>new Promise((res,rej)=>{if(!ws||ws.readyState!==1)return rej(new Error('Not connected to printer'));const i=++id;pend[i]={res,rej};ws.send(JSON.stringify({jsonrpc:'2.0',method,params,id:i}));setTimeout(()=>{if(pend[i]){delete pend[i];rej(new Error(method+' timed out'))}},30000)});
+ self.rpc=(method,params,tmo=30000)=>new Promise((res,rej)=>{if(!ws||ws.readyState!==1)return rej(new Error('Not connected to printer'));const i=++id;pend[i]={res,rej};ws.send(JSON.stringify({jsonrpc:'2.0',method,params,id:i}));setTimeout(()=>{if(pend[i]){delete pend[i];rej(new Error(method+' timed out'))}},tmo)});
  self.open=()=>new Promise((res,rej)=>{try{ws=new WebSocket(url)}catch(e){return rej(e)}
   ws.onopen=()=>res();ws.onerror=()=>rej(new Error('Could not reach '+url));
   ws.onclose=()=>{if(api!==self)return;S.conn=false;paintBar();setTimeout(()=>{if(api===self)start(self,true)},5000)};
@@ -533,7 +555,7 @@ function Live(url){let ws,id=0;const pend={},self={kind:'live',url};
    else if(m.method==='notify_filelist_changed'){const it=(P[0]||{}).item||{},si=(P[0]||{}).source_item||{};if(!it.root||it.root==='gcodes'||si.root==='gcodes'){S.files=null;if(S.view==='files')loadFiles()}}
    else if(m.method==='notify_history_changed'){S.jobs=null}
    else if(m.method==='notify_timelapse_event')tlEvent(P[0]);
-   else if(m.method==='notify_update_response'){const r=P[0]||{};if(r.message)addLog(r.message,'in');updMsg(r);if(r.complete&&!S.upr){S.busy=false;loadUpdates()}}};
+   else if(m.method==='notify_update_response'){const r=P[0]||{};if(r.message)addLog(r.message,'in');if(S.uchk&&r.message){S.uchk.msg=String(r.message).trim().slice(0,160);const p=$('.uchk p');if(p)p.textContent=S.uchk.msg}updMsg(r);if(r.complete&&!S.upr&&!S.uchk){S.busy=false;loadUpdates()}}};
  });
  self.close=()=>{try{ws&&ws.close()}catch(e){}};
  self.fileUrl=(r,p)=>base()+`/server/files/${r}/${encodeURI(p)}`;
@@ -884,7 +906,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   case'server.files.copy':await wait(200);CFG[p.dest.replace(/^config\//,'')]=CFG[p.source.replace(/^config\//,'')]||'';return{item:{path:p.dest}};
   case'server.files.get_directory':return{dirs:[],files:[],disk_usage:{total:59e9,used:11.2e9,free:47.8e9}};
   case'machine.update.status':return{busy:false,version_info:cp(U)};
-  case'machine.update.refresh':await wait(800);say('// Checked GitHub for updates');return{busy:false,version_info:cp(U)};
+  case'machine.update.refresh':await wait(4000);say('// Checked GitHub for updates');return{busy:false,version_info:cp(U)};
   case'machine.update.upgrade':{const names=p.name?[p.name]:Object.keys(U);for(const n of names){const um=(m,c)=>typeof updMsg==='function'&&updMsg({application:n,message:m,complete:!!c});say(`// Updating ${n}…`);um(`Updating ${n}: fetching from GitHub`);await wait(900);um(`${n}: downloading changes (git pull)`);await wait(900);um(`${n}: installing dependencies`);await wait(1000);um(`${n}: restarting services`);await wait(800);if(U[n].configured_type==='system')U[n].package_count=0;else U[n].version=U[n].remote_version;say(`// ${n} updated`);um(`${n} update complete`,1)}return'ok'}
   case'printer.gcode.script':await wait(100);gcode(p.script);return'ok';
   case'printer.emergency_stop':D.webhooks.state='shutdown';D.webhooks.state_message='Shutdown due to M112 command (emergency stop)';D.print_stats.state='error';for(const k in D)if(/^extruder|heater_bed/.test(k))D[k].target=0;D.toolhead.homed_axes='';say('!! Emergency stop');emit();return'ok';
@@ -918,12 +940,35 @@ async function init(){
 async function start(a,quiet){if(api&&api!==a)api.close();api=a;S.conn=false;S.mode=a.kind;S.tt=[];S.th={};paintBar();
  try{await a.open();await init();if(!quiet)toast(a.kind==='demo'?'Demo printer running: 8-tool toolchanger':'Connected to '+a.url,'ok')}
  catch(e){if(!quiet)toast(e.message,'err');paintBar()}}
-async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err');toast(e.message,'err')}}
+async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err')}}
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
-async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status');if(S.view==='updates')render();paintBar()}catch(e){S.updates=null}}
+async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar()}
 async function loadFiles(){if(!api||!S.conn){S.files=null;return}try{const l=await api.rpc('server.files.list',{root:'gcodes'});S.files=l.sort((a,b)=>b.modified-a.modified);if(S.view==='files')render()}catch(e){S.files=[];toast(e.message,'err')}}
 function getMeta(p){if(!api)return Promise.resolve({thumb:''});if(!S.meta[p])S.meta[p]=api.rpc('server.files.metadata',{filename:p}).then(m=>{const th=(m.thumbnails||[]).slice().sort((a,b)=>b.width-a.width)[0];m.thumb=th?api.thumb(p,th.relative_path):'';m.slicerThumb=m.thumb;return m}).then(async m=>{if((api.kind==='demo'||!m.thumb)&&(m.size||0)<(api.kind==='demo'?1e9:15e6)){const r=await modelThumb(p,m).catch(()=>'');if(r)m.thumb=r}return m}).catch(()=>({thumb:''}));return S.meta[p]}
-function addLog(t,k){if(k==='in')parseResp(t);S.log.push({t:String(t),k});if(S.log.length>500)S.log.shift();for(const b of $$('.log')){b.insertAdjacentHTML('beforeend',`<div class="${k}">${esc(t)}</div>`);b.scrollTop=b.scrollHeight}}
+/* ---------- Error & detection pop-ups: Klipper errors, Fused Watch / Health / Tools detections ---------- */
+const NTC={list:[],dis:store.get('ntcDis',{}),get max(){return innerWidth<640?3:4}};
+const ntcKey=m=>String(m).toLowerCase().replace(/\d+(\.\d+)?/g,'#').replace(/\s+/g,' ').trim().slice(0,160);
+function notice(sev,title,msg,extra={}){msg=String(msg||'').trim();if(!msg)return;const k=extra.key||ntcKey(msg),now=Date.now();
+ const d=NTC.dis[k];if(d&&now-d<(extra.mute||10*60e3))return;        // closed by the user: stay closed for a while
+ const o=NTC.list.find(x=>x.k===k);if(o){if(now-o.t>2500)o.n++;o.t=now;paintNtc();return}
+ NTC.list.unshift({k,sev,title,msg,t:now,n:1,href:extra.href||'#console'});if(NTC.list.length>20)NTC.list.length=20;paintNtc()}
+function ntcClose(k){const n=NTC.list.find(x=>x.k===k);if(!n)return;NTC.dis[k]=Date.now();const cut=Date.now()-864e5;for(const x in NTC.dis)if(NTC.dis[x]<cut)delete NTC.dis[x];store.set('ntcDis',NTC.dis);
+ const el=$(`#notices .ntc[data-k="${CSS.escape(k)}"]`);NTC.list=NTC.list.filter(x=>x.k!==k);if(el){el.classList.add('out');setTimeout(paintNtc,190)}else paintNtc()}
+function paintNtc(){const box=$('#notices');if(!box)return;const L=NTC.list.slice(0,NTC.max),more=NTC.list.length-L.length;
+ const ago=t=>{const s=Math.round((Date.now()-t)/1000);return s<10?'just now':s<60?s+' s ago':s<3600?Math.round(s/60)+' min ago':new Date(t).toLocaleTimeString()};
+ box.innerHTML=(NTC.list.length>1?`<button class="ntc-all" data-act="ntcall">Close all (${NTC.list.length})</button>`:'')+L.map(n=>`<div class="ntc ${n.sev}" data-k="${esc(n.k)}">${icon(n.sev==='det'?'spark':'warn')}<div><b>${esc(n.title)}${n.n>1?`<span class="cnt">×${n.n}</span>`:''}</b><p>${esc(n.msg)}</p><div class="lbl"><span>${ago(n.t)}</span><a href="${esc(n.href)}" data-act="ntcgo" data-k="${esc(n.k)}">${n.href==='#console'?'Open console':'Details'}</a></div></div><button class="nx" data-act="ntcx" data-k="${esc(n.k)}" title="Close" aria-label="Close">${icon('x')}</button></div>`).join('')+(more>0?`<div class="lbl" style="pointer-events:auto;text-align:right">+${more} more in the console</div>`:'')}
+setInterval(()=>{if(NTC.list.length)paintNtc()},30000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&NTC.list.length&&$('#modal').hidden)ntcClose(NTC.list[0].k)});
+const NTC_SRC=[[/^Fused Watch: ([^:]+): (.+?)(?: - (.+))?$/,(m,err)=>[err?'err':'warn','Fused Watch · '+m[1],m[2]+(m[3]?': '+m[3]:''),'#health']],
+ [/^Fused Health: (.+)$/,(m,err)=>err||/fail|warn|lost|worn|error|too |not /i.test(m[1])?[err?'err':'warn','Fused Health',m[1],'#health']:null],
+ [/^Fused Guard: (.+)$/,(m,err)=>err||/FAILED|no camera|missing/i.test(m[1])?[err?'err':'warn','Fused Guard',m[1],'#sensors']:null],
+ [/^Fused (Tools|Link|Analysis|Setup)[^:]*: (.+)$/,(m,err)=>err||/fail|error|not |missing/i.test(m[2])?[err?'err':'warn','Fused '+m[1],m[2],'#console']:null]];
+function ntcLine(raw){const err=/^!!/.test(raw);let ln=raw.replace(/^(\/\/|!!)\s*/,'').trim();if(!ln)return;
+ if(/^Fused Guard \(\w+\):/.test(ln))return;                          // Guard alerts have their own pop-up with actions
+ for(const [re,f] of NTC_SRC){const m=re.exec(ln);if(m){const r=f(m,err);if(r)notice(r[0],r[1],r[2],{href:r[3]});return}}
+ if(err)notice('err',/^MCU|shutdown|Lost communication|Timer too close/i.test(ln)?'Klipper shutdown':/^Move out of range|Must home/i.test(ln)?'Move refused':'Klipper error',ln)}
+let ntcKs='';setInterval(()=>{if(!S.conn)return;const k=kstate();if(k==='ready'){ntcKs='';return}const m=st('webhooks','state_message')||'Klipper is not ready';const key=k+'|'+m;if(key!==ntcKs&&(k==='shutdown'||k==='error')){ntcKs=key;notice('err',k==='shutdown'?'Klipper shutdown':'Klipper error',m.split('\n').slice(0,4).join(' '),{key:'ks|'+ntcKey(m),href:'#console'})}},1500);
+function addLog(t,k){if(k==='in'){parseResp(t);for(const ln of String(t).split('\n'))ntcLine(ln)}if(k==='err')notice('err','Command failed',String(t).replace(/^!!\s*/,''));S.log.push({t:String(t),k});if(S.log.length>500)S.log.shift();for(const b of $$('.log')){b.insertAdjacentHTML('beforeend',`<div class="${k}">${esc(t)}</div>`);b.scrollTop=b.scrollHeight}}
 function toast(msg,k=''){const d=document.createElement('div');d.className='toast '+k;d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),4800)}
 function ask(title,body,ok,danger,extra=''){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${extra}<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns" style="justify-content:flex-end"><button data-r="0">Go back</button><button data-r="1" class="${danger?'danger':'pri'}">${esc(ok)}</button></div></div>`;m.hidden=false;$('[data-r="1"]',m).focus();
  m.onclick=e=>{const b=e.target.closest('[data-r]');if(!b&&e.target!==m)return;m.hidden=true;res(!!b&&b.dataset.r==='1')}})}
@@ -1148,9 +1193,10 @@ recovery:{html:()=>{const pl=S.status['gcode_macro _FUSED_PLR'],v=plrv();
  <h2>How it works</h2><div class="card"><p style="margin:0">At every layer change the slicer calls <code>_FUSED_PLR_SAVE</code>, which stores the file, byte position, Z, tool and temperatures. After a power cut, Fused OS finds that save at boot and offers to resume. Relative and absolute extrusion both work: the mode, E position, offsets, bed mesh and excluded objects are restored too.</p><p class="note">Optional: wire a UPS or PSU power-good signal to a GPIO so Fused OS can park the head and save mid-layer when the mains drops.</p></div>`},
  live(){const d=$('[data-pend]');if(d&&d.dataset.pend!==(plrPending()?'1':'0'))render()}},
 updates:{html:()=>{const vi=S.updates?.version_info||{};const names=Object.keys(vi);const avail=n=>{const x=vi[n];return x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version)};
- return `<div class="row sp"><h1>Updates</h1><div class="btns"><button data-act="uref" ${S.busy?'disabled':''}>${icon('refresh')} Check for updates</button><button class="pri" data-act="uall" ${S.busy||!names.some(avail)?'disabled':''}>Update all</button></div></div>
+ return `<div class="row sp"><h1>Updates</h1><div class="btns"><button data-act="uref" class="${S.uchk?'busy':''}" ${S.busy?'disabled':''} aria-busy="${S.uchk?'true':'false'}">${icon('refresh')} ${S.uchk?'Checking…':'Check for updates'}</button><button class="pri" data-act="uall" ${S.busy||!names.some(avail)?'disabled':''}>Update all</button></div></div>
  <p class="note">Over-the-air updates through Moonraker's update manager. <b>fused-os</b> is one GitHub repository that carries the dashboard, the Klipper macro pack and the Fused services: one update refreshes all of them and restarts fused-guard and Klipper.</p>
- <div class="card" style="margin-top:12px">${names.length?names.map(n=>{const x=vi[n],a=avail(n);return `<div class="check"><div><b>${esc(n)}</b><div class="lbl">${x.configured_type==='system'?`${esc(x.package_count||0)} system packages to upgrade`:`${esc(x.version||'?')}${a?' → '+esc(x.remote_version):''}${x.channel?` · ${esc(x.channel)} channel`:''}`}</div>${(x.warnings||[]).length||x.is_valid===false||x.is_dirty?`<div class="lbl wa">${esc([...(x.warnings||[]),x.is_dirty?'local changes in the repository':'',x.is_valid===false?'repository not valid for updates':''].filter(Boolean).join('; '))}</div>`:''}${a&&(x.commits_behind||[]).length?`<ul class="lbl" style="margin:6px 0 0 18px">${x.commits_behind.slice(0,6).map(c=>`<li>${esc(c.subject)} <span class="mono">${esc(String(c.sha).slice(0,7))}</span></li>`).join('')}</ul>`:''}</div>${a?`<button class="pri" data-act="uone" data-n="${esc(n)}" ${S.busy?'disabled':''}>Update</button>`:'<span class="pill ok">Up to date</span>'}</div>`}).join(''):'<p class="lbl">Update manager not available.</p>'}</div>
+ ${uchkHtml()}
+ <div class="card" style="margin-top:12px">${!S.updLoaded&&!names.length?'<p class="lbl">Loading update status…</p><div class="skel"></div><div class="skel"></div>':names.length?names.map(n=>{const x=vi[n],a=avail(n);return `<div class="check"><div><b>${esc(n)}</b><div class="lbl">${x.configured_type==='system'?`${esc(x.package_count||0)} system packages to upgrade`:`${esc(x.version||'?')}${a?' → '+esc(x.remote_version):''}${x.channel?` · ${esc(x.channel)} channel`:''}`}</div>${(x.warnings||[]).length||x.is_valid===false||x.is_dirty?`<div class="lbl wa">${esc([...(x.warnings||[]),x.is_dirty?'local changes in the repository':'',x.is_valid===false?'repository not valid for updates':''].filter(Boolean).join('; '))}</div>`:''}${a&&(x.commits_behind||[]).length?`<ul class="lbl" style="margin:6px 0 0 18px">${x.commits_behind.slice(0,6).map(c=>`<li>${esc(c.subject)} <span class="mono">${esc(String(c.sha).slice(0,7))}</span></li>`).join('')}</ul>`:''}</div>${a?`<button class="pri" data-act="uone" data-n="${esc(n)}" ${S.busy?'disabled':''}>Update</button>`:'<span class="pill ok">Up to date</span>'}</div>`}).join(''):'<p class="lbl">Update manager not available.</p>'}</div>
  ${(()=>{const hl=store.get('updHist',[]);return hl.length?`<div class="card" style="margin-top:12px"><h3>${icon('history')} Update history</h3>${hl.slice(0,10).map(h=>`<details class="check" style="display:block"><summary class="row sp" style="flex-wrap:nowrap"><span><b>${esc(h.names.join(', '))}</b> <span class="lbl">${new Date(h.t).toLocaleString()} · ${h.dur<60?h.dur+' s':Math.round(h.dur/60)+' min'}</span></span><span class="pill ${h.ok?'ok':'alert'}">${h.ok?'Updated':'Failed'}</span></summary><div class="lbl" style="margin:6px 0 0">${h.names.map(n=>`<div><b>${esc(n)}</b> <span class="mono">${esc(h.from?.[n]||'?')} → ${esc(h.to?.[n]||'?')}</span>${(h.commits?.[n]||[]).length?`<ul style="margin:4px 0 0 18px">${h.commits[n].map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}</div>`).join('')}${h.err?`<div class="wa">${esc(h.err)}</div>`:''}${h.bak?`<div>printer.cfg backup: <span class="mono">${esc(h.bak)}</span></div>`:''}</div></details>`).join('')}</div>`:''})()}
  <p class="note">Updates are blocked while a print is running. Before each update your dashboard settings are saved on the printer and printer.cfg is copied to config/backups.</p>`}},
 machine:{html:()=>S.cfgOpen?`<div class="row sp"><h1 class="mono" style="font-size:20px">${esc(S.cfgOpen.path)}</h1><div class="btns"><button data-act="cfgclose">Close</button><button data-act="cfgsave">${icon('save')} Save</button><button class="pri" data-act="cfgsave" data-r="1">Save &amp; restart</button></div></div>
@@ -1407,7 +1453,8 @@ const A={
   if(await ask('Print '+f+'?',[m.estimated_time?'About '+hms(m.estimated_time):'',m.filament_total?(m.filament_total/1000).toFixed(1)+' m of filament':'',m.slicer||''].filter(Boolean).join(' · ')||'Start this file now.','Print',false,m.thumb?`<img src="${esc(m.thumb)}" alt="" style="width:100%;max-height:220px;object-fit:contain;background:#141414;border-radius:6px;margin-bottom:12px">`:''))R('printer.print.start',{filename:f}).then(()=>{location.hash='#dashboard'}).catch(()=>{})},
  fdel:async b=>{const f=b.dataset.f;closeDlg();if(await ask('Delete '+f+'?','The file is removed from the printer.','Delete',true)){await R('server.files.delete_file',{path:'gcodes/'+f}).catch(()=>{});delete S.meta[f];S.files=null;render()}},
  frefresh:()=>{S.files=null;S.meta={};render()},hrefresh:()=>{S.jobs=null;render()},
- uref:async()=>{S.busy=true;render();try{S.updates=await api.rpc('machine.update.refresh')}catch(e){toast(e.message,'err')}S.busy=false;render()},
+ uref:()=>updCheck(),
+ ntcx:b=>ntcClose(b.dataset.k),ntcall:()=>{for(const n of NTC.list.slice())NTC.dis[n.k]=Date.now();store.set('ntcDis',NTC.dis);NTC.list=[];paintNtc()},ntcgo:b=>{ntcClose(b.dataset.k);location.hash=b.getAttribute('href')},
  uone:b=>upd(b.dataset.n),uall:()=>upd(null),
  cfgrefresh:()=>{const c=$('#cfglist');if(c){delete c.dataset.k;c.innerHTML='<p class="lbl">Loading…</p>'}},
  cfgopen:async b=>{try{const text=await api.readFile('config',b.dataset.f);S.cfgOpen={path:b.dataset.f,text};render()}catch(e){toast(e.message,'err')}},
@@ -1421,6 +1468,21 @@ const UPD_STEPS=[['save','Saving your settings','Dashboard settings, layouts and
 const updAvail=x=>x&&(x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version));
 const updSave=()=>{if(S.upr)store.set('updRun',{...S.upr,log:S.upr.log.slice(-40)})};
 const updSet=(step,o={})=>{const u=S.upr;if(!u)return;const i=UPD_STEPS.findIndex(x=>x[0]===step);if(i>u.si)u.si=i;Object.assign(u,o);u.pct=Math.max(u.pct||0,o.pct??Math.round(u.si/(UPD_STEPS.length-1)*100));updSave();updPaint()};
+const UCHK=[['Connecting to the printer',0],['Fetching from GitHub',1.5],['Checking system packages',6],['Comparing versions',14]];
+function uchkHtml(){const c=S.uchk;if(!c){const t=store.get('updChecked',0);return t?`<p class="lbl" style="margin-top:8px">Last checked ${esc(new Date(t).toLocaleString())}${S.uchkRes?` · ${esc(S.uchkRes)}`:''}</p>`:''}
+ const el=Math.floor((Date.now()-c.t0)/1000);const cur=UCHK.reduce((a,s,i)=>el>=s[1]?i:a,0);
+ return `<div class="uchk" role="status" aria-live="polite"><div class="row sp"><b class="uchk-ic">${icon('refresh')} Checking for updates…</b><span class="lbl mono" id="uchkt">${el} s</span></div><div class="uchk-bar"><i></i></div>
+ <div class="uchk-st lbl" id="uchks">${UCHK.map((s,i)=>`<span class="${i<cur?'ok':i===cur?'on':''}">${esc(s[0])}</span>`).join('')}</div>
+ <p class="lbl" style="margin:8px 0 0">${c.msg?esc(c.msg):'This can take up to a minute when system packages are checked too.'}</p></div>`}
+function uchkTick(){const c=S.uchk;if(!c)return;const t=$('#uchkt'),st=$('#uchks');if(!t||!st)return;const el=Math.floor((Date.now()-c.t0)/1000);t.textContent=el+' s';const cur=UCHK.reduce((a,s,i)=>el>=s[1]?i:a,0);[...st.children].forEach((x,i)=>x.className=i<cur?'ok':i===cur?'on':'')}
+async function updCheck(){if(S.uchk||!api)return;S.busy=true;S.uchk={t0:Date.now(),msg:''};render();const iv=setInterval(uchkTick,500);let err=null;
+ try{await api.rpc('machine.update.refresh',{},180000)}catch(e){err=e}
+ try{S.updates=await api.rpc('machine.update.status')}catch(e){err=err||e}
+ clearInterval(iv);S.uchk=null;S.busy=false;S.updLoaded=true;
+ const vi=S.updates?.version_info||{};const n=Object.keys(vi).filter(k=>{const x=vi[k];return x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version)}).length;
+ if(err&&!S.updates){S.uchkRes='check failed';toast('Update check failed: '+err.message,'err')}
+ else{store.set('updChecked',Date.now());S.uchkRes=n?`${n} update${n>1?'s':''} available`:'everything is up to date';toast(n?`${n} update${n>1?'s':''} available`:'Fused OS is up to date',n?'':'ok');if(err)toast('Some sources could not be checked: '+err.message,'err')}
+ render();paintBar()}
 function updMsg(r){const u=S.upr;if(!u||u.done||!r)return;const m=String(r.message||'').trim();if(m){u.log.push({t:Date.now(),a:r.application||'',m});if(u.log.length>200)u.log.shift()}
  const k=u.names.length,j=Math.max(0,u.names.indexOf(r.application)),base=k?j/k:0,share=k?1/k:1,at=(f)=>Math.round(30+60*(base+share*f));
  if(/restart/i.test(m))updSet('restart',{pct:at(.85),cur:r.application});else if(/install|pip|apt|npm|build|unpack|setting up|dependenc/i.test(m))updSet('install',{pct:at(.6),cur:r.application});else if(/download|fetch|pull|clone|git|receiv/i.test(m))updSet('download',{pct:at(.3),cur:r.application});
@@ -1820,9 +1882,9 @@ A.mapgo=b=>{const lines=$$('.mapsel').map(s=>`MMU_TTG_MAP TOOL=${s.dataset.t} GA
 /* ---- AI Guard v2 page ---- */
 const CHECKS=[['camera','Camera health','Brightness, focus and a live picture: frames the AI cannot trust are skipped instead of guessed.','cam'],['spaghetti','Spaghetti & blobs','Watches for tangled filament and blobs while printing.','ai'],['plate','Build plate','Plate moved, missing or not seated, compared with the empty-plate photo.','layers'],['foreign','Foreign objects','Before printing: tools, old prints or debris left on the plate.','objects'],
  ['first_layer','First layer','Checks material really appears on the plate after layer 1.','layers'],['detach','Detached / air printing','Print area stops changing: part knocked off, clog or nothing coming out.','extrude'],['layer_shift','Layer shift (beta)','Print jumps sideways between layers while the plate stays still.','move'],
- ['fans','Fans','Fans with a tachometer must actually spin when switched on.','fan'],['heaters','Heaters','Weak heaters, and heaters that keep heating past target.','temp'],['drivers','Stepper drivers','TMC over-temperature warnings and shutdowns.','machine'],['temps','Electronics & chamber','Host, MCU and chamber temperature limits.','sensor'],['filament','Filament','Runout and clog sensors while printing.','spool']];
+ ['fans','Fans','Fans with a tachometer must actually spin when switched on.','fan'],['heaters','Heaters','Weak heaters, and heaters that keep heating past target.','temp'],['drivers','Stepper drivers','TMC over-temperature warnings and shutdowns.','machine'],['temps','Electronics & chamber','Host, MCU and chamber temperature limits.','sensor'],['filament','Filament','Runout and clog sensors while printing.','spool'],['stall','Print stall','The print stops moving on for 10 minutes while nothing is heating: a stuck macro, host or firmware.','history']];
 const gres=c=>(guard()?.checks||{})[c]||{};const gcfg=c=>Object.assign({on:c!=='layer_shift',action:'pause'},(guard()?.checks_cfg||{})[c]||{});
-const gdetail=(c,r)=>r.msg||(c==='camera'&&r.brightness!=null?`Light ${Math.round(r.brightness/2.55)}% · sharpness ${r.sharp_normal?Math.round(Math.min(150,r.sharpness/r.sharp_normal*100))+'% of normal':Math.round(r.sharpness)}`:c==='spaghetti'&&r.state==='learning'?`Learning this print's normal look (${r.learned||0}/${r.of||15})`:c==='spaghetti'&&r.score!=null?'Likelihood '+pc(r.score)+(r.cells?` · ${r.cells} area${r.cells>1?'s':''} watched closely`:''):c==='plate'&&r.shift?`Offset ${r.shift[0]}, ${r.shift[1]} px · match ${Math.round((r.peak||0)*100)}%`:r.frac!=null?`Change ${(r.frac*100).toFixed(2)}%`:r.state==='idle'||!r.state?'Waiting for a print':'All good');
+const gdetail=(c,r)=>r.msg||(c==='camera'&&r.brightness!=null?`Light ${Math.round(r.brightness/2.55)}% · sharpness ${r.sharp_normal?Math.round(Math.min(150,r.sharpness/r.sharp_normal*100))+'% of normal':Math.round(r.sharpness)}`:c==='spaghetti'&&r.state==='learning'?`Learning this print's normal look (${r.learned||0}/${r.of||15})`:c==='spaghetti'&&r.score!=null?'Likelihood '+pc(r.score)+(r.cells?` · ${r.cells} area${r.cells>1?'s':''} watched closely`:'')+(r.support>0.15?` · heater load down ${Math.round(r.support*100)}%`:''):c==='plate'&&r.shift?`Offset ${r.shift[0]}, ${r.shift[1]} px · match ${Math.round((r.peak||0)*100)}%`:r.frac!=null?`Change ${(r.frac*100).toFixed(2)}%`:r.state==='idle'||!r.state?'Waiting for a print':'All good');
 RES.gchecks=()=>`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))">${CHECKS.map(([k,t,d,ic])=>{const r=gres(k),cf=gcfg(k),stt=!cf.on?'off':r.state||'idle';const cl={ok:'ok',alert:'alert',warn:'warn',info:'',idle:'',off:''}[stt]??'';
  return `<div class="card" style="${stt==='alert'?'outline:2px solid var(--er);animation:pulse 2s infinite':''}"><div class="row sp" style="flex-wrap:nowrap"><span class="row" style="flex-wrap:nowrap">${icon(ic)}<b>${t}</b></span><span class="pill ${cl}">${stt==='ok'?'OK':stt==='alert'?'Alert':stt==='warn'?'Warning':stt==='off'?'Off':stt==='info'?'Info':'Idle'}</span></div>
   <p class="note" style="margin-top:6px">${d}</p><p style="margin:6px 0 0;font-size:14px">${esc(cf.on?gdetail(k,r):'Turned off')}</p>
@@ -1856,7 +1918,7 @@ PAGES._gl=()=>{const g=guard();if(!g||!$('#gscore'))return;const s=+g.score||0,b
 Object.assign(A,{gref:async()=>{if(await ask('Capture the empty-plate photo?','Make sure the plate is clean, seated and the toolhead is out of view.','Capture'))G('FUSED_GUARD_REFERENCE')}});
 Object.assign(CH,{gcheck:e=>{const c=Object.assign({},guard()?.checks_cfg||{});c[e.dataset.c]=Object.assign({},gcfg(e.dataset.c),{on:e.checked});gvr('_FUSED_GUARD','checks_cfg',pyLit(c))},gcact:e=>{const c=Object.assign({},guard()?.checks_cfg||{});c[e.dataset.c]=Object.assign({},gcfg(e.dataset.c),{action:e.value});gvr('_FUSED_GUARD','checks_cfg',pyLit(c))}});
 const pyLit=o=>JSON.stringify(o);
-const GNAME={camera:'Camera problem',spaghetti:'Spaghetti or blob',plate:'Build plate problem',foreign:'Object on the plate',first_layer:'First layer missing',detach:'Print detached or not extruding',layer_shift:'Layer shift',fans:'Fan stopped',heaters:'Heater fault',drivers:'Stepper driver fault',temps:'Too hot',filament:'Filament problem',extrusion:'Extrusion problem',door:'Door opened',plate_type:'Wrong plate',chute:'Purge chute full'};
+const GNAME={camera:'Camera problem',spaghetti:'Spaghetti or blob',plate:'Build plate problem',foreign:'Object on the plate',first_layer:'First layer missing',detach:'Print detached or not extruding',layer_shift:'Layer shift',fans:'Fan stopped',heaters:'Heater fault',drivers:'Stepper driver fault',temps:'Too hot',filament:'Filament problem',extrusion:'Extrusion problem',door:'Door opened',stall:'Print stalled',plate_type:'Wrong plate',chute:'Purge chute full'};
 const GADVICE={spaghetti:'Look at the camera: if filament is tangling or the part came loose, cancel. If it looks fine, it was a false alarm.',plate:'Check the plate is seated on its pins and the magnets are clean.',foreign:'Remove what is on the plate, then resume.',first_layer:'Nothing appeared on the plate: check the nozzle isn\'t clogged and the Z offset.',detach:'The part may have come loose, or the nozzle stopped extruding.',layer_shift:'Check belts and pulleys for slipping, and that nothing hit the print.',fans:'A fan stopped: check for a stuck blade or a loose connector before resuming.',heaters:'A heater isn\'t behaving normally: check its wires and thermistor.',drivers:'A stepper driver overheated or reported a fault: let it cool and check the cooling fan.',temps:'Electronics or chamber are too hot: check the cooling.',filament:'Load filament or check the runout sensor.',extrusion:'Heater load dropped while extruding: the nozzle may be clogged or the filament slipping.',door:'Close the door to keep the temperature stable.'};
 function gAlertWin(){const g=guard();if(!g)return;const c=(Object.entries(g.checks||{}).find(([k,v])=>v.state==='alert')||[])[0]||(String(g.last_alert||'').split(':')[0])||'spaghetti',r=gres(c),act=gcfg(c).action,paused=st('print_stats','state')==='paused';
  const img=S.mode==='live'&&api.fileUrl?`<img src="${esc(api.fileUrl('config','fused/guard_alert.jpg'))}?t=${Date.now()}" alt="Snapshot when the alert happened" onerror="this.remove()">`:camClean(1);const b=r.box;

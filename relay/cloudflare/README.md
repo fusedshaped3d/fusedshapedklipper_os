@@ -13,15 +13,16 @@ You get a free address like `https://fused-relay.<your-name>.workers.dev`.
    npx wrangler login        # opens the browser: log in to your Cloudflare account and allow
    npx wrangler deploy
    ```
-   The last line printed is your address, e.g. `https://fused-relay.vignesh.workers.dev`.
+   The last line printed is your address, e.g. `https://fused-relay.pheonixlogos3d.workers.dev`.
    The first time, Cloudflare asks you to pick your free `workers.dev` subdomain.
-3. On every printer, edit `~/printer_data/config/fused/guard.conf`:
+3. Make it the default for **every** Fused OS printer: open `relay/DEFAULT_RELAY` in this repository and add your
+   address on the last line, with `wss://` instead of `https://`:
    ```
-   link_relay = wss://fused-relay.vignesh.workers.dev
+   wss://fused-relay.pheonixlogos3d.workers.dev
    ```
-   then `sudo systemctl restart fused-guard`.
-   The printer's **Connect phone** page now shows *Online from anywhere*, and scanning its QR code
-   with any phone camera opens the Fused app at your address.
+   Commit it. The next Fused OS update brings it to all printers, yours and your customers', with no setup on them.
+   Their **Connect phone** page then shows *Online from anywhere*, and the QR code opens the Fused app.
+   (One printer can still use another relay with `link_relay = wss://…` in its guard.conf, or stay on Wi-Fi only with `link_relay = off`.)
 
 ## Push notifications (optional, Firebase free plan)
 Create a Firebase project → Project settings → Service accounts → *Generate new private key*, then:

@@ -198,6 +198,34 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.15.0 - Phone app like Bambu Handy: files, history, controls, notifications with the app closed
+
+- App tabs **Live / Files / History / Controls**, all working remotely through the relay (any network) or on the same Wi-Fi:
+  - Live: camera, progress, layer, time left, temperatures, speed, fan, AI Guard. A Guard alert shows *False alarm, resume* / *Cancel* / *Dismiss*.
+  - Files: every G-code with thumbnail, print time and filament; tap to start a print.
+  - History: past prints with status, and totals.
+  - Controls: temperatures and presets (PLA/PETG/ABS/TPU), speed, flow, part fan, lights, emergency stop.
+- **Notifications with the app closed** (Android APK + Firebase): print started, finished, paused, cancelled, failed, AI Guard alerts, printer errors and hardware warnings from Fused Watch. Each can be switched off per phone.
+- Pushes carry a short readable line so Android can show them while the app is closed; `link_push_preview = false` in guard.conf keeps them fully encrypted.
+- **Built-in relay**: printers use the Fused OS default relay (`relay/DEFAULT_RELAY`, delivered by OTA) when `link_relay` is empty, so new users get remote access with no setup. `link_relay = off` keeps a printer on Wi-Fi only.
+- The QR code works with the app's scanner whether it is a `fused://` code or a relay `https://…#pair=` link.
+
+## v0.14.0 - Pop-ups for every error and detection, smarter detection, Android APK
+
+- **Pop-ups instead of console-only messages**: Klipper errors and shutdowns, failed commands, and every Fused Watch, Health, Guard and Tools detection now open a pop-up with a link to the right page. Closing one keeps it closed (the same message stays quiet for 10 minutes; repeats show a ×N counter). Close all, and Esc closes the newest.
+- **Evidence fusion**: when the camera AI's spaghetti score is rising and the extruder heater load drops at the same time (no plastic flowing), the alert confirms one frame sooner, and says both signals agree.
+- **Fast confirmation**: while the spaghetti score is rising, Guard looks every second instead of every 3 s, so real failures are caught about 3 times faster without extra false alarms.
+- **Camera offline / frozen**: the camera going dark or a frozen picture during a print is reported (AI checks pause, sensor checks keep running) and its return is announced.
+- **Print stall**: a print that stops moving on for 10 minutes while nothing is heating (stuck macro, host or firmware) alerts you (`stall_minutes` in guard.conf).
+- **Android APK**: GitHub Actions builds the phone app as an installable APK (release *app-latest*). See `app/android/README.md`.
+
+## v0.13.1 - Visible update check
+
+- **Check for updates** now shows a live panel: a spinning icon, an animated progress bar, the steps (printer, GitHub, system packages, versions), a seconds counter and Moonraker's own messages.
+- The check no longer fails after 30 s: it waits up to 3 minutes, which a slow apt update needs.
+- A toast says "up to date" or how many updates are available, and the page shows when it last checked.
+- The update list shows a loading skeleton instead of "Update manager not available" while it loads.
+
 ## v0.13.0 - Cloudflare relay and a tidier menu
 - **Relay on Cloudflare Workers** (`relay/cloudflare/`): free plan, no card and no domain needed (`*.workers.dev`). Same protocol as the Python relay: Ed25519 sign-in, printer ID bound to its key, 3 phones per printer, end-to-end encrypted messages, rate limits, optional Firebase push (secret `FCM_SERVICE_ACCOUNT`). Serves the Fused app from the same address. Deploy with `npx wrangler deploy`; guide in `relay/cloudflare/README.md`. Both relays pass `tests/link_e2e.py` (22/22) and `tests/app_e2e.py`.
 - **Grouped side menu:** Print, Tools & material, Camera & AI, Calibration, Machine & care, System; each group folds away and remembers it. Clearer names (Bed mesh, Print farm, Z offset & leveling).

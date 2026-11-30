@@ -136,7 +136,7 @@ export class Hub {
       const allowed = this.acl(pid);
       for (const it of (m.items || []).slice(0, MAX_DEVICES)) {
         if (!allowed.includes(it.dev) || this.phones(it.dev).length) continue;
-        await this.push(it.dev, pid, String(it.data || ""), !!m.high);
+        await this.push(it.dev, pid, String(it.data || ""), !!m.high, m.title ? String(m.title).slice(0, 120) : "", String(m.body || "").slice(0, 200));
       }
     }
   }
@@ -166,18 +166,21 @@ export class Hub {
   }
 
   // ---------------------------------------------------------- Firebase push (optional)
-  async push(dev, pid, data, high) {
+  async push(dev, pid, data, high, title = "", body = "") {
     if (!this.env.FCM_SERVICE_ACCOUNT) return;
     const r = this.sql.exec("select token from tokens where dev=?", dev).toArray()[0];
     if (!r || !r.token) return;
     try {
       const sa = JSON.parse(this.env.FCM_SERVICE_ACCOUNT);
       const token = await this.fcmToken(sa);
-      await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+      const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify({ message: { token: r.token, data: { printer: pid, box: data },
-          android: { priority: high ? "high" : "normal" }, apns: { headers: { "apns-priority": high ? "10" : "5" }, payload: { aps: { "content-available": 1 } } } } }),
+          ...(title ? { notification: { title, body: body || " " } } : {}),
+          android: { priority: high ? "high" : "normal", ...(title ? { notification: { channel_id: high ? "alerts" : "prints", tag: pid, sound: "default" } } : {}) },
+          apns: { headers: { "apns-priority": high ? "10" : "5" }, payload: { aps: title ? { sound: "default" } : { "content-available": 1 } } } } }),
       });
+      if (res.status === 404 || res.status === 400) this.sql.exec("delete from tokens where dev=?", dev);   // app uninstalled
     } catch (e) {}
   }
   async fcmToken(sa) {
