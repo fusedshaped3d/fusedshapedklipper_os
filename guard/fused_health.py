@@ -25,7 +25,7 @@ Continuous metrics while printing: heater hold power per degree, heater temperat
 fan speed per PWM, MCU retransmits, MCU load, host CPU temperature and throttling, TMC
 temperature / warnings, tool-change time per tool.
 """
-import json, logging, math, os, re, shutil, threading, time, urllib.request
+import glob, json, logging, math, os, re, shutil, threading, time, urllib.request
 
 log = logging.getLogger("fused-health")
 MACRO = "_FUSED_HEALTH"
@@ -368,7 +368,7 @@ class Health(threading.Thread):
     # --- self-test
     def push_report(self, rep, plan, cur=None, extra=None):
         self.var("report", dict({"time": self.t_start, "steps": rep, "plan": plan, "running": True,
-                                 "current": cur, "quick": self.quick}, **(extra or {})))
+                                 "current": cur, "quick": self.quick, "setup": getattr(self, "setup_mode", False)}, **(extra or {})))
 
     def step(self, rep, plan, tid, name, fn):
         cur = {"id": tid, "name": name, "t": time.time()}
@@ -383,10 +383,78 @@ class Health(threading.Thread):
             msg = str(e)
             m = re.search(r"'message':\s*'([^']+)'|\"message\":\s*\"([^\"]+)\"", msg)
             r.update(status="fail", detail=(m.group(1) or m.group(2)) if m else msg[:200])
+            if self.recover():
+                r["detail"] += " (Klipper stopped; it was restarted and the test went on)"
         r["secs"] = round(time.time() - cur["t"])
         log.info("self-test step %s: %s in %ss %s", tid, r["status"], r["secs"], r.get("detail", "")[:120])
         rep.append(r); self.push_report(rep, plan)
         return r
+
+    def recover(self):
+        """After a Klipper shutdown inside a step: FIRMWARE_RESTART, wait for ready, heaters off."""
+        try:
+            ks = (self.mr.query("webhooks").get("webhooks") or {}).get("state")
+        except Exception:
+            ks = None
+        if ks in (None, "ready"):
+            return False
+        log.warning("Klipper is %s after a failed step: firmware restart", ks)
+        try:
+            self.mr._req("/printer/firmware_restart", b"{}")
+        except Exception:
+            pass
+        for _ in range(60):
+            time.sleep(2)
+            try:
+                if (self.mr.query("webhooks").get("webhooks") or {}).get("state") == "ready":
+                    self.mr.gcode("TURN_OFF_HEATERS", timeout=10); return True
+            except Exception:
+                pass
+        return True
+
+    def backup(self, why):
+        """Copy printer.cfg and the Fused config folder to ~/fused_backups/<date>-<why>/."""
+        import shutil
+        cfgdir = os.path.dirname(os.path.abspath(self.dir))
+        dst = os.path.join(os.path.expanduser(self.cfg.get("backup_dir", "~/fused_backups") if hasattr(self.cfg, "get") else "~/fused_backups"),
+                           time.strftime("%Y%m%d-%H%M%S") + "-" + why)
+        os.makedirs(dst, exist_ok=True)
+        for f in glob.glob(os.path.join(cfgdir, "*.cfg")):
+            shutil.copy(f, dst)
+        fd = os.path.join(dst, "fused"); os.makedirs(fd, exist_ok=True)
+        for f in glob.glob(os.path.join(self.dir, "*")):
+            if os.path.isfile(f) and not os.path.islink(f) and os.path.getsize(f) < 5e6:
+                shutil.copy(f, fd)
+        return dst
+
+    def restore_backup(self, path):
+        import shutil
+        root = os.path.realpath(os.path.expanduser(self.cfg.get("backup_dir", "~/fused_backups") if hasattr(self.cfg, "get") else "~/fused_backups"))
+        src = os.path.realpath(os.path.expanduser(path))
+        if not src.startswith(root + os.sep) or not os.path.isfile(os.path.join(src, "printer.cfg")):
+            raise ValueError("not a Fused backup: %s" % path)
+        cfgdir = os.path.dirname(os.path.abspath(self.dir))
+        self.backup("before-restore")
+        shutil.copy(os.path.join(src, "printer.cfg"), os.path.join(cfgdir, "printer.cfg"))
+        mn = os.path.join(src, "fused", "motor_noise.cfg")
+        if os.path.exists(mn):
+            shutil.copy(mn, os.path.join(self.dir, "motor_noise.cfg"))
+        elif os.path.exists(os.path.join(self.dir, "motor_noise.cfg")):
+            os.remove(os.path.join(self.dir, "motor_noise.cfg"))
+        self.mr.gcode("RESTART", timeout=10)
+
+    def set_max_accel(self, v):
+        """Write max_accel in the [printer] section of printer.cfg (after a backup), and use it now."""
+        cfgdir = os.path.dirname(os.path.abspath(self.dir)); p = os.path.join(cfgdir, "printer.cfg")
+        txt = open(p).read()
+        m = re.search(r"(?ms)^\[printer\][^\[]*", txt)
+        if not m:
+            raise ValueError("no [printer] section in printer.cfg")
+        sec = m.group(0)
+        new = re.sub(r"(?m)^max_accel\s*[:=].*$", "max_accel: %d" % v, sec) if re.search(r"(?m)^max_accel\s*[:=]", sec) else sec.rstrip("\n") + "\nmax_accel: %d\n\n" % v
+        self.backup("before-max-accel")
+        open(p, "w").write(txt[:m.start()] + new + txt[m.end():])
+        self.mr.gcode("SET_VELOCITY_LIMIT ACCEL=%d" % v)
 
     def cancelled(self):
         try:
@@ -397,11 +465,11 @@ class Health(threading.Thread):
             pass
         return False
 
-    def selftest(self, quick=False, only=None, calib=()):
+    def selftest(self, quick=False, only=None, calib=(), setup=False):
         """Runs the test; whatever goes wrong, the dashboard always gets a finished report."""
         self.t_start = time.time()
         try:
-            self._selftest(quick, only, calib)
+            self._selftest(quick, only, calib, setup)
         except Exception as e:
             log.exception("self-test aborted")
             rep = list(getattr(self, "_rep", []) or [])
@@ -414,7 +482,7 @@ class Health(threading.Thread):
             except Exception:
                 pass
 
-    def _selftest(self, quick=False, only=None, calib=()):
+    def _selftest(self, quick=False, only=None, calib=(), setup=False):
         G = self.mr.gcode
         objs = self.mr.objects()
         st = lambda *o: self.mr.query(*o)
@@ -730,6 +798,15 @@ class Health(threading.Thread):
             except Exception:
                 return {"detail": "recorded; see Resonance lab"}
 
+        def motornoise():
+            from fused_motornoise import MotorNoise
+            r = MotorNoise(self.mr, self.dir, objs, cfgset, self.console, self.cancelled,
+                           progress=lambda m: self.var("state", "running: Motor noise tuning: " + m), mcu_after=self.mcu_after).run()
+            if r.get("values"):
+                self.db["motornoise"] = r["values"]; self.var("motornoise", r["values"])
+                save["motornoise"] = {k: v.get("pct", 0) for k, v in r["values"]["groups"].items()}
+            return r
+
         def tooloffs():
             if "gcode_macro _FUSED_TOOLS" not in objs or "toolchanger" not in objs:
                 return {"status": "skip", "detail": "no toolchanger"}
@@ -751,10 +828,13 @@ class Health(threading.Thread):
                  ("camera", "Camera", camera), ("homing", "Homing & skipped steps", homing), ("motors", "Motors & drivers", motors),
                  ("probe", "Probe & bed", probe), ("fans", "Fans", fans), ("accel", "Accelerometer", accel), ("tools", "Tool pickups", tools),
                  ("heaters", "Heaters", heaters)]
-        cal = [("level", "Gantry leveling", level), ("shaper", "Vibration compensation (input shaper)", shaper), ("belts", "Belt check", belts),
+        cal = [("level", "Gantry leveling", level), ("belts", "Belt check", belts), ("motornoise", "Motor noise tuning", motornoise),
+               ("shaper", "Vibration compensation (input shaper)", shaper),
                ("pid", "Heater PID tuning", pid), ("mesh", "Bed mesh", mesh), ("tooloffs", "Tool offsets (camera)", tooloffs)]
+        has_tmc_xy = any(re.match(r"tmc\w+ stepper_[xy]\d*$", o) for o in objs)
         if "all" in calib:                                   # full calibration: everything this printer supports
             calib = [c for c, ok in (("level", "quad_gantry_level" in objs or "z_tilt" in objs), ("shaper", has_acc), ("belts", has_acc),
+                                     ("motornoise", has_acc and has_tmc_xy),
                                      ("pid_all", True), ("mesh", "bed_mesh" in objs and has_probe),
                                      ("tooloffs", "toolchanger" in objs and bool(self.cfg.get("nozzle_cam_url", "").strip()))) if ok]
         steps += [c for c in cal if c[0] in calib or (c[0] == "pid" and "pid_all" in calib)]
@@ -762,11 +842,21 @@ class Health(threading.Thread):
             steps = [x for x in steps if x[0] not in ("tools", "tooloffs")]
         if only:
             steps = [x for x in steps if x[0] in only]
-        needs_home = {"motors", "probe", "tools", "shaper", "mesh", "level", "belts", "tooloffs"}
+        needs_home = {"motors", "probe", "tools", "shaper", "mesh", "level", "belts", "tooloffs", "motornoise"}
+        needs = {"belts": ("accel", "the accelerometer check failed"), "shaper": ("accel", "the accelerometer check failed"),
+                 "motornoise": ("accel", "the accelerometer check failed"), "mesh": ("probe", "the probe check failed"),
+                 "level": ("probe", "the probe check failed")}
         skip = set((self.cfg.get("selftest_skip", "") or "").replace(" ", "").split(","))
         plan = [{"id": t, "name": n} for t, n, _ in steps]
         self.t_start, self.quick = time.time(), quick
-        self.say("self-test started (%d checks)" % len(steps))
+        self.setup_mode = bool(setup)
+        backup = None
+        if setup:
+            try:
+                backup = self.backup("setup")
+            except Exception as e:
+                log.warning("backup failed: %s", e)
+        self.say("%s started (%d checks)" % ("first-time setup" if setup else "self-test", len(steps)))
         stopped = False
         for tid, name, fn in steps:
             if tid in skip:
@@ -777,6 +867,9 @@ class Health(threading.Thread):
             hf = next((r for r in rep if r["id"] == "homing" and r["status"] == "fail"), None)
             if tid in needs_home and hf:
                 rep.append({"id": tid, "name": name, "status": "skip", "detail": "skipped: homing failed"}); self.push_report(rep, plan); continue
+            dep = needs.get(tid)
+            if dep and any(r["id"] == dep[0] and r["status"] == "fail" for r in rep):
+                rep.append({"id": tid, "name": name, "status": "skip", "detail": "skipped because " + dep[1]}); self.push_report(rep, plan); continue
             self.step(rep, plan, tid, name, fn)
         try:
             G("TURN_OFF_HEATERS\nM107")
@@ -785,13 +878,30 @@ class Health(threading.Thread):
         if only and self.db["tests"]:                       # a retest updates the last full report in place
             new = {r["id"]: dict(r, retested=True) for r in rep}
             rep = [new.pop(x["id"], x) for x in self.db["tests"][-1].get("steps", [])] + list(new.values())
+        pend = False
+        if setup and save and not stopped:
+            try:
+                pend = bool((self.mr.query("configfile").get("configfile") or {}).get("save_config_pending"))
+            except Exception:
+                pass
+        auto = bool(setup and not stopped and (pend or (save.get("motornoise") and any(save["motornoise"].values()))))
         res = {"time": time.time(), "started": self.t_start, "steps": rep, "plan": [{"id": r["id"], "name": r["name"]} for r in rep], "quick": quick, "hours": self.hours,
-               "running": False, "stopped": stopped, "save_pending": bool(save), "save": save,
+               "running": False, "stopped": stopped, "save_pending": bool(save) and not auto, "save": save, "setup": bool(setup),
+               "auto_saved": auto, "backup": backup,
                "result": "fail" if any(s["status"] == "fail" for s in rep) else "warn" if any(s["status"] == "warn" for s in rep) else "pass"}
         self.db["tests"].append(res); self.db["tests"] = self.db["tests"][-20:]
-        self.db["first_done"] = True; self.db["last_test_h"] = self.hours
+        if not setup or not stopped:
+            self.db["first_done"] = True
+        self.db["last_test_h"] = self.hours
         self.var("report", res); self.var("state", "idle"); self.var("due", "")
         self.evaluate(); self.save(True)
+        if auto:          # one SAVE_CONFIG for everything that passed; failed steps left nothing pending
+            try:
+                if pend:
+                    self.say("setup finished: saving the calibration and restarting Klipper")
+                    time.sleep(2); self.mr.gcode("SAVE_CONFIG", timeout=30)
+            except Exception as e:
+                log.warning("auto save failed: %s", e)
         self.say("self-test %s (%d passed, %d warnings, %d failed)" % (res["result"], sum(s["status"] == "pass" for s in rep),
                  sum(s["status"] == "warn" for s in rep), sum(s["status"] == "fail" for s in rep)), res["result"] == "fail")
 
@@ -825,7 +935,34 @@ class Health(threading.Thread):
                         opt = dict(kv.split("=", 1) for kv in re.split(r"[|;]", req.split(":", 1)[1]) if "=" in kv) if ":" in req else {}
                         self.selftest(quick=req == "selftest_quick" or opt.get("quick") == "1",
                                       only=[x for x in opt.get("steps", "").split(",") if x] or None,
-                                      calib=[x for x in opt.get("calib", "").split(",") if x])
+                                      calib=[x for x in opt.get("calib", "").split(",") if x], setup=opt.get("setup") == "1")
+                    elif req == "motornoise_undo":
+                        from fused_motornoise import undo
+                        msg = undo(self.dir); self.db.pop("motornoise", None); self.var("motornoise", {}); self.dirty = True
+                        self.say(msg + ", restarting Klipper"); self.mr.gcode("RESTART", timeout=10)
+                    elif req == "factory_reset":
+                        try:
+                            b = self.backup("factory-reset")
+                            for f in ("motor_noise.cfg", "motor_noise.cfg.prev", "guard_learn.json"):
+                                if os.path.exists(os.path.join(self.dir, f)):
+                                    os.remove(os.path.join(self.dir, f))
+                            self.db.update(first_done=False, tests=[], alerts=[], last_test_h=self.hours); self.db.pop("motornoise", None)
+                            self.var("report", {}); self.var("motornoise", {}); self.var("due", "first"); self.save(True)
+                            self.say("factory reset done (backup in %s): the first-time setup starts now" % b)
+                        except Exception as e:
+                            self.say("factory reset failed: %s" % e, True)
+                    elif req == "setup_skip":
+                        self.db["first_done"] = True; self.var("due", ""); self.save(True); self.say("first-time setup skipped")
+                    elif req.startswith("restore:"):
+                        try:
+                            self.restore_backup(req[8:]); self.say("previous configuration restored, Klipper restarting")
+                        except Exception as e:
+                            self.say("restore failed: %s" % e, True)
+                    elif req.startswith("set_accel:"):
+                        try:
+                            self.set_max_accel(int(float(req[10:]))); self.say("max_accel set to %d in printer.cfg (active now; kept after restarts)" % int(float(req[10:])))
+                        except Exception as e:
+                            self.say("could not set max_accel: %s" % e, True)
                     elif req == "hwscan":
                         self.var("state", "scanning")
                         try:
@@ -853,6 +990,8 @@ class Health(threading.Thread):
                 due = "" if printing else "first" if not self.db["first_done"] else "hours" if every and self.hours - self.db["last_test_h"] >= every else ""
                 if due != v.get("due"):
                     self.var("due", due)
+                if v.get("motornoise") in ({}, None) and self.db.get("motornoise"):
+                    self.var("motornoise", self.db["motornoise"])
                 if v.get("report") in ({}, None) and self.db["tests"]:
                     self.var("report", self.db["tests"][-1]); self.evaluate(announce=False)
                 self.save()

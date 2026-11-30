@@ -89,7 +89,12 @@ def belt_summary(a, b):
         advice = "Belt A peaks %.1f Hz higher: loosen A slightly or tighten B." % diff
     else:
         advice = "Belt B peaks %.1f Hz higher: loosen B slightly or tighten A." % diff
+    # easy-mode verdict for the dashboard pop-up: always tighten the looser (lower) belt
+    sev = "ok" if sim > 90 and diff < 3 else "major" if sim < 80 or diff > 6 else "minor"
+    turns = "" if sev == "ok" else "1/4" if diff <= 6 else "1/2" if diff <= 12 else "1"
+    looser = "a" if main_a < main_b else "b"
     return {"type": "belts", "t": max(ra["t"], rb["t"]), "freq": ra["freq"], "a": ra["psd"]["xyz"],
+            "looser": looser, "severity": sev, "turns": turns, "action": "" if sev == "ok" else "tighten",
             "b": [float("%.4g" % v) for v in pb], "similarity": round(sim, 1),
             "peak_a": main_a, "peak_b": main_b, "delta": round(diff, 1), "advice": advice,
             "peaks_a": ra["peaks"], "peaks_b": rb["peaks"], "pk_a": pka, "pk_b": pkb}

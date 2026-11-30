@@ -198,6 +198,15 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.16.0 - Motor noise tuning, belt and shaper result pop-ups, mandatory first-time setup
+
+- **Motor noise tuning** (`FUSED_MOTOR_NOISE`, also a step of the full calibration): measures X/Y motor vibration at several speeds with the accelerometer, tries a safe grid of TMC chopper settings (through TMC Autotune when it is installed, raw fields otherwise, pwm_freq in stealthChop), rejects any setting that raises a driver fault or loses steps, and saves the quietest to `config/fused/motor_noise.cfg`. Result card with before/after bars, a speed chart and speeds to avoid, on the Calibration page and in the Resonance lab; **Undo** goes back (`FUSED_MOTOR_NOISE_UNDO`). Run current, microsteps, sense resistor, stealthChop threshold and homing are never changed.
+- **Belt check pop-up**: after a belt test, a verdict (matched / a little loose / much looser), which belt to tighten and about how far (¼, ½ or 1 turn), with an animated CoreXY drawing.
+- **Input shaper pop-up**: after SHAPER_CALIBRATE, the shaper per axis, the recommended max acceleration against yours, **Save to printer** and **Set max_accel** (written to printer.cfg after a backup: `FUSED_SET_MAX_ACCEL`).
+- **Mandatory first-time setup**: on a new install, or after **Factory reset** (Settings, `FUSED_FACTORY_RESET CONFIRM=1`), a full-screen setup runs every check and calibration this printer supports, in order: checks → leveling → belts → motor noise → input shaper → PID → bed mesh → tool offsets. Printing is blocked until it finishes. A failed step never stops the run; steps that depend on it are skipped with the reason; a Klipper shutdown is recovered with a firmware restart. Everything that passed is saved with **one** SAVE_CONFIG, after printer.cfg is backed up to `~/fused_backups/`, with **Restore previous** on the result screen. Experts can skip it.
+- Calibration page: **Full setup** runs the same thing again at any time.
+- Pop-up text comes from one translation table (`I18N`), ready for Tamil and Hindi.
+
 ## v0.15.0 - Phone app like Bambu Handy: files, history, controls, notifications with the app closed
 
 - App tabs **Live / Files / History / Controls**, all working remotely through the relay (any network) or on the same Wi-Fi:

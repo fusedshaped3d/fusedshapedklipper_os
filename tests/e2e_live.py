@@ -2,6 +2,8 @@ import asyncio,os,time,sys
 HERE=os.path.dirname(os.path.abspath(__file__));REPO=os.path.dirname(HERE);SHOT=os.path.join(HERE,'_shots');os.makedirs(SHOT,exist_ok=True)
 from playwright.async_api import async_playwright
 async def main():
+  # this suite tests the normal dashboard: the first-time setup has its own test (tests/setup_e2e.py)
+  import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:7125/printer/gcode/script?script=FUSED_SETUP_SKIP',data=b'')).read(); time.sleep(4)
   async with async_playwright() as p:
     b=await p.chromium.launch(args=['--no-sandbox'])
     pg=await b.new_page(viewport={'width':1440,'height':950});errs=[];pops=[]
