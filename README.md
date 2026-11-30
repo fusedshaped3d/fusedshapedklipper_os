@@ -207,6 +207,7 @@ The camera checks have been tested on synthetic images only (no false alarm on a
   - Controls: temperatures and presets (PLA/PETG/ABS/TPU), speed, flow, part fan, lights, emergency stop.
 - **Notifications with the app closed** (Android APK + Firebase): print started, finished, paused, cancelled, failed, AI Guard alerts, printer errors and hardware warnings from Fused Watch. Each can be switched off per phone.
 - Pushes carry a short readable line so Android can show them while the app is closed; `link_push_preview = false` in guard.conf keeps them fully encrypted.
+- **Built-in relay**: printers use the Fused OS default relay (`relay/DEFAULT_RELAY`, delivered by OTA) when `link_relay` is empty, so new users get remote access with no setup. `link_relay = off` keeps a printer on Wi-Fi only.
 - The QR code works with the app's scanner whether it is a `fused://` code or a relay `https://…#pair=` link.
 
 ## v0.14.0 - Pop-ups for every error and detection, smarter detection, Android APK

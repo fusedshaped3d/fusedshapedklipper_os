@@ -108,12 +108,32 @@ class Store:
         return next((x for x in self.d["devices"] if x["key"] == dev), None)
 
 
+def resolve_relay(v):
+    """link_relay in guard.conf wins; empty uses the Fused OS default relay (relay/DEFAULT_RELAY,
+    updated over the air with Fused OS) so new printers work from anywhere with no setup.
+    link_relay = off keeps a printer on the local network only."""
+    v = (v or "").strip()
+    if v.lower() in ("off", "none", "no", "false", "lan"):
+        return ""
+    if v:
+        return v
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "relay", "DEFAULT_RELAY")
+    try:
+        for line in open(p):
+            line = line.split("#", 1)[0].strip()
+            if line.startswith(("wss://", "ws://")):
+                return line
+    except OSError:
+        pass
+    return ""
+
+
 class Link(threading.Thread):
     def __init__(self, cfg, mr, data_dir):
         super().__init__(daemon=True, name="fused-link")
         self.cfg, self.mr, self.dir = cfg, mr, data_dir
         self.store = Store(os.path.join(data_dir, "identity.json"))
-        self.relay = (cfg.get("link_relay", "") or "").strip()
+        self.relay = resolve_relay(cfg.get("link_relay", "") or "")
         self.lan = cfg.getboolean("link_lan", True) if hasattr(cfg, "getboolean") else True
         self.pending = None                       # current QR: {"c": secret, "e": expiry, "used": False}
         self.watchers = {}                        # device key -> send coroutine (live sessions)

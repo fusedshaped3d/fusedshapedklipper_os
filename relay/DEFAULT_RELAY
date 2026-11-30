@@ -1,0 +1,6 @@
+# Default relay for every Fused OS printer (remote access and notifications).
+# Printers use this when link_relay is empty in guard.conf, so customers need no setup.
+# After `npx wrangler deploy`, put your address on the line below (wss://, not https://) and commit:
+# the next Fused OS update brings it to every printer.
+# Example: wss://fused-relay.yourname.workers.dev
+
