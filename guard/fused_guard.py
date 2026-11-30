@@ -29,7 +29,7 @@ import configparser, io, json, logging, os, sys, time, urllib.error, urllib.pars
 
 log = logging.getLogger("fused-guard")
 CAM_CHECKS = ["camera", "spaghetti", "plate", "foreign", "first_layer", "detach", "layer_shift"]
-SENSOR_CHECKS = ["fans", "heaters", "drivers", "temps", "filament", "extrusion", "door"]
+SENSOR_CHECKS = ["fans", "heaters", "drivers", "temps", "filament", "extrusion", "door", "stall"]
 CAM_CHECKS += ["plate_type", "chute"]
 
 
@@ -275,6 +275,8 @@ class Guard:
         self.ema, self.H, self.bed_mask, self.corners_key = 0.0, None, None, None
         self.ext_pw = []          # extruder power baseline while extruding
         self.done_t = None
+        self.ext_drop, self.burst, self.nocam, self.frozen, self.prev_g = 0.0, False, 0, 0, None
+        self.fpos, self.fpos_t = None, time.time()
         self.reset_print()
 
     def reset_print(self):
@@ -446,7 +448,19 @@ class Guard:
             dy, dx, pk = self.img.shift(self.ref, g)
             if pk > 0.08 and max(abs(dx), abs(dy)) > self.cfg.getfloat("camera_moved_px", 14):
                 self.res["camera"].update(state="warn", msg="Camera seems to have moved (%d,%d px): set the bed corners again" % (dx, dy))
-        pos = ((st.get("motion_report") or {}).get("live_position") or [None, None])[:2]
+        mr = st.get("motion_report") or {}
+        if self.prev_g is not None and self.prev_g.shape == g.shape:
+            diff = float(self.img.np.abs(g.astype(self.img.np.int16) - self.prev_g.astype(self.img.np.int16)).mean())
+            moving = (mr.get("live_velocity") or 0) > 5
+            self.frozen = self.frozen + 1 if (diff < 0.05 and moving) else 0
+            if self.frozen >= self.cfg.getint("frozen_frames", 15):
+                self.res["camera"].update(state="warn", msg="Camera picture is frozen while the printer moves: restart the camera stream")
+                if self.frozen == self.cfg.getint("frozen_frames", 15):
+                    self.mr.say("Fused Guard: camera picture frozen - the AI checks cannot see the print")
+                self.prev_g = g
+                return False
+        self.prev_g = g
+        pos = (mr.get("live_position") or [None, None])[:2]
         sz = [float(v) for v in self.cfg.get("toolhead_mask_px", "70,110").split(",")]
         self.tool_mask = toolhead_mask(g.shape, self.H, pos if pos[0] is not None else None, sz)
         return q["usable"]
@@ -483,10 +497,16 @@ class Guard:
                                          **{k: v for k, v in info.items() if k in ("box", "grid", "cells", "strength", "size", "tangle", "growth", "learned", "of", "model")})
             if st_ == "alert":
                 self.res["spaghetti"].update(msg=self.res_alert_msg, t=self.res_alert_t)
-            if self.bump("spag", s >= thr_eff, frames) or self.bump("spag_hi", s >= 0.97, 2):
+            # evidence fusion: a rising picture score plus a heater-load drop (no plastic flowing) confirms sooner
+            fused = s >= 0.75 * thr_eff and self.ext_drop > self.cfg.getfloat("fusion_drop", 0.25)
+            self.res["spaghetti"]["support"] = round(self.ext_drop, 2)
+            self.burst = s >= 0.5 * thr_eff                 # look again sooner while the score is rising
+            if self.bump("spag", s >= thr_eff, frames) or self.bump("spag_hi", s >= 0.97, 2) or self.bump("spag_fused", fused, max(2, frames - 1)):
                 box = info.get("box")
                 self._save("guard_alert.jpg", annotate(jpeg, box, "Spaghetti %d%%" % (s * 100)))
                 kind = "Spaghetti" if (info.get("tangle") or 0) >= 0.9 else "Blob or spaghetti"
+                if fused and s < thr_eff:
+                    kind += " (picture and heater load agree)"
                 self.res_alert_msg = "%s detected (%d%% sure)" % (kind, s * 100); self.res_alert_t = int(time.time())
                 self.trigger("spaghetti", self.res_alert_msg, {}, ccfg, s)
                 self.res["spaghetti"].update(box=box)
@@ -593,7 +613,7 @@ class Guard:
         the extruder moves, a sustained drop of heater power below the learned
         baseline means no plastic is flowing (idea from the Klipper community)."""
         if not ccfg.get("extrusion", {}).get("on", True) or not printing:
-            self.ext_pw = []
+            self.ext_pw, self.ext_drop = [], 0.0
             return
         mr = st.get("motion_report") or {}
         ev = mr.get("live_extruder_velocity") or 0
@@ -610,12 +630,35 @@ class Guard:
         recent = self.ext_pw[-self.cfg.getint("extrude_window", 10):]
         avg = sum(recent) / len(recent)
         drop = (base - avg) / max(base, 0.01)
+        self.ext_drop = max(0.0, drop)
         if self.bump("extr", drop > self.cfg.getfloat("extrude_drop", 0.35), 3):
             self.trigger("extrusion", "Heater load dropped %d%% while extruding: possible clog or air printing" % (drop * 100), st, ccfg)
         elif self.res["extrusion"].get("state") != "alert":
             self.set("extrusion", "ok", load=round(avg, 2), base=round(base, 2))
         if len(self.ext_pw) > 2000:
             del self.ext_pw[learn:learn + 500]
+
+    def stall(self, st, ccfg, printing):
+        """Print stalled: the file position does not move for stall_minutes while printing and
+        no heater is still warming up (M109 / M190 waits are normal)."""
+        if not ccfg.get("stall", {}).get("on", True) or not printing:
+            self.fpos, self.fpos_t = None, time.time()
+            if self.res["stall"].get("state") != "alert":
+                self.set("stall", "idle")
+            return
+        pos = (st.get("virtual_sdcard") or {}).get("file_position")
+        now = time.time()
+        heating = any((st.get(o) or {}).get("target") and abs(((st.get(o) or {}).get("temperature") or 0) - st[o]["target"]) > 3
+                      for o in self.objs if o == "heater_bed" or o.startswith("extruder"))
+        if pos is None or pos != self.fpos or heating:
+            self.fpos, self.fpos_t = pos, now
+            if self.res["stall"].get("state") != "alert":
+                self.set("stall", "ok")
+            return
+        lim = self.cfg.getfloat("stall_minutes", 10) * 60
+        if now - self.fpos_t > lim:
+            self.trigger("stall", "Print has not moved on for %d min: firmware, host or a macro is stuck" % max(1, (now - self.fpos_t) // 60), st, ccfg)
+            self.fpos_t = now                               # don't repeat every loop
 
     def door(self, st, ccfg, printing):
         if not ccfg.get("door", {}).get("on", True):
@@ -694,7 +737,7 @@ class Guard:
                 q = ["print_stats", "gcode_macro _FUSED_GUARD"] + [o for o in self.objs if o.split(" ")[0] in (
                     "fan", "fan_generic", "heater_fan", "controller_fan", "temperature_fan", "heater_bed", "temperature_sensor",
                     "filament_switch_sensor", "filament_motion_sensor", "gcode_button") or o.startswith("extruder") or o.startswith("tmc")
-                    or o in ("toolhead", "motion_report", "exclude_object")]
+                    or o in ("toolhead", "motion_report", "exclude_object", "virtual_sdcard")]
                 st = self.mr.query(*q)
                 g = st.get("gcode_macro _FUSED_GUARD")
                 if g is None:
@@ -742,11 +785,24 @@ class Guard:
                 self.sensors(st, printing, ccfg)
                 self.extrusion(st, ccfg, printing)
                 self.door(st, ccfg, printing)
+                self.stall(st, ccfg, printing)
                 self.auto_off(st, g)
                 if g.get("enabled") and printing and g.get("state") != "alert":
                     if last_state != "watching":
                         self.mr.set_var("state", "watching"); last_state = "watching"
-                    jpeg, fr = self.frame()
+                    try:
+                        jpeg, fr = self.frame()
+                    except Exception:
+                        jpeg, fr = None, None
+                    if fr is None:
+                        self.nocam += 1
+                        if self.nocam == self.cfg.getint("nocam_frames", 5):
+                            self.set("camera", "warn", msg="No camera picture: AI checks are paused until it comes back")
+                            self.mr.say("Fused Guard: no camera picture for %d s - AI checks paused, sensor checks still run" % (self.nocam * interval))
+                    elif self.nocam:
+                        if self.nocam >= self.cfg.getint("nocam_frames", 5):
+                            self.mr.say("Fused Guard: camera is back, AI checks running again")
+                        self.nocam = 0
                     if fr is not None:
                         masks = self.geometry(fr, g, st); self._st = st
                         if self.pre is None and layer <= 1:
@@ -761,7 +817,7 @@ class Guard:
             except Exception as e:
                 log.error("%s", e)
                 time.sleep(5)
-            time.sleep(interval)
+            time.sleep(min(1.0, interval) if self.burst and was_printing else interval)
 
 
 def main():

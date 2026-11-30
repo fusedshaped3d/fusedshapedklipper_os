@@ -1,0 +1,7 @@
+{
+  "appId": "in.pheonixlogos3d.fused",
+  "appName": "Fused",
+  "webDir": "www",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": true }
+}

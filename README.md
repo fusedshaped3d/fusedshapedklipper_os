@@ -198,6 +198,15 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.14.0 - Pop-ups for every error and detection, smarter detection, Android APK
+
+- **Pop-ups instead of console-only messages**: Klipper errors and shutdowns, failed commands, and every Fused Watch, Health, Guard and Tools detection now open a pop-up with a link to the right page. Closing one keeps it closed (the same message stays quiet for 10 minutes; repeats show a ×N counter). Close all, and Esc closes the newest.
+- **Evidence fusion**: when the camera AI's spaghetti score is rising and the extruder heater load drops at the same time (no plastic flowing), the alert confirms one frame sooner, and says both signals agree.
+- **Fast confirmation**: while the spaghetti score is rising, Guard looks every second instead of every 3 s, so real failures are caught about 3 times faster without extra false alarms.
+- **Camera offline / frozen**: the camera going dark or a frozen picture during a print is reported (AI checks pause, sensor checks keep running) and its return is announced.
+- **Print stall**: a print that stops moving on for 10 minutes while nothing is heating (stuck macro, host or firmware) alerts you (`stall_minutes` in guard.conf).
+- **Android APK**: GitHub Actions builds the phone app as an installable APK (release *app-latest*). See `app/android/README.md`.
+
 ## v0.13.1 - Visible update check
 
 - **Check for updates** now shows a live panel: a spinning icon, an animated progress bar, the steps (printer, GitHub, system packages, versions), a seconds counter and Moonraker's own messages.
