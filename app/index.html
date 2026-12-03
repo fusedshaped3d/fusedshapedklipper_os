@@ -84,6 +84,10 @@ main{padding:clamp(10px,3vw,16px) clamp(10px,3vw,16px) calc(92px + env(safe-area
 .farm{display:grid;grid-template-columns:1fr 1fr;gap:10px}.farm .pcard{grid-template-columns:1fr;text-align:center}.farm .thumb,.farm .ring{margin:0 auto}
 .tchart{width:100%;height:96px;border-radius:12px;background:#04060c;border:1px solid var(--ln);display:block}
 .screw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.screw{background:var(--in);border-radius:12px;padding:10px;border:1px solid var(--ln)}
+.mvis{width:100%;height:140px;border-radius:12px;background:#04060c;border:1px solid var(--ln);display:block}
+.nozzle-pos{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.fan-spin{transform-origin:center;animation:rot 1.2s linear infinite}
+.heat-glow{box-shadow:0 0 16px -4px var(--ac)}
 @media(max-width:359px){.grid2,.grid3,.farm{grid-template-columns:1fr}.jog{gap:6px}}
 .fl{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln2);cursor:pointer}.fl:last-child{border:0}
 .fl img,.fl .ph{width:56px;height:56px;border-radius:10px;background:#04060c;object-fit:contain;display:grid;place-items:center;color:var(--mu);box-shadow:inset 0 0 0 1px var(--ln)}
@@ -351,6 +355,24 @@ function selfTestCard(p){
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><div class="${running?'diag-ring':'ring'}" style="${running?'':'--p:'+(stt?.done?100:0)}"><span>${running?'⚡':(stt?.done?'✓':'⚙')}</span></div>
   <div style="flex:1;display:grid;gap:4px">${steps.map(x=>`<div class="row sp lbl" style="font-size:12px"><span>${esc(x.n)}</span><b style="color:${x.s==='pass'?'var(--ok)':x.s==='run'?'var(--ac2)':'var(--mu)'}">${x.s==='pass'?'PASS':x.s==='run'?'TESTING…':'WAIT'}</b></div>`).join('')}</div></div>
   <div class="grid3" style="margin-top:10px"><button class="pri" id="ststart">Full Test</button><button id="stquick">Quick Test</button><button class="danger" id="ststop" ${running?'':'disabled'}>Stop</button></div></div>`}
+function motionCard(id){
+ const pos=st(id,'toolhead','position')||[0,0,0],ha=String(st(id,'toolhead','homed_axes')||'').toUpperCase(),fp=fanPct(id);
+ const x=Math.max(0,Math.min(300,Number(pos[0]||0))),y=Math.max(0,Math.min(300,Number(pos[1]||0))),z=Math.max(0,Math.min(300,Number(pos[2]||0)));
+ const sx=12+(x/300)*176,sy=118-(y/300)*104,sz=118-(z/300)*104;
+ const fanSvg=`<svg width="20" height="20" viewBox="0 0 24 24" class="${fp>0?'fan-spin':''}" style="animation-duration:${fp>0?Math.max(0.35,1.6-fp/80):0}s;color:${fp>0?'var(--ac2)':'var(--mu)'}"><path fill="currentColor" d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-8c2.2 0 4 1.8 4 4 0 1.4-.7 2.6-1.8 3.3.9.4 1.6 1 2.1 1.9C17.4 10 19 9.5 20.5 10.2c1.8.8 2.5 3 1.7 4.8-.8 1.8-3 2.5-4.8 1.7-1.1-.5-1.9-1.5-2.1-2.6-.7.4-1.5.7-2.3.8.5 1.1.5 2.4-.1 3.6-.8 1.8-3 2.5-4.8 1.7-1.8-.8-2.5-3-1.7-4.8.5-1.1 1.5-1.9 2.6-2.1-.4-.7-.7-1.5-.8-2.3-1.1.5-2.4.5-3.6-.1-1.8-.8-2.5-3-1.7-4.8.8-1.8 3-2.5 4.8-1.7 1.1.5 1.9 1.5 2.1 2.6.5-.3 1-.5 1.6-.6C10.5 7.5 8 6.2 8 4c0-1.1.9-2 2-2h2z"/></svg>`;
+ return `<div class="card"><div class="row sp" style="margin-bottom:8px"><div class="row" style="gap:8px">${fanSvg}<b>Live Graphical Motion</b></div><span class="lbl mono">X${x.toFixed(1)} Y${y.toFixed(1)} Z${z.toFixed(2)}</span></div>
+  <svg class="mvis" viewBox="0 0 240 130">
+   <g stroke="rgba(140,170,255,.14)" stroke-width="1">${[14,40,66,92,118].map(gy=>`<line x1="12" y1="${gy}" x2="188" y2="${gy}"/>`).join('')}${[12,56,100,144,188].map(gx=>`<line x1="${gx}" y1="14" x2="${gx}" y2="118"/>`).join('')}</g>
+   <rect x="12" y="14" width="176" height="104" fill="none" stroke="rgba(60,200,255,.35)" stroke-width="1.2" rx="4"/>
+   <g class="nozzle-pos" style="transform:translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)">
+    <circle r="11" fill="rgba(255,79,0,.18)" stroke="var(--ac)" stroke-width="1.5"/>
+    <circle r="3.5" fill="var(--ac2)"/>
+   </g>
+   <rect x="208" y="14" width="14" height="104" rx="4" fill="rgba(255,255,255,.06)" stroke="var(--ln)"/>
+   <line x1="204" y1="${sz.toFixed(1)}" x2="226" y2="${sz.toFixed(1)}" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>
+   <text x="215" y="127" fill="#8c99b8" font-size="8" text-anchor="middle">Z</text>
+   <text x="100" y="127" fill="#8c99b8" font-size="8" text-anchor="middle">Bed 300×300 (${ha||'Not homed'})</text>
+  </svg></div>`}
 function tempChartSvg(id){
  const h=S.tempHist[id]||[];if(h.length<2)return '';
  const mx=Math.max(60,...h.map(x=>Math.max(x.n,x.b)))*1.1,W=260,H=70;
@@ -361,7 +383,7 @@ function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='v
  const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
  const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
 return `${otaBanner(p)}${plrCard}${guardCard(id)}${calibAnimCard(id)}${healthCard(id)}<div class="card" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" id="camimg" src="${S.snap[id]}" alt="Camera"><button id="savecam" style="position:absolute;right:18px;bottom:18px;min-height:32px;padding:0 10px;font-size:12px;background:rgba(5,7,13,.78)">Save photo</button>`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>
- ${tempChartSvg(id)}
+ ${tempChartSvg(id)}${motionCard(id)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned Shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
  <div class="card"><div class="row sp"><div><b style="font-size:18px">${esc(p.n||id)}</b><div class="lbl">${esc(st(id,'print_stats','filename')||'No active print')}</div></div><span class="pill ${S.online[id]===false?'':s[0]}">${S.online[id]===false?'Offline':s[1]}</span></div>
   <div class="lbl" style="margin-top:6px;color:var(--ac2);font-weight:600">${esc(printStage(id))}</div>
@@ -420,8 +442,9 @@ function ctrlTab(p){const id=p.id;if(S.role[id]==='viewer')return `<div class="c
   ${(exO.sensors||[]).length?`<div class="stats">${exO.sensors.map(k=>`<div><span class="lbl">${esc(k.split(' ').slice(1).join(' '))}</span><b>${exD[k]?.temperature!=null?Math.round(exD[k].temperature)+'°C':'–'}</b></div>`).join('')}</div>`:''}
   ${(exO.fans||[]).map(k=>{const nm=k.split(' ').slice(1).join(' '),v=Math.round((exD[k]?.speed||0)*100);return `<div class="sld"><span class="lbl">${esc(nm)}</span><input type="range" min="0" max="100" step="5" value="${v}" data-fgen="${esc(nm)}"><b>${v}%</b></div>`}).join('')}</div>`:'';
  const pwrCard=pwrs.length?`<div class="card"><b>Smart Power Plugs</b><div class="col" style="margin-top:8px">${pwrs.map(d=>`<div class="row sp"><span>${esc(d.device)} <span class="pill ${d.status==='on'?'ok':''}">${esc(d.status)}</span></span><div class="row"><button data-pwr="${esc(d.device)}:on">On</button><button class="danger" data-pwr="${esc(d.device)}:off">Off</button></div></div>`).join('')}</div></div>`:'';
- return `<div class="card"><b>Temperature</b><div class="grid2" style="margin-top:10px"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
-  <div class="chips" style="margin-top:10px">${[['PLA',210,60],['PETG',240,80],['ABS',250,100],['TPU',225,50]].map(([n,a,b])=>`<button data-g="SET_HEATER_TEMPERATURE HEATER=extruder TARGET=${a}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${b}">${n} ${a}/${b}</button>`).join('')}<button data-g="TURN_OFF_HEATERS">${ic('temp')} Off</button></div></div>
+ return `<div class="card"><div class="row sp"><b>Temperature</b><span class="lbl">${(st(id,'extruder','target')||0)>0||(st(id,'heater_bed','target')||0)>0?'<span class="pill warn">Heating</span>':'Idle'}</span></div><div class="grid2" style="margin-top:10px"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
+  <div class="chips" style="margin-top:10px">${[['PLA',210,60],['PETG',240,80],['ABS',250,100],['TPU',225,50]].map(([n,a,b])=>`<button data-g="SET_HEATER_TEMPERATURE HEATER=extruder TARGET=${a}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${b}">${n} ${a}/${b}</button>`).join('')}<button data-g="TURN_OFF_HEATERS\nM107">Cooldown</button></div></div>
+ ${motionCard(id)}
  <div class="card"><div class="row sp"><b>Movement &amp; Homing</b><span class="pill ${ha==='XYZ'?'ok':'warn'}">${ha?'Homed: '+esc(ha):'Not homed'}</span></div>
   <div class="lbl mono" style="margin-top:4px">X${(pos[0]||0).toFixed(1)} Y${(pos[1]||0).toFixed(1)} Z${(pos[2]||0).toFixed(2)}</div>
   <div class="chips" style="margin-top:8px"><button class="${ha==='XYZ'?'pri':''}" data-g="G28">Home All</button><button class="${ha.includes('X')?'pri':''}" data-g="G28 X">X</button><button class="${ha.includes('Y')?'pri':''}" data-g="G28 Y">Y</button><button class="${ha.includes('Z')?'pri':''}" data-g="G28 Z">Z</button><button data-g="M84">Motors off</button></div>
@@ -432,7 +455,9 @@ function ctrlTab(p){const id=p.id;if(S.role[id]==='viewer')return `<div class="c
    <span></span><button data-jog="Y-${step}">-Y</button><span></span><button data-jog="Z-${step}">-Z</button>
   </div></div>
  <div class="card"><div class="row sp"><b>Z-Offset (Babystep)</b><b class="mono">${zo>=0?'+':''}${zo.toFixed(3)} mm</b></div>
-  <div class="chips" style="margin-top:10px">${[-0.05,-0.01,0.01,0.05].map(v=>`<button data-g="SET_GCODE_OFFSET Z_ADJUST=${v} MOVE=1">${v>0?'+':''}${v}</button>`).join('')}<button data-g="SET_GCODE_OFFSET Z=0">Reset 0</button></div></div>
+  <div class="chips" style="margin-top:10px">${[-0.05,-0.02,-0.01,0.01,0.02,0.05].map(v=>`<button data-g="SET_GCODE_OFFSET Z_ADJUST=${v} MOVE=1">${v>0?'+':''}${v}</button>`).join('')}<button data-g="SET_GCODE_OFFSET Z=0">Reset 0</button><button id="savecfg" class="pri">Save Config</button></div></div>
+ <div class="card"><b>Quick Park &amp; Filament Tools</b>
+  <div class="chips" style="margin-top:8px"><button data-g="G91\nG1 Z10 F600\nG90\nG1 X150 Y280 F4800">Present Print</button><button data-g="M600">Filament Change (M600)</button><button data-g="M220 S100\nM221 S100">Reset 100% Speed/Flow</button></div></div>
  <div class="card"><div class="row sp"><b>Extruder &amp; Filament</b><span class="lbl">${canEx?'Ready':'Heat nozzle ≥170°C'}</span></div>
   <div class="seg" style="margin-top:8px">${[5,10,25,50].map(v=>`<button data-elen="${v}" class="${elen===v?'on':''}">${v} mm</button>`).join('')}</div>
   <div class="grid2" style="margin-top:10px"><button data-g="M83\nG1 E${elen} F300" ${canEx?'':'disabled'}>Extrude ${elen} mm</button><button data-g="M83\nG1 E-${elen} F300" ${canEx?'':'disabled'}>Retract ${elen} mm</button></div>
@@ -528,7 +553,8 @@ async function snapLoop(){clearTimeout(S.snT);const p=cur();if(!p||S.view!=='pri
  catch(e){if(++S.nocam>=2&&!S.snap[p.id]){S.snap[p.id]='none';paint()}delay=1500}
  S.camBusy=false;if(S.view==='printer'&&S.tab==='live'&&!document.hidden)S.snT=setTimeout(snapLoop,delay)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset');if(!t)return;const p=cur();
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
+ if(t.id==='savecfg'&&p){if(await confirmDlg('Save Config & Restart?','Runs SAVE_CONFIG to save Z-offset/PID/mesh to printer.cfg and restarts Klipper.','Save & Restart',true)){await rpc(p,'printer.gcode.script',{script:'SAVE_CONFIG'});toast('Saving config…')}return}
  if(t.id==='farmtog'){S.farmGrid=!S.farmGrid;store.set('farmGrid',S.farmGrid);render();return}
  if(t.id==='savecam'&&p&&S.snap[p.id]&&S.snap[p.id]!=='none'){const a=document.createElement('a');a.href=S.snap[p.id];a.download=(p.n||p.id)+'-snapshot.jpg';a.click();toast('Snapshot saved');return}
  if(t.dataset.pin){const m=t.dataset.pin;S.pins=S.pins.includes(m)?S.pins.filter(x=>x!==m):[...S.pins,m].slice(0,8);store.set('pins',S.pins);render();toast(S.pins.includes(m)?'Pinned to Live':'Unpinned');return}
@@ -560,7 +586,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
  if(t.dataset.galert){const la=String(st(p.id,'gcode_macro _FUSED_GUARD','last_alert')||''),chk=(la.split(':')[0]||'spaghetti').trim().replace(/\W/g,'')||'spaghetti';try{await rpc(p,'printer.gcode.script',{script:t.dataset.galert==='false'?`FUSED_GUARD_FEEDBACK KIND=false CHECK=${chk}\nFUSED_GUARD_DISMISS\nRESUME`:'FUSED_GUARD_DISMISS'});toast(t.dataset.galert==='false'?'Thanks: Guard learns from this. Resuming…':'Alert dismissed')}catch(x){toast(x.message,1)}return}
  try{if(t.dataset.rpc){const m=t.dataset.rpc;if(m.endsWith('cancel')&&!await confirmDlg('Cancel the print?','The print stops and cannot be resumed.','Cancel print',true))return;await rpc(p,m);toast('Done');if(m.startsWith('server.job_queue'))loadFiles(p,true)}
   else if(t.dataset.heat){const v=+($(t.dataset.heat==='extruder'?'#tn':'#tb').value||0);if(v<0||v>350)return toast('Enter 0–350 °C',1);await rpc(p,'printer.gcode.script',{script:`SET_HEATER_TEMPERATURE HEATER=${t.dataset.heat} TARGET=${v}`});toast('Target set to '+v+' °C')}
-  else if(t.dataset.jog){navigator.vibrate?.(12);const a=t.dataset.jog,ax=a[0],ha=String(st(p.id,'toolhead','homed_axes')||'').toUpperCase(),f=ax==='Z'?600:4800;if(!ha.includes(ax))toast('Tip: tap Home '+ax+' / Home All if Klipper requires homing',0);await rpc(p,'printer.gcode.script',{script:`G91\nG1 ${a} F${f}\nG90`});toast('Moved '+a)}
+  else if(t.dataset.jog){navigator.vibrate?.(12);const a=t.dataset.jog,ax=a[0],val=parseFloat(a.slice(1))||0,ha=String(st(p.id,'toolhead','homed_axes')||'').toUpperCase(),f=ax==='Z'?600:4800;if(!ha.includes(ax))toast('Tip: tap Home '+ax+' / Home All if Klipper requires homing',0);const pos=st(p.id,'toolhead','position');if(pos){const idx=ax==='X'?0:ax==='Y'?1:2;pos[idx]=Math.max(0,Math.min(300,(pos[idx]||0)+val));paint()}await rpc(p,'printer.gcode.script',{script:`G91\nG1 ${a} F${f}\nG90`});toast('Moved '+a)}
   else if(t.dataset.gact){await rpc(p,'guard.set',{action:t.dataset.gact});const g=S.status[p.id]?.['gcode_macro _FUSED_GUARD'];if(g)g.action=t.dataset.gact;toast('AI action: '+t.dataset.gact);render()}
   else if(t.dataset.otap){const qp=printers.find(x=>x.id===t.dataset.otap);if(qp&&await confirmDlg('Install OTA update?','Updates Fused OS / Klipper / Moonraker on '+(qp.n||qp.id)+'.','Update now',false)){await rpc(qp,'machine.update.full');delete S.upd[qp.id];toast('OTA update started');render()}}
   else if(t.id==='drygo'){const dt=+($('#dryt').value||55),dh=+($('#dryh').value||4);await rpc(p,'printer.gcode.script',{script:`FUSED_DRY TEMP=${dt} HOURS=${dh}`});toast('Dryer started')}
