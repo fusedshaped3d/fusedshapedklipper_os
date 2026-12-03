@@ -111,6 +111,7 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
             )
             self.assertEqual(r1["op"], "result")
             self.assertIn("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD", self.mr.gcodes[-1])
+            self.assertNotIn(": false", self.mr.gcodes[-1])
 
             r2 = await self.link.rpc(
                 self.owner,

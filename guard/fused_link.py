@@ -383,7 +383,7 @@ class Link(threading.Thread):
                 for k, v in p["checks_cfg"].items():
                     if isinstance(k, str) and k.replace("_", "").isalnum() and isinstance(v, dict):
                         cur_cfg[k] = {"on": bool(v.get("on", True)), "action": v.get("action") if v.get("action") in ("pause", "notify") else "pause"}
-                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=checks_cfg VALUE='%s'" % json.dumps(cur_cfg))
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=checks_cfg VALUE=%r" % repr(cur_cfg))
             if not cmds:
                 raise ValueError("nothing to update")
             return self.mr.gcode("\n".join(cmds))
@@ -396,7 +396,7 @@ class Link(threading.Thread):
                 for tname, info in p["spools"].items():
                     if isinstance(tname, str) and tname.startswith("T") and tname[1:].isdigit() and isinstance(info, dict):
                         cur_sp[tname] = {k: str(info.get(k, ""))[:32] for k in ("type", "color", "brand") if info.get(k) is not None}
-                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_TOOLS VARIABLE=spools VALUE='%s'" % json.dumps(cur_sp))
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_TOOLS VARIABLE=spools VALUE=%r" % repr(cur_sp))
             if not cmds:
                 raise ValueError("nothing to update")
             return self.mr.gcode("\n".join(cmds))
