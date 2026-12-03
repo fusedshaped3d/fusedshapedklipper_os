@@ -134,12 +134,20 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
                 "FUSED_SELFTEST QUICK=1",
                 "FUSED_PA_SCAN",
                 "FUSED_DRY TEMP=55 HOURS=4",
+                "M105",
+                "PROBE_CALIBRATE",
             ):
                 r = await self.link.rpc(
                     self.owner,
                     {"id": 20, "method": "printer.gcode.script", "params": {"script": script}},
                 )
                 self.assertEqual(r["op"], "result", script)
+
+            # Dynamic macro from printer.gcode.help
+            self.mr._req = lambda path, data=None, timeout=10: {"CLEAN_NOZZLE": "Clean nozzle"} if "help" in path else {"ok": True}
+            await self.link.rpc(self.owner, {"id": 21, "method": "printer.gcode.help"})
+            r_mac = await self.link.rpc(self.owner, {"id": 22, "method": "printer.gcode.script", "params": {"script": "CLEAN_NOZZLE"}})
+            self.assertEqual(r_mac["op"], "result")
 
         asyncio.run(run())
 

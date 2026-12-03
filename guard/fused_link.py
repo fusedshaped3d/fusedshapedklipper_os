@@ -72,16 +72,22 @@ RPC = {
     "printer.restart": "w", "printer.firmware_restart": "w",
 }
 GCODE_EXACT = {
-    "G0", "G1", "G28", "G90", "G91", "G92", "M82", "M83", "M84",
-    "M104", "M106", "M107", "M140", "M220", "M221",
+    "G0", "G1", "G4", "G28", "G90", "G91", "G92", "M82", "M83", "M84",
+    "M104", "M105", "M106", "M107", "M109", "M114", "M115", "M117",
+    "M140", "M190", "M204", "M220", "M221", "M400", "M600",
     "SET_HEATER_TEMPERATURE", "SET_FAN_SPEED", "SET_LED", "SET_PIN",
-    "SET_VELOCITY_LIMIT", "SET_GCODE_OFFSET", "TURN_OFF_HEATERS",
-    "PAUSE", "RESUME", "CANCEL_PRINT",
+    "SET_VELOCITY_LIMIT", "SET_GCODE_OFFSET", "SET_PRESSURE_ADVANCE",
+    "SET_INPUT_SHAPER", "SHAPER_CALIBRATE", "TURN_OFF_HEATERS",
+    "PAUSE", "RESUME", "CANCEL_PRINT", "RESPOND", "STATUS",
+    "GET_POSITION", "QUERY_ENDSTOPS", "QUERY_PROBE", "PROBE",
+    "PROBE_CALIBRATE", "Z_OFFSET_APPLY_PROBE", "Z_OFFSET_APPLY_ENDSTOP",
+    "TESTZ", "ACCEPT", "ABORT", "SAVE_CONFIG",
     "BED_MESH_CALIBRATE", "BED_MESH_PROFILE", "BED_MESH_CLEAR", "PID_CALIBRATE",
     "LOAD_FILAMENT", "UNLOAD_FILAMENT",
     "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7",
 }
 GCODE_PREFIX = ("FUSED_", "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK")
+GCODE_DENY = {"FIRMWARE_RESTART", "RESTART", "M112", "SHUTDOWN", "RUN_SHELL_COMMAND"}
 SERVICES_OK = {"klipper", "moonraker", "fused-guard", "klipper_mcu"}
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
           "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target", "can_extrude"],
@@ -163,6 +169,7 @@ class Link(threading.Thread):
         self.loop = None; self.relay_ws = None; self.state = "off"
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
         self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""
+        self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
 
     # ------------------------------------------------------------------ dashboard
     def var(self, k, v):
@@ -318,7 +325,11 @@ class Link(threading.Thread):
             lines = [l.strip() for l in str(params.get("script", "")).splitlines() if l.strip()]
             def _ok_cmd(line):
                 cmd = line.split()[0].upper()
-                return cmd in GCODE_EXACT or cmd.startswith(GCODE_PREFIX)
+                if cmd in GCODE_DENY:
+                    return False
+                if cmd in GCODE_EXACT or cmd.startswith(GCODE_PREFIX) or cmd in self._macros_ok:
+                    return True
+                return False
             if not lines or any(not _ok_cmd(l) for l in lines):
                 return {"op": "error", "id": rid, "code": "not_allowed", "err_code": "FG-301", "msg": "Only safe commands are allowed remotely"}
         try:
@@ -402,7 +413,10 @@ class Link(threading.Thread):
         if meth == "server.gcode_store":
             return self.mr._req("/server/gcode_store?count=%d" % min(max(1, int(p.get("count", 50))), 200))
         if meth == "printer.gcode.help":
-            return self.mr._req("/printer/gcode/help")
+            hp = self.mr._req("/printer/gcode/help")
+            if isinstance(hp, dict):
+                self._macros_ok = {k.upper() for k in hp if k.upper() not in GCODE_DENY and not k.upper().startswith("G10")}
+            return hp
         if meth == "server.job_queue.status":
             return self.mr._req("/server/job_queue/status")
         if meth == "server.job_queue.post_job":
@@ -424,14 +438,23 @@ class Link(threading.Thread):
             if not name or not name.lower().endswith((".gcode", ".g", ".gco")):
                 raise ValueError("invalid gcode filename")
             raw = base64.b64decode(str(p.get("content", "")))
-            if len(raw) > 2_000_000:
-                raise ValueError("file too large for remote upload (max 2 MB)")
+            uid = str(p.get("upload_id", ""))
+            idx, tot = int(p.get("chunk_idx", 0)), int(p.get("chunk_total", 1))
+            if tot > 1 and uid:
+                buf = self._uploads.setdefault(uid, {})
+                buf[idx] = raw
+                if len(buf) < tot:
+                    return {"chunk": idx + 1, "total": tot}
+                raw = b"".join(buf[i] for i in range(tot))
+                self._uploads.pop(uid, None)
+            if len(raw) > 12_000_000:
+                raise ValueError("file too large for remote upload (max 12 MB)")
             bd = "----FusedBoundary" + secrets.token_hex(8)
             body = (f"--{bd}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
                     f"Content-Type: application/octet-stream\r\n\r\n").encode() + raw + f"\r\n--{bd}--\r\n".encode()
             req = urllib.request.Request(self.mr.url + "/server/files/upload", data=body,
                                          headers={"Content-Type": f"multipart/form-data; boundary={bd}"})
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read().decode()).get("result", {})
         if meth == "machine.services.restart":
             svc = str(p.get("service", "")).strip()
