@@ -30,7 +30,10 @@ class FakeMoonraker:
         return {
             "gcode_macro _FUSED_GUARD": {
                 "checks_cfg": {"spaghetti": {"on": True, "action": "pause"}}
-            }
+            },
+            "gcode_macro _FUSED_TOOLS": {
+                "spools": {"T0": {"type": "PLA"}}
+            },
         }
 
     def gcode(self, script):
@@ -122,6 +125,18 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
             r3 = await self.link.rpc(self.viewer, {"id": 12, "method": "printer.photo"})
             self.assertEqual(r3["result"]["source"], "photo")
 
+            r4 = await self.link.rpc(
+                self.owner,
+                {"id": 13, "method": "tools.set", "params": {"backup": True, "spools": {"T1": {"type": "PETG"}}}},
+            )
+            self.assertEqual(r4["op"], "result")
+
+            r5 = await self.link.rpc(
+                self.owner,
+                {"id": 14, "method": "machine.device_power.post_device", "params": {"device": "printer", "action": "on"}},
+            )
+            self.assertEqual(r5["op"], "result")
+
         asyncio.run(run())
 
     def test_allowed_motion_and_fused_macros(self):
@@ -136,6 +151,7 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
                 "FUSED_DRY TEMP=55 HOURS=4",
                 "M105",
                 "PROBE_CALIBRATE",
+                "SCREWS_TILT_CALCULATE",
             ):
                 r = await self.link.rpc(
                     self.owner,
@@ -187,6 +203,16 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
             "#dprint",
             "#dno",
             "#fq",
+            "tempChartSvg",
+            "savecam",
+            "farmtog",
+            "prechk",
+            "fcost",
+            "bktog",
+            "spset",
+            "data-pwr",
+            "data-pin",
+            "data-mreset",
         ):
             self.assertIn(token, html, f"Missing token: {token}")
 

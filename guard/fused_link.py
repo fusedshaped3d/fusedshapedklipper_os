@@ -61,10 +61,10 @@ RPC = {
     "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
-    "printer.photo": "r",
+    "printer.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
-    "guard.set": "w", "printer.photo.set": "w",
+    "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
     "server.files.delete_file": "w", "server.files.upload": "w",
     "server.job_queue.post_job": "w", "server.job_queue.delete_job": "w",
     "server.job_queue.start": "w", "server.job_queue.pause": "w",
@@ -81,7 +81,7 @@ GCODE_EXACT = {
     "PAUSE", "RESUME", "CANCEL_PRINT", "RESPOND", "STATUS",
     "GET_POSITION", "QUERY_ENDSTOPS", "QUERY_PROBE", "PROBE",
     "PROBE_CALIBRATE", "Z_OFFSET_APPLY_PROBE", "Z_OFFSET_APPLY_ENDSTOP",
-    "TESTZ", "ACCEPT", "ABORT", "SAVE_CONFIG",
+    "TESTZ", "ACCEPT", "ABORT", "SAVE_CONFIG", "SCREWS_TILT_CALCULATE",
     "BED_MESH_CALIBRATE", "BED_MESH_PROFILE", "BED_MESH_CLEAR", "PID_CALIBRATE",
     "LOAD_FILAMENT", "UNLOAD_FILAMENT",
     "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7",
@@ -375,6 +375,9 @@ class Link(threading.Thread):
             if "threshold" in p:
                 th = max(0.2, min(0.95, float(p["threshold"])))
                 cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=threshold VALUE=%.2f" % th)
+            if "auto_off" in p:
+                ao = str(p["auto_off"] or "").replace("'", "").replace('"', "")[:40]
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=auto_off VALUE='\"%s\"'" % ao)
             if "checks_cfg" in p and isinstance(p["checks_cfg"], dict):
                 cur_cfg = (self.mr.query("gcode_macro _FUSED_GUARD").get("gcode_macro _FUSED_GUARD") or {}).get("checks_cfg") or {}
                 for k, v in p["checks_cfg"].items():
@@ -384,6 +387,25 @@ class Link(threading.Thread):
             if not cmds:
                 raise ValueError("nothing to update")
             return self.mr.gcode("\n".join(cmds))
+        if meth == "tools.set":
+            cmds = []
+            if "backup" in p:
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_TOOLS VARIABLE=backup VALUE=%s" % ("True" if p["backup"] else "False"))
+            if "spools" in p and isinstance(p["spools"], dict):
+                cur_sp = (self.mr.query("gcode_macro _FUSED_TOOLS").get("gcode_macro _FUSED_TOOLS") or {}).get("spools") or {}
+                for tname, info in p["spools"].items():
+                    if isinstance(tname, str) and tname.startswith("T") and tname[1:].isdigit() and isinstance(info, dict):
+                        cur_sp[tname] = {k: str(info.get(k, ""))[:32] for k in ("type", "color", "brand") if info.get(k) is not None}
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_TOOLS VARIABLE=spools VALUE='%s'" % json.dumps(cur_sp))
+            if not cmds:
+                raise ValueError("nothing to update")
+            return self.mr.gcode("\n".join(cmds))
+        if meth == "machine.device_power.post_device":
+            dev = str(p.get("device", "")).strip()
+            act = str(p.get("action", "")).lower()
+            if not dev or act not in ("on", "off", "toggle"):
+                raise ValueError("invalid power device or action")
+            return self.mr._req("/machine/device_power/device?device=" + q(dev) + "&action=" + act, b"{}")
         if meth == "camera.snapshot":
             now = time.time()
             if self._snap_b64 and now - self._snap_ts < 0.15:
@@ -465,7 +487,9 @@ class Link(threading.Thread):
             return self.mr._req("/machine/update/full", b"{}", timeout=120)
         simple_get = {"machine.system_info": "/machine/system_info",
                       "machine.proc_stats": "/machine/proc_stats",
-                      "machine.update.status": "/machine/update/status"}
+                      "machine.update.status": "/machine/update/status",
+                      "printer.objects.list": "/printer/objects/list",
+                      "machine.device_power.devices": "/machine/device_power/devices"}
         if meth in simple_get:
             return self.mr._req(simple_get[meth])
         path = {"printer.print.pause": "/printer/print/pause", "printer.print.resume": "/printer/print/resume",
