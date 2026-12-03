@@ -328,10 +328,6 @@ function tabs(){return `<div class="tabs">${[['live','Live'],['files','Files'],[
 function guardCard(id){const g=st(id,'gcode_macro _FUSED_GUARD','state');if(g!=='alert')return '';const la=String(st(id,'gcode_macro _FUSED_GUARD','last_alert')||'AI Guard stopped the print');const viewer=S.role[id]==='viewer';
  return `<div class="card galert"><div class="row" style="flex-wrap:nowrap">${ic('bell')}<b>AI Guard alert</b></div><p style="margin:8px 0">${esc(la)}</p><p class="lbl" style="margin:0 0 10px">Check the camera before you continue.</p>
  ${viewer?'':`<div class="grid2"><button data-galert="false">False alarm, resume</button><button class="danger" data-rpc="printer.print.cancel">${ic('x')} Cancel print</button></div><button style="width:100%;margin-top:10px" data-galert="dismiss">Keep paused, dismiss alert</button>`}</div>`}
-function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='viewer',ps=st(id,'print_stats','state'),printing=ps==='printing',paused=ps==='paused';
- const pos=st(id,'toolhead','position')||[0,0,0],fil=((st(id,'print_stats','filament_used')||0)/1000).toFixed(1),gOn=st(id,'gcode_macro _FUSED_GUARD','enabled')!==false,gSt=st(id,'gcode_macro _FUSED_GUARD','state')||'idle';
- const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
- const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
 function healthCard(id){
  const hs=st(id,'gcode_macro _FUSED_HEALTH','state')||'idle',sc=st(id,'gcode_macro _FUSED_HEALTH','score'),al=st(id,'gcode_macro _FUSED_HEALTH','alerts')||[];
  const gOn=st(id,'gcode_macro _FUSED_GUARD','enabled')!==false,gSt=st(id,'gcode_macro _FUSED_GUARD','state')||'idle';
@@ -360,6 +356,10 @@ function tempChartSvg(id){
  const mx=Math.max(60,...h.map(x=>Math.max(x.n,x.b)))*1.1,W=260,H=70;
  const pts=k=>h.map((x,i)=>`${(i/(h.length-1))*W},${H-(x[k]/mx)*(H-8)-4}`).join(' ');
  return `<div class="card"><div class="row sp" style="margin-bottom:6px"><b>Temperature Curve</b><span class="lbl"><span style="color:var(--ac)">● Nozzle</span> · <span style="color:var(--ac2)">● Bed</span></span></div><svg class="tchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts('n')}"/><polyline fill="none" stroke="var(--ac2)" stroke-width="2" points="${pts('b')}"/></svg></div>`}
+function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='viewer',ps=st(id,'print_stats','state'),printing=ps==='printing',paused=ps==='paused';
+ const pos=st(id,'toolhead','position')||[0,0,0],fil=((st(id,'print_stats','filament_used')||0)/1000).toFixed(1),gOn=st(id,'gcode_macro _FUSED_GUARD','enabled')!==false,gSt=st(id,'gcode_macro _FUSED_GUARD','state')||'idle';
+ const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
+ const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
 return `${otaBanner(p)}${plrCard}${guardCard(id)}${calibAnimCard(id)}${healthCard(id)}<div class="card" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" id="camimg" src="${S.snap[id]}" alt="Camera"><button id="savecam" style="position:absolute;right:18px;bottom:18px;min-height:32px;padding:0 10px;font-size:12px;background:rgba(5,7,13,.78)">Save photo</button>`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>
  ${tempChartSvg(id)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned Shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
