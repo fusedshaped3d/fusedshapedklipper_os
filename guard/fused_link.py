@@ -89,8 +89,10 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
           "gcode_macro _FUSED_GUARD": ["state", "last_alert", "enabled", "action", "threshold", "score", "checks", "checks_cfg"],
           "gcode_macro _FUSED_DRY": ["heater", "temp", "left"],
           "gcode_macro _FUSED_PLR": ["active", "file", "z", "layer"],
+          "gcode_macro _FUSED_HEALTH": ["state", "score", "alerts", "components", "due"],
+          "gcode_macro _FUSED_TOOLS": ["spools", "backup", "toolmap", "cal_state"],
           "exclude_object": ["objects", "excluded_objects", "current_object"],
-          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events"]}
+          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning"}
@@ -309,21 +311,21 @@ class Link(threading.Thread):
         meth, params, rid = m.get("method", ""), m.get("params") or {}, m.get("id")
         need = RPC.get(meth)
         if not need:
-            return {"op": "error", "id": rid, "code": "not_allowed", "msg": "%s is not available remotely" % meth}
+            return {"op": "error", "id": rid, "code": "not_allowed", "err_code": "FG-301", "msg": "%s is not available remotely" % meth}
         if need == "w" and dev.get("role") != "owner":
-            return {"op": "error", "id": rid, "code": "viewer", "msg": "This phone can only watch"}
+            return {"op": "error", "id": rid, "code": "viewer", "err_code": "FG-302", "msg": "This phone can only watch"}
         if meth == "printer.gcode.script":
             lines = [l.strip() for l in str(params.get("script", "")).splitlines() if l.strip()]
             def _ok_cmd(line):
                 cmd = line.split()[0].upper()
                 return cmd in GCODE_EXACT or cmd.startswith(GCODE_PREFIX)
             if not lines or any(not _ok_cmd(l) for l in lines):
-                return {"op": "error", "id": rid, "code": "not_allowed", "msg": "Only safe commands are allowed remotely"}
+                return {"op": "error", "id": rid, "code": "not_allowed", "err_code": "FG-301", "msg": "Only safe commands are allowed remotely"}
         try:
             res = await asyncio.get_running_loop().run_in_executor(None, self.call, meth, params)
             return {"op": "result", "id": rid, "result": res}
         except Exception as e:
-            return {"op": "error", "id": rid, "code": "failed", "msg": str(e)[:300]}
+            return {"op": "error", "id": rid, "code": "failed", "err_code": "FG-303", "msg": str(e)[:300]}
 
     def call(self, meth, p):
         q = urllib.parse.quote
