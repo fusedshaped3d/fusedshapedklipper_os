@@ -39,6 +39,7 @@ jobs:
           cp ../app/android/ic_stat_fused.xml $R/drawable/ic_stat_fused.xml
           mkdir -p $R/values && printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="fused_accent">#FF4F00</color></resources>\n' > $R/values/fused_colors.xml
           VER=$(cat ../VERSION)
+          sed -i "s/const APP_VER='[^']*'/const APP_VER='$VER'/" www/index.html
           sed -i "s/versionName \"1.0\"/versionName \"$VER\"/; s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
       - name: App icon
         run: |

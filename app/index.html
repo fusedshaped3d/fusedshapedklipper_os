@@ -117,8 +117,17 @@ const SK=b64d(me.sk),PK=me.pk,XSK=ed2curve.convertSecretKey(SK);
 let printers=store.get('printers',[]);const savePrinters=()=>store.set('printers',printers);
 const events=store.get('events',[]);const saveEvents=()=>store.set('events',events.slice(0,60));
 const S={view:'home',cur:null,status:{},online:{},snap:{},photo:{},role:{},nocam:0,tab:'live',files:{},hist:{},thumbs:{},fq:'',
- jogStep:10,extLen:10,queue:{},console:{},macros:{},mesh:{},sys:{},upd:{},swUpd:null,aiOpen:false,
+ jogStep:10,extLen:10,queue:{},console:{},macros:{},mesh:{},sys:{},upd:{},swUpd:null,apkUpd:null,aiOpen:false,
  epops:[],errLog:store.get('errLog',[]),startup:null,selfTest:null,calib:null};
+const APP_VER='0.16.0',APK_URL='https://github.com/fusedshaped3d/fusedshapedklipper_os/releases/download/app-latest/Fused-app.apk';
+const cmpVer=(a,b)=>{const pa=a.split('.').map(Number),pb=b.split('.').map(Number);for(let i=0;i<3;i++){if((pa[i]||0)>(pb[i]||0))return 1;if((pa[i]||0)<(pb[i]||0))return -1}return 0};
+async function checkApkUpd(force=false){
+ const last=store.get('apkChk',0);if(!force&&Date.now()-last<3600000)return;
+ try{const r=await fetch('https://raw.githubusercontent.com/fusedshaped3d/fusedshapedklipper_os/main/VERSION',{cache:'no-store'});if(!r.ok)return;
+  const v=(await r.text()).trim();store.set('apkChk',Date.now());
+  if(/^\d+\.\d+\.\d+$/.test(v)&&cmpVer(v,APP_VER)>0){S.apkUpd=v;paint();if(!mutedErrs().includes('APP-UPD'))raiseErr('APP-UPD','Fused app v'+v+' is ready. Tap Download APK to install.','ok')}
+  else if(force)toast('App is up to date (v'+APP_VER+')')}catch(e){}
+}
 const ERR_MAP={
  'FG-101':['Spaghetti detected','AI Guard detected loose filament strings on the build plate.'],
  'FG-102':['Build plate issue','Build plate missing, shifted, or improperly seated.'],
@@ -142,7 +151,8 @@ const ERR_MAP={
  'FG-204':['Command failed','Printer rejected or failed to execute the command.'],
  'FG-301':['Command blocked','This command is not permitted over the remote link.'],
  'FG-302':['View-only phone','Owner permission is required to control this printer.'],
- 'FG-303':['Connection timeout','Printer did not respond in time.']
+ 'FG-303':['Connection timeout','Printer did not respond in time.'],
+ 'APP-UPD':['App update available','A newer version of Fused App is available to download.']
 };
 const CHK_CODE={spaghetti:'FG-101',plate:'FG-102',foreign:'FG-103',first_layer:'FG-104',detach:'FG-105',layer_shift:'FG-106',fans:'FG-107',heaters:'FG-108',drivers:'FG-109',temps:'FG-110',filament:'FG-111',plate_type:'FG-112',chute:'FG-113',extrusion:'FG-114',door:'FG-115',stall:'FG-116'};
 const mutedErrs=()=>store.get('errMuted',[]);
@@ -294,10 +304,11 @@ function printStage(id){const ps=st(id,'print_stats','state'),msg=st(id,'display
  if(ps==='paused')return 'Paused';if(ps==='complete')return 'Print finished';if(ps==='error')return 'Print failed';
  if(ng>0&&nt<ng-3)return 'Preheating nozzle…';if(bg>0&&bt<bg-3)return 'Preheating bed…';return 'Idle · Ready'}
 function home(){const swB=S.swUpd?`<div class="card ota"><div class="row sp"><b>App update ready</b><button class="pri" style="min-height:34px;padding:0 12px;font-size:13px" id="swreload">Reload</button></div></div>`:'';
- if(!printers.length)return swB+`<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
+ const apkB=S.apkUpd?`<div class="card ota"><div class="row sp"><b>App Update v${esc(S.apkUpd)}</b><a href="${APK_URL}" target="_blank" rel="noopener" class="pri" style="min-height:34px;padding:0 12px;font-size:13px;border-radius:10px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600">Download APK</a></div><div class="lbl" style="margin-top:4px">Installed: v${APP_VER} → New: v${esc(S.apkUpd)}</div></div>`:'';
+ if(!printers.length)return swB+apkB+`<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
   <label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel"></div>`;
  const otas=printers.map(otaBanner).join('');
- return swB+otas+printers.map(p=>{const s=pstate(p.id),on=S.online[p.id],pr=pct(p.id),printing=['Printing','Paused'].includes(s[1]),img=pImg(p.id);
+ return swB+apkB+otas+printers.map(p=>{const s=pstate(p.id),on=S.online[p.id],pr=pct(p.id),printing=['Printing','Paused'].includes(s[1]),img=pImg(p.id);
   return `<div class="card pcard" data-open="${esc(p.id)}">${img?`<img class="thumb" src="${img}" alt="">`:`<div class="ring" style="--p:${pr}"><span>${printing?pr+'%':ic('print')}</span></div>`}
   <div><div class="row sp"><b style="font-size:17px">${esc(p.n||p.id)}</b><span class="pill ${on===false?'':s[0]}">${on===false?'Offline':s[1]}</span></div>
   <div class="lbl" style="margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st(p.id,'print_stats','filename')||printStage(p.id))}</div>${printing?`<div class="bar"><b style="width:${pr}%"></b></div><div class="row sp lbl" style="margin-top:6px"><span>${pr}% · ${esc(printStage(p.id))}</span><span>${left(p.id)} left</span></div>`:`<div class="row lbl">${ic('temp')} ${temp(p.id,'extruder')} · Bed ${temp(p.id,'heater_bed')}</div>`}</div></div>`}).join('')
@@ -545,7 +556,7 @@ let bgT=null;document.addEventListener('visibilitychange',()=>{if(!NATIVE)return
 nativePush();
 $('#fab').onclick=scanner;$('#back').onclick=()=>go('home');
 const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComponent(location.hash.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>pair(t),300)}};fromLink();addEventListener('hashchange',fromLink);
-printers.forEach(conn);render();setTimeout(()=>runStartupTest(false),400);
+printers.forEach(conn);render();setTimeout(()=>{runStartupTest(false);checkApkUpd(false)},400);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const nw=r.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){S.swUpd=r;paint()}})})}).catch(()=>{});
 </script>
 </body>
