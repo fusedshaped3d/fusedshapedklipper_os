@@ -25,9 +25,11 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
         ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
+        # sign-in is mandatory in the app: start as an already signed-in user
+        await ctx.add_init_script("localStorage.setItem('fused.acct', JSON.stringify({name:\"Vignesh's Pixel\",user:'tester',email:'t@example.com',photo:''}))")
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
         await pg.goto(WEB+'/'); await pg.wait_for_timeout(1500)
-        await pg.fill('#pname',"Vignesh's Pixel"); await pg.dispatch_event('#pname','change')
+        # the account name is used as this phone's name on the printer (no separate field when signed in)
         import urllib.parse
         await pg.goto(WEB+'/#pair='+urllib.parse.quote(uri)); await pg.wait_for_timeout(5000)
         res['view']=await pg.evaluate("S.view"); res['printers']=await pg.evaluate("printers.length")

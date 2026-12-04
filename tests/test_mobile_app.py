@@ -90,7 +90,7 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
                 self.owner,
                 {"id": 5, "method": "machine.services.restart", "params": {"service": "ssh"}},
             )
-            self.assertEqual((r5["code"], r5["err_code"]), ("failed", "FG-303"))
+            self.assertEqual((r5["code"], r5["err_code"]), ("failed", "FG-204"))
 
         asyncio.run(run())
 

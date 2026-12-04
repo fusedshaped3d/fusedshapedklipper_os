@@ -455,7 +455,8 @@ class Link(threading.Thread):
             res = await asyncio.get_running_loop().run_in_executor(None, self.call, meth, params)
             return {"op": "result", "id": rid, "result": res}
         except Exception as e:
-            return {"op": "error", "id": rid, "code": "failed", "err_code": "FG-303", "msg": str(e)[:300]}
+            code, msg = explain_error(e, meth)
+            return {"op": "error", "id": rid, "code": "failed", "err_code": code, "msg": msg}
 
     def call(self, meth, p):
         q = urllib.parse.quote
@@ -799,6 +800,19 @@ class Link(threading.Thread):
             await asyncio.sleep(delay); delay = min(delay * 2, 30)
 
     # ------------------------------------------------------------------ live status, events, push
+    def klippy_state(self):
+        """Minimal status when the full object query fails (Klipper not ready)."""
+        try:
+            pi = self.mr._req("/printer/info", timeout=4)
+            return {"webhooks": {"state": pi.get("state", "error"), "state_message": pi.get("state_message", "")}}
+        except Exception:
+            try:
+                si = self.mr._req("/server/info", timeout=4)
+                return {"webhooks": {"state": si.get("klippy_state", "disconnected"),
+                                     "state_message": "Klipper is not connected to Moonraker (%s)" % si.get("klippy_state", "?")}}
+            except Exception:
+                return {"webhooks": {"state": "disconnected", "state_message": "Moonraker is not responding"}}
+
     async def watcher(self):
         loop = asyncio.get_running_loop()
         last_sig, last_sent = None, 0.0
@@ -808,7 +822,11 @@ class Link(threading.Thread):
                 st = await loop.run_in_executor(None, self.call, "printer.objects.query", {})
                 st = st.get("status", st)
             except Exception:
-                continue
+                # Klipper is shut down, restarting or not connected: still tell the phones its real state,
+                # otherwise they keep showing old readings as "Connecting".
+                st = await loop.run_in_executor(None, self.klippy_state)
+                if not st:
+                    continue
             sig = json.dumps(st, sort_keys=True, default=str)
             if sig != last_sig or time.time() - last_sent > 4:      # unchanged status is only a 4 s heartbeat
                 last_sig, last_sent = sig, time.time()
@@ -1046,3 +1064,28 @@ def boards_info(mr):
         pass
     return {"klipper": {"state": (st.get("webhooks") or {}).get("state"), "message": (st.get("webhooks") or {}).get("state_message", ""), "version": host_ver},
             "boards": out, "host": host}
+
+
+def explain_error(e, meth):
+    """Turn a Moonraker/HTTP failure into a clear message and a stable error code for the app."""
+    import re as _re
+    import urllib.error
+    msg = str(e)
+    status = getattr(e, "status", None) or getattr(e, "code", None)
+    if not isinstance(status, int):
+        m = _re.search(r"HTTP Error (\d{3})", msg)
+        status = int(m.group(1)) if m else None
+    raw = _re.fullmatch(r"HTTP Error \d{3}:.*", msg) is not None          # no explanation from Moonraker
+    if status in (502, 503, 504):
+        if _re.search(r"klipp", msg, _re.I) or status == 503:
+            return "FG-305", "Klipper is not ready (restarting or stopped). Try again in a moment." + ("" if raw else " (" + msg[:160] + ")")
+        return "FG-305", "The printer's Moonraker service is restarting or busy (HTTP %d). Try again in a moment." % status
+    if status == 404:
+        return "FG-306", "Not available on this printer (%s)%s" % (meth, "" if raw else ": " + msg[:160])
+    if status == 400 and not raw:
+        return "FG-204", msg[:300]
+    if status:
+        return "FG-303", "Printer answered HTTP %d for %s%s" % (status, meth, "" if raw else ": " + msg[:160])
+    if isinstance(e, (urllib.error.URLError, ConnectionError, TimeoutError)) or "timed out" in msg.lower() or "refused" in msg.lower():
+        return "FG-305", "Moonraker did not answer (%s). It may be restarting." % meth
+    return "FG-204", msg[:300]

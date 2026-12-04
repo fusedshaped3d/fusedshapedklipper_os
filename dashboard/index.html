@@ -2500,6 +2500,23 @@ RES.boards=()=>{if(!S.boards||Date.now()-(S.boardsT||0)>5000)loadBoardsD();const
   ${b.match===false?`<p class="note" style="color:var(--wa)">Firmware differs from Klipper on the host (${esc(S.kver||'')}). Flash this board with the same Klipper version.</p>`:''}${(b.retx||0)>0?`<p class="note">Some data had to be resent: check the ${b.conn==='CAN bus'?'CAN wiring and 120 Ω termination':'USB cable and power'} if it keeps growing.</p>`:''}</div>`).join('')+
   `<div class="brdd"><b>Host computer</b><table style="margin-top:6px"><tbody>${row('CPU load',B.host.load!=null?Math.round(B.host.load)+'%':'')}${row('CPU temperature',B.host.cpu_temp!=null?Math.round(B.host.cpu_temp)+' °C':'')}</tbody></table>${B.host.throttled.length?`<p class="note" style="color:var(--wa)">Throttling: ${esc(B.host.throttled.join(', '))}. Use a stronger 5 V supply or better cooling.</p>`:''}</div>`};
 
+/* ---- Detected hardware (Machine page): everything Klipper reports, in order ---- */
+RES.hwlist=()=>{const L=S.objects||[];if(!L.length)return '<h3>Detected hardware</h3><p class="lbl">Waiting for Klipper…</p>';
+ const nm=k=>k.split(' ').slice(1).join(' ')||k,t=k=>{const d=S.status[k]||{};return d.temperature!=null?Math.round(d.temperature)+'°'+(d.target?' → '+Math.round(d.target)+'°':''):''};
+ const kin={corexy:'CoreXY',cartesian:'Bed slinger (cartesian)',delta:'Delta',corexz:'CoreXZ'}[cset('printer','kinematics')]||cset('printer','kinematics')||'';
+ const tools=(C&&C.tools)||[],mm=L.filter(k=>/^(AFC|mmu|ercf|box_turtle|tradrack|ace|cfs)/i.test(k)),probes=L.filter(k=>/^(probe|bltouch|beacon|cartographer|smart_effector|probe_eddy_current|scanner)/.test(k)),accs=L.filter(k=>/^(adxl345|lis2dw|lis3dh|mpu9250|icm20948|bmi160)/.test(k));
+ const lanes=L.filter(k=>/^AFC_(stepper|lane) /.test(k)),gates=(S.status.mmu&&S.status.mmu.num_gates)||(S.status.mmu&&Array.isArray(S.status.mmu.gate_status)?S.status.mmu.gate_status.length:0);
+ const sec=(title,rows,href)=>rows.length?`<div class="brdd"><div class="row sp"><b>${title}</b><span class="chip">${rows.length}</span></div><table style="margin-top:4px"><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="lbl" style="text-align:right">${esc(r[1]||'')}</td></tr>`).join('')}</tbody></table>${href?`<a class="lbl" href="#${href}" style="color:var(--ac)">Open ›</a>`:''}</div>`:'';
+ return `<h3>Detected hardware</h3><p class="note" style="margin-top:2px">Read from printer.cfg and live data; updates after a Klipper restart.</p>`
+  +sec('Motion',[...(kin?[['Type',kin]]:[]),...L.filter(k=>/^stepper_/.test(k)).map(k=>[k.replace('stepper_','Stepper '),(L.find(d=>/^tmc\d+ /.test(d)&&d.endsWith(' '+k))||'').split(' ')[0].toUpperCase()])])
+  +sec(tools.length>1?'Tools':'Nozzle',(tools.length?tools:[{name:'T0',ext:'extruder'}]).map(x=>[x.name+(x.ext&&x.ext!=='extruder'?' · '+x.ext:''),t(x.ext)]),'tools')
+  +sec('Multi-material',[...(gates?[['Happy Hare MMU',gates+' gates']]:[]),...(lanes.length?[['AFC',lanes.length+' lanes']]:[]),...mm.filter(k=>!/^AFC_(stepper|lane) /.test(k)&&k!=='mmu').slice(0,12).map(k=>[k,''])],'tools')
+  +sec('Fans',[...(L.includes('fan')?[['Part cooling fan','']]:[]),...((C&&C.fans)||[]).filter(k=>k!=='fan').map(k=>[nm(k),k.split(' ')[0].replace(/_/g,' ')])])
+  +sec('Lights',((C&&C.leds)||[]).map(k=>[nm(k),k.split(' ')[0]]))
+  +sec('Heaters & sensors',[...((C&&C.heat)||[]).map(k=>[k==='heater_bed'?'Bed':nm(k),t(k)]),...((C&&C.sens)||[]).map(k=>[nm(k),t(k)])])
+  +sec('Filament sensors',((C&&C.fil)||[]).map(k=>[nm(k),(S.status[k]||{}).filament_detected==null?'':(S.status[k].filament_detected?'filament':'empty')]))
+  +sec('Probe & accelerometer',[...probes.map(k=>[k,'probe']),...accs.map(k=>[k,'accelerometer'])])};
+
 Object.assign(A,{tlrefresh:()=>{S.tl.settings=null;S.tl.err=null;render()},
  tlrender:async()=>{try{S.tl.render={status:'started',progress:0};refreshRes();await api.rpc('machine.timelapse.render');toast('Rendering started','ok')}catch(e){S.tl.render={status:'error',msg:e.message};refreshRes()}},
  pgback:()=>{if((S._hops||0)>1&&history.length>1)history.back();else location.hash='#dashboard'},
@@ -3124,7 +3141,7 @@ RES.mcfg=()=>{const L=S.cfgList;if(!L)return '<p class="lbl">Loading…</p>';if(
 {const oh=PAGES.machine.html;PAGES.machine.html=()=>S.cfgOpen?oh():`<div class="row sp"><h1>Machine</h1><div class="btns"><button data-act="cfgbackup">${icon('save')} Back up printer.cfg</button></div></div>
  <div class="card" style="margin-top:12px" data-res="msys"></div>
  <div class="cols" style="margin-top:12px"><div class="col"><div class="card"><h3>${icon('spark')} Hardware</h3><div data-res="mhw" style="margin-top:8px"></div></div><div class="card"><h3>${icon('machine')} Services</h3><div data-res="msvc" style="margin-top:6px"></div></div></div>
- <div class="col"><div class="card"><div data-res="about"></div></div><div class="card"><div data-res="boards"></div></div><div class="card"><div class="row sp"><h3>${icon('files')} Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><input type="search" placeholder="Search files" data-chg="cfgq" data-live="1" style="margin:8px 0" aria-label="Search config files" value="${esc(S.cfgQ)}"><div data-res="mcfg"></div></div></div></div>`;
+ <div class="col"><div class="card"><div data-res="about"></div></div><div class="card"><div data-res="hwlist"></div></div><div class="card"><div data-res="boards"></div></div><div class="card"><div class="row sp"><h3>${icon('files')} Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><input type="search" placeholder="Search files" data-chg="cfgq" data-live="1" style="margin:8px 0" aria-label="Search config files" value="${esc(S.cfgQ)}"><div data-res="mcfg"></div></div></div></div>`;
  PAGES.machine.live=()=>{if(S.cfgOpen||!api||!S.conn)return;const now=Date.now();if(!S._mt||now-S._mt>4000){S._mt=now;Promise.all([api.rpc('machine.proc_stats').catch(()=>null),api.rpc('machine.system_info').catch(()=>null),api.rpc('server.files.get_directory',{path:'gcodes',extended:false}).catch(()=>null),S.kver?null:api.rpc('printer.info').catch(()=>null)]).then(([p,s,d,i])=>{S.proc=p||S.proc;S.sys=s||S.sys;if(d?.disk_usage)S.disk=d.disk_usage;if(i)S.kver=i.software_version;refreshRes()})}
   refreshRes();
   if(!S.cfgList)api.rpc('server.files.list',{root:'config'}).then(l=>{S.cfgList=l.sort((a,b)=>a.path.localeCompare(b.path));refreshRes()}).catch(e=>{S.cfgErr=e.message;S.cfgList=[];refreshRes()})}}

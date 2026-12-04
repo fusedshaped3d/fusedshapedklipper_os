@@ -7,7 +7,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'username', 'photo'])
+        && request.resource.data.keys().hasOnly(['name', 'first', 'last', 'username', 'photo'])
         && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40
         && request.resource.data.get('photo', '') is string && request.resource.data.get('photo', '').size() < 200000;
     }

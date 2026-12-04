@@ -17,6 +17,7 @@ export default {
       return env.HUB.get(id).fetch(req);
     }
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/auth/")) return env.HUB.get(env.HUB.idFromName("auth")).fetch(req);
     if (url.pathname === "/firebase-config.js") {           // FusedCloud accounts: Firebase web settings from the FIREBASE_WEB_CONFIG secret
       let cfg = "null";
       try { if (env.FIREBASE_WEB_CONFIG) cfg = JSON.stringify(JSON.parse(env.FIREBASE_WEB_CONFIG)); } catch (e) {}
@@ -79,6 +80,8 @@ export class Hub {
 
   // ---------------------------------------------------------- connect
   async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith("/auth/")) return this.auth(req, url);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const nonce = b64e(crypto.getRandomValues(new Uint8Array(24)));
@@ -189,17 +192,114 @@ export class Hub {
       if (res.status === 404 || res.status === 400) this.sql.exec("delete from tokens where dev=?", dev);   // app uninstalled
     } catch (e) {}
   }
-  async fcmToken(sa) {
-    if (this.fcm && this.fcm.exp > Date.now() + 60000) return this.fcm.token;
-    const now = Math.floor(Date.now() / 1000), enc = (o) => b64e(new TextEncoder().encode(JSON.stringify(o)));
-    const unsigned = enc({ alg: "RS256", typ: "JWT" }) + "." + enc({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 });
+  async fcmToken(sa) { return this.gToken(sa, "https://www.googleapis.com/auth/firebase.messaging"); }
+  async saJwt(sa, claims) {
+    const enc = (o) => b64e(new TextEncoder().encode(JSON.stringify(o)));
+    const unsigned = enc({ alg: "RS256", typ: "JWT" }) + "." + enc(claims);
     const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
     const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
     const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
+    return unsigned + "." + b64e(sig);
+  }
+  async gToken(sa, scope) {
+    this.gt = this.gt || {};
+    const c = this.gt[scope];
+    if (c && c.exp > Date.now() + 60000) return c.token;
+    const now = Math.floor(Date.now() / 1000);
+    const a = await this.saJwt(sa, { iss: sa.client_email, scope, aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 });
     const res = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + unsigned + "." + b64e(sig) });
+      body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + a });
     const j = await res.json();
-    this.fcm = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
-    return this.fcm.token;
+    if (!j.access_token) throw new Error("Google sign-in for the relay failed: " + (j.error_description || j.error || res.status));
+    this.gt[scope] = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+    return j.access_token;
+  }
+
+  // ---------------------------------------------------------- FusedCloud accounts: 6-digit email codes
+  // POST /auth/send   {purpose:"register", email}            or {purpose:"login", idToken}  (after the password was checked)
+  // POST /auth/verify {email, code, password?, username?}  -> {token}  (Firebase custom token; the app signs in with it)
+  async auth(req, url) {
+    const H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Content-Type": "application/json", "Cache-Control": "no-store" };
+    const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+    if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (req.method !== "POST") return out({ error: "POST only" }, 405);
+    const env = this.env;
+    if (!env.FCM_SERVICE_ACCOUNT || !env.FIREBASE_WEB_CONFIG || !env.RESEND_API_KEY) return out({ error: "Email codes are not set up on the relay yet (docs/accounts.md)" }, 503);
+    let b, sa, web;
+    try { b = await req.json(); sa = JSON.parse(env.FCM_SERVICE_ACCOUNT); web = JSON.parse(env.FIREBASE_WEB_CONFIG); } catch (e) { return out({ error: "bad request" }, 400); }
+    this.sql.exec("create table if not exists otp(email text primary key, h text, exp integer, tries integer, last integer, n integer, win integer, purpose text, uid text)");
+    const now = Date.now(), pid = sa.project_id, IT = "https://identitytoolkit.googleapis.com/v1";
+    const admin = async (path, body) => {
+      const t = await this.gToken(sa, "https://www.googleapis.com/auth/identitytoolkit");
+      const r = await fetch(`${IT}/projects/${pid}/${path}`, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || "Firebase error " + r.status); return j;
+    };
+    const hash = async (email, code) => b64e(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email + ":" + code + ":" + sa.private_key_id))));
+    const emailOk = (e) => typeof e === "string" && e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+    const op = url.pathname.slice(6);
+    try {
+      if (op === "exists") {                               // lets the app tell a new user to register first
+        const email = String(b.email || "").trim().toLowerCase();
+        if (!emailOk(email)) return out({ error: "That email address looks wrong" }, 400);
+        const k = "x:" + (req.headers.get("CF-Connecting-IP") || "ip"), rr = this.sql.exec("select * from otp where email=?", k).toArray()[0];
+        const win = rr && now - rr.win < 600000 ? rr.win : now, n = rr && rr.win === win ? rr.n + 1 : 1;
+        this.sql.exec("insert or replace into otp(email,h,exp,tries,last,n,win,purpose,uid) values(?,?,?,?,?,?,?,?,?)", k, "", 0, 0, now, n, win, "exists", "");
+        if (n > 30) return out({ error: "Too many checks. Wait a few minutes." }, 429);
+        const ex = await admin("accounts:lookup", { email: [email] });
+        const u = ex.users && ex.users[0];
+        return out({ exists: !!u, providers: u ? (u.providerUserInfo || []).map((p) => p.providerId) : [] });
+      }
+      if (op === "send") {
+        let email, uid = "";
+        if (b.purpose === "login") {                       // the password was already checked by Firebase on the phone
+          const r = await fetch(`${IT}/accounts:lookup?key=${encodeURIComponent(web.apiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: String(b.idToken || "") }) });
+          const j = await r.json(); const u = j.users && j.users[0];
+          if (!u) return out({ error: "Sign in again" }, 401);
+          email = String(u.email || "").toLowerCase(); uid = u.localId;
+        } else if (b.purpose === "register") {
+          email = String(b.email || "").trim().toLowerCase();
+          if (!emailOk(email)) return out({ error: "That email address looks wrong" }, 400);
+          const ex = await admin("accounts:lookup", { email: [email] });
+          if (ex.users && ex.users.length) return out({ error: "An account with this email already exists. Sign in instead." }, 409);
+        } else return out({ error: "bad purpose" }, 400);
+        const row = this.sql.exec("select * from otp where email=?", email).toArray()[0];
+        if (row && now - row.last < 45000) return out({ error: "Wait a moment before asking for another code" }, 429);
+        const win = row && now - row.win < 3600000 ? row.win : now, n = row && row.win === win ? row.n + 1 : 1;
+        if (n > 6) return out({ error: "Too many codes. Try again in an hour." }, 429);
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+        this.sql.exec("insert or replace into otp(email,h,exp,tries,last,n,win,purpose,uid) values(?,?,?,?,?,?,?,?,?)",
+          email, await hash(email, code), now + 10 * 60000, 0, now, n, win, b.purpose, uid);
+        const html = `<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:24px"><h2 style="margin:0 0 8px">FusedCloud</h2><p>Your ${b.purpose === "register" ? "sign-up" : "sign-in"} code is</p><p style="font-size:34px;font-weight:800;letter-spacing:8px;margin:12px 0">${code}</p><p style="color:#666">It works for 10 minutes. If you didn't ask for it, ignore this email.</p></div>`;
+        const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: env.OTP_FROM || "FusedCloud <onboarding@resend.dev>", to: [email], subject: `${code} is your FusedCloud code`, html, text: `Your FusedCloud code is ${code}. It works for 10 minutes.` }) });
+        if (!r.ok) { this.sql.exec("delete from otp where email=?", email); return out({ error: "Could not send the email (" + r.status + ")" }, 502); }
+        return out({ ok: true, email });
+      }
+      if (op === "verify") {
+        const email = String(b.email || "").trim().toLowerCase(), code = String(b.code || "").replace(/\D/g, "");
+        const row = this.sql.exec("select * from otp where email=?", email).toArray()[0];
+        if (!row || row.exp < now) return out({ error: "The code expired. Ask for a new one." }, 400);
+        if (row.tries >= 5) { this.sql.exec("delete from otp where email=?", email); return out({ error: "Too many wrong codes. Ask for a new one." }, 429); }
+        if (code.length !== 6 || (await hash(email, code)) !== row.h) { this.sql.exec("update otp set tries=tries+1 where email=?", email); return out({ error: "Wrong code" }, 400); }
+        let uid = row.uid;
+        if (row.purpose === "register") {
+          const pw = String(b.password || ""), un = String(b.username || "").slice(0, 20);
+          const full = [String(b.first || "").trim(), String(b.last || "").trim()].filter(Boolean).join(" ").slice(0, 60);
+          if (pw.length < 8) return out({ error: "Password: at least 8 characters" }, 400);
+          const c = await admin("accounts", { email, password: pw, emailVerified: true, displayName: full || un || email.split("@")[0] });
+          uid = c.localId;
+        } else {
+          await admin("accounts:update", { localId: uid, emailVerified: true });
+        }
+        this.sql.exec("delete from otp where email=?", email);
+        const iat = Math.floor(now / 1000);
+        const token = await this.saJwt(sa, { iss: sa.client_email, sub: sa.client_email, aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit", iat, exp: iat + 3600, uid });
+        return out({ token });
+      }
+      return out({ error: "not found" }, 404);
+    } catch (e) {
+      return out({ error: String(e.message || e).replace(/^.*EMAIL_EXISTS.*$/, "An account with this email already exists. Sign in instead.") }, 500);
+    }
   }
 }
