@@ -20,7 +20,7 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 | Area | Features |
 |---|---|
 | **Dashboard** | Browser and touchscreen UI (port 80), live temperatures and motion, files, history, console, macros, update check, pop-ups for every error and detection |
-| **Phone app** | Bambu Handy / Creality style: live camera, status, controls, files, start print and upload G-code from the phone, console, calibration, AI Guard, notifications with the app closed, works from anywhere (no port forwarding) |
+| **Phone app** |  live camera, status, controls, files, start print and upload G-code from the phone, console, calibration, AI Guard, notifications with the app closed, works from anywhere (no port forwarding) |
 | **AI Guard** | Camera + sensor fusion: spaghetti, clogs, plate moved, foreign object, AI first-layer score, detachment, layer shift, camera frozen, extruder stall; pauses and sends the photo to the app |
 | **Smart maintenance** | Reminders from real use: print hours, km travelled, metres of filament, abrasive filament, hot-end hours, prints, tool changes |
 | **Watch & Health** | Heater thermal models (detached heater, stuck MOSFET, loose thermistor), TMC driver faults, skipped steps, wear forecasting, self-test |
