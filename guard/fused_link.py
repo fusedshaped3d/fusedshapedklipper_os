@@ -55,6 +55,11 @@ def proof(secret_b64, dev):
     return b64e(hmac.new(b64d(secret_b64), dev.encode(), hashlib.sha256).digest())
 
 
+FILE_ROOTS = ("gcodes", "timelapse")
+TL_EXT = (".mp4", ".mkv", ".webm", ".gif", ".jpg", ".jpeg", ".png")
+TL_KEYS = ("enabled", "mode", "autorender", "parkhead", "parkpos", "output_framerate", "hyperlapse_cycle",
+           "variable_fps", "targetlength", "constant_rate_factor", "previewimage", "saveframes")
+
 # Allow-list of what a phone may do. 'r' = viewer and owner, 'w' = owner only.
 RPC = {
     "printer.objects.query": "r", "server.files.list": "r", "server.history.list": "r",
@@ -62,6 +67,8 @@ RPC = {
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
     "printer.photo": "r", "guard.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
+    "server.files.read": "r", "printer.about": "r", "machine.timelapse.settings": "r", "machine.timelapse.lastframeinfo": "r",
+    "machine.timelapse.render": "w", "machine.timelapse.set": "w",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
     "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
@@ -421,7 +428,70 @@ class Link(threading.Thread):
             objs = p.get("objects") or STATUS
             return self.mr._req("/printer/objects/query?" + "&".join(q(k) + ("=" + ",".join(v) if v else "") for k, v in objs.items()))
         if meth == "server.files.list":
-            return self.mr._req("/server/files/list?root=gcodes")
+            root = str(p.get("root", "gcodes"))
+            if root not in FILE_ROOTS:
+                raise ValueError("folder not allowed")
+            return self.mr._req("/server/files/list?root=" + root)
+        if meth == "server.files.read":               # timelapse videos and their preview images, in chunks
+            root, path = str(p.get("root", "timelapse")), str(p.get("path", "")).lstrip("/")
+            if root != "timelapse" or not path or ".." in path.split("/") or not path.lower().endswith(TL_EXT):
+                raise ValueError("file not allowed")
+            off, ln = max(0, int(p.get("offset", 0))), max(1, min(int(p.get("length", 512_000)), 768_000))
+            req = urllib.request.Request(self.mr.url + "/server/files/timelapse/" + q(path),
+                                         headers={"Range": "bytes=%d-%d" % (off, off + ln - 1)})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read(ln + 1)[:ln]
+                cr = r.headers.get("Content-Range", "")
+                size = int(cr.rsplit("/", 1)[1]) if "/" in cr and cr.rsplit("/", 1)[1].isdigit() else int(r.headers.get("Content-Length", len(data)))
+                if r.status == 200 and off:            # server ignored Range: cut it ourselves
+                    data = b""
+            return {"data": base64.b64encode(data).decode(), "offset": off, "size": size}
+        if meth == "printer.about":                   # everything the phone's "Printer" page shows
+            out = {"printer_id": self.store.d.get("id", ""), "name": self.store.d.get("name") or "", "relay": self.relay or "",
+                   "lan": ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "",
+                   "phones": len(self.store.d.get("devices", [])), "max_phones": MAX_DEVICES}
+            try:
+                with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION")) as f:
+                    out["fused"] = f.read().strip()
+            except Exception:
+                out["fused"] = ""
+            for k, path in (("printer", "/printer/info"), ("server", "/server/info"), ("system", "/machine/system_info")):
+                try:
+                    out[k] = self.mr._req(path)
+                except Exception:
+                    out[k] = {}
+            try:
+                objs = self.mr._req("/printer/objects/list").get("objects", [])
+                mcus = [o for o in objs if o == "mcu" or o.startswith("mcu ")]
+                qs = "&".join(q(m) + "=mcu_version,mcu_constants" for m in mcus) + "&configfile=settings&toolhead=axis_minimum,axis_maximum"
+                st = self.mr._req("/printer/objects/query?" + qs).get("status", {})
+                se = (st.get("configfile") or {}).get("settings") or {}
+                out["mcus"] = [{"name": m, "version": (st.get(m) or {}).get("mcu_version", ""),
+                                "chip": ((st.get(m) or {}).get("mcu_constants") or {}).get("MCU", "")} for m in mcus]
+                out["kinematics"] = (se.get("printer") or {}).get("kinematics", "")
+                out["max_velocity"] = (se.get("printer") or {}).get("max_velocity")
+                out["max_accel"] = (se.get("printer") or {}).get("max_accel")
+                out["axis_max"] = (st.get("toolhead") or {}).get("axis_maximum")
+                out["axis_min"] = (st.get("toolhead") or {}).get("axis_minimum")
+                out["objects"] = len(objs)
+            except Exception:
+                pass
+            try:
+                out["cameras"] = len([w for w in self.mr.webcams() if w.get("enabled", True)])
+            except Exception:
+                out["cameras"] = 0
+            return out
+        if meth == "machine.timelapse.settings":
+            return self.mr._req("/machine/timelapse/settings")
+        if meth == "machine.timelapse.lastframeinfo":
+            return self.mr._req("/machine/timelapse/lastframeinfo")
+        if meth == "machine.timelapse.render":
+            return self.mr._req("/machine/timelapse/render", b"{}")
+        if meth == "machine.timelapse.set":
+            ok = {k: v for k, v in (p or {}).items() if k in TL_KEYS and isinstance(v, (bool, int, float, str))}
+            if not ok:
+                raise ValueError("nothing to change")
+            return self.mr._req("/machine/timelapse/settings?" + "&".join(q(k) + "=" + q(str(v).lower() if isinstance(v, bool) else str(v)) for k, v in ok.items()), b"{}")
         if meth == "server.files.metadata":
             return self.mr._req("/server/files/metadata?filename=" + q(str(p.get("filename", ""))))
         if meth == "server.history.list":
@@ -534,7 +604,12 @@ class Link(threading.Thread):
             path = str(p.get("path", "")).lstrip("/")
             if not path or ".." in path.split("/"):
                 raise ValueError("bad file path")
-            req = urllib.request.Request(self.mr.url + "/server/files/gcodes/" + q(path), method="DELETE")
+            root = "timelapse" if path.startswith("timelapse/") else "gcodes"
+            if root == "timelapse":
+                path = path[len("timelapse/"):]
+                if not path.lower().endswith(TL_EXT):
+                    raise ValueError("file not allowed")
+            req = urllib.request.Request(self.mr.url + "/server/files/" + root + "/" + q(path), method="DELETE")
             with urllib.request.urlopen(req, timeout=10) as r:
                 return json.loads(r.read().decode()).get("result", {})
         if meth == "server.files.upload":
