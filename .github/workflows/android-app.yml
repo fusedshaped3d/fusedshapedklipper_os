@@ -65,9 +65,17 @@ jobs:
           J=android/app/src/main/java/in/pheonixlogos3d/fused; mkdir -p $J
           cp ../app/android/java/*.java $J/
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
-            echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/fused-release.p12; SP="$ANDROID_KEYSTORE_PASS"
-            printf '\nandroid {\n  signingConfigs { fused { storeFile file("fused-release.p12"); storeType "pkcs12"; storePassword "%s"; keyAlias "fused"; keyPassword "%s" } }\n  buildTypes { debug { signingConfig signingConfigs.fused } }\n}\n' "$SP" "$SP" >> android/app/build.gradle
+            # the key: base64 text pasted into the secret (spaces/line breaks ignored)
+            printf '%s' "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > android/app/fused-release.p12
+            # the password goes to a file and gradle reads it from there, so any symbol ($ " \ %) is safe; a stray line break at the end is dropped
+            printf '%s' "$ANDROID_KEYSTORE_PASS" | tr -d '\r\n' > android/app/keystore.pass
+            if ! keytool -list -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused >/dev/null 2>&1; then
+              echo "::error::The signing key could not be opened. Either ANDROID_KEYSTORE_PASS is not the exact password you typed when you made fused-release.p12, or ANDROID_KEYSTORE_B64 is not the full base64 text of that file. Update the secret(s) and run the workflow again."
+              exit 1
+            fi
+            printf '\nandroid {\n  signingConfigs { fused { def pw = file("keystore.pass").text; storeFile file("fused-release.p12"); storeType "pkcs12"; storePassword pw; keyAlias "fused"; keyPassword pw } }\n  buildTypes { debug { signingConfig signingConfigs.fused } }\n}\n' >> android/app/build.gradle
             echo "Signing with the fixed key from ANDROID_KEYSTORE_B64: in-app updates install over the old app"
+            keytool -list -v -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused | grep -E "SHA1:|SHA256:" | sed 's/^/Key fingerprint (add SHA1 in Firebase): /'
           else
             echo "::warning::ANDROID_KEYSTORE_B64 secret not set: APK signed with a temporary key, so each new build needs an uninstall before installing (see app/android/README.md)"
           fi
