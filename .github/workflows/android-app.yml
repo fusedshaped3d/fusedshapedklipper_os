@@ -26,10 +26,15 @@ jobs:
           mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/*.png ../app/native.js ../app/firebase-config.js ../app/vendor www/
           # the app's own version must be set BEFORE "cap add/sync" copies www into the APK
           VER=$(cat ../VERSION)
-          sed -i "s/const APP_VER='[^']*'/const APP_VER='$VER'/" www/index.html
-          grep -q "const APP_VER='$VER'" www/index.html
+          sed -i "s/const APP_VER='[^']*',APP_BUILD=[0-9]*/const APP_VER='$VER',APP_BUILD=${{ github.run_number }}/" www/index.html
+          grep -q "const APP_VER='$VER',APP_BUILD=${{ github.run_number }}" www/index.html
           npm init -y >/dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/push-notifications@6
+          if [ -z "$FIREBASE_WEB_CONFIG" ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            # no separate web config: use the same Firebase project as push notifications (google-services.json)
+            FIREBASE_WEB_CONFIG=$(echo "$GOOGLE_SERVICES_JSON" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const g=JSON.parse(s),p=g.project_info,c=(g.client||[]).find(x=>x.client_info.android_client_info.package_name==="in.pheonixlogos3d.fused")||g.client[0];process.stdout.write(JSON.stringify({apiKey:c.api_key[0].current_key,authDomain:p.project_id+".firebaseapp.com",projectId:p.project_id,storageBucket:p.storage_bucket,messagingSenderId:p.project_number,appId:c.client_info.mobilesdk_app_id}))})')
+            echo "FusedCloud accounts: using the Firebase project from google-services.json"
+          fi
           if [ -n "$FIREBASE_WEB_CONFIG" ]; then
             # FusedCloud accounts: native Google / GitHub sign-in, then the web SDK signs in with the returned credential
             npm install @capacitor-firebase/authentication@6 firebase@10
@@ -91,4 +96,4 @@ jobs:
         run: |
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --prerelease --title "Fused app (latest build)" --notes "Android APK of the Fused phone app. Debug-signed test build."
           gh release upload app-latest Fused-app.apk --clobber
-          gh release edit app-latest --notes "app_version=$(cat VERSION)" --title "Fused app v$(cat VERSION) (latest build)"
+          gh release edit app-latest --notes "app_version=$(cat VERSION) app_build=${{ github.run_number }}" --title "FusedCloud app v$(cat VERSION) build ${{ github.run_number }}"
