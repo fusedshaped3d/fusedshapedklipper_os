@@ -121,6 +121,11 @@ button:active:not(:disabled){transform:scale(.97)}
 .leaving{animation:mleave .18s var(--e-std) forwards!important;pointer-events:none}@keyframes mleave{to{opacity:0;transform:translateY(-4px) scale(.98)}}
 @keyframes min{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+.camcard .cam{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:14px;display:block}
+.cambadge{position:absolute;left:18px;bottom:18px;max-width:calc(100% - 150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;border-radius:9px;font-size:11.5px;font-weight:600;background:rgba(5,7,13,.72);backdrop-filter:blur(8px);color:#fff;font-variant-numeric:tabular-nums}
+.camq{position:absolute;right:18px;top:18px;display:flex;gap:4px;padding:3px;border-radius:10px;background:rgba(5,7,13,.72);backdrop-filter:blur(8px)}.camq button{min-height:26px;padding:0 8px;font-size:11px;border:0;background:transparent;border-radius:7px;color:#cfd6e6}.camq button.on{background:var(--ac);color:#fff}
+.camsave{position:absolute;right:18px;bottom:18px;min-height:32px;padding:0 10px;font-size:12px;background:rgba(5,7,13,.78)}
+.camfs{position:fixed;inset:0;z-index:70;background:#000;display:grid;place-items:center}.camfs img{max-width:100vw;max-height:100vh;object-fit:contain}
 </style>
 </head>
 <body>
@@ -377,7 +382,7 @@ function conn(p){const ep=endpoint(p);if(!ep)return null;const key=ep.url;let c=
   ws.onmessage=e=>{c.lastRx=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
    if(m.t==='challenge'){ws.send(JSON.stringify({t:'hello',role:'phone',key:PK,sig:b64e(nacl.sign.detached(enc.encode(m.nonce),SK))}));if(c.mode==='lan')c.lanId=m.id;return}
    if(m.t==='ready'){c.ready=true;c.retry=500;c.q.splice(0).forEach(x=>ws.send(x));onReady(c);return}
-   if(m.t==='presence'){const was=S.online[m.printer]===false;S.online[m.printer]=m.online;if(m.online){(S.seen=S.seen||{})[m.printer]=Date.now();if(was){const q=printers.find(x=>x.id===m.printer);if(q){op(q,{op:'watch',on:true});S.objs[m.printer]=null;if(S.cur===m.printer)loadExtras(q)}toast((q&&q.n||'Printer')+' is back online')}}paint();return}
+   if(m.t==='presence'){const was=S.online[m.printer]===false;S.online[m.printer]=m.online;if(m.online){(S.seen=S.seen||{})[m.printer]=Date.now();if(was){const q=printers.find(x=>x.id===m.printer);if(S.cam&&S.cam[m.printer])S.cam[m.printer]={};if(q){op(q,{op:'watch',on:true});S.objs[m.printer]=null;if(S.cur===m.printer)loadExtras(q)}toast((q&&q.n||'Printer')+' is back online')}}paint();return}
    if(m.t==='error'){onErr(m.printer||c.lanId,m.code);return}
    const pid=m.t==='from'?m.printer:c.lanId,body=m.t==='from'?m.body:m;onBody(pid,body)};
   ws.onclose=()=>{c.ready=false;c.ws=null;for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
@@ -399,6 +404,7 @@ function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)re
  if(b.kind==='error'&&b.code==='not_paired')return onErr(pid,'not_paired');
  if(b.kind!=='box')return;let m;try{m=open(p,b.box)}catch(e){return}
  S.online[pid]=true;(S.seen=S.seen||{})[pid]=Date.now();
+ if(m.op==='frame'){onFrame(p,m);return}
  if(m.op==='status'){
   const prevW=(S.status[pid]||{})['gcode_macro _FUSED_WATCH']?.events||[],prevKs=(S.status[pid]||{})['webhooks']?.state;
   S.status[pid]=m.data;
@@ -670,7 +676,7 @@ function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='v
  const pos=st(id,'toolhead','position')||[0,0,0],fil=((st(id,'print_stats','filament_used')||0)/1000).toFixed(1),gOn=st(id,'gcode_macro _FUSED_GUARD','enabled')!==false,gSt=st(id,'gcode_macro _FUSED_GUARD','state')||'idle';
  const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
  const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
-return `${otaBanner(p)}${plrCard}${guardCard(id)}${calibAnimCard(id)}${healthCard(id)}<div class="card" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" id="camimg" src="${S.snap[id]}" alt="Camera"><button id="savecam" style="position:absolute;right:18px;bottom:18px;min-height:32px;padding:0 10px;font-size:12px;background:rgba(5,7,13,.78)">Save photo</button>`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>
+return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${(S.cam[id]||{}).mode==='lan'?'Wi-Fi · live · full resolution':'Connecting…'}</span><span class="camq">${[['auto','Auto'],['eco','Eco'],['hd','HD'],['fhd','Full HD']].map(([k,t])=>`<button data-camq="${k}" class="${store.get('camQ','auto')===k?'on':''}">${t}</button>`).join('')}</span><button id="savecam" class="camsave">Save photo</button>`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${plrCard}${guardCard(id)}${calibAnimCard(id)}${healthCard(id)}
  ${tempChartSvg(id)}${motionCard(id)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned Shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
  <div class="card"><div class="row sp"><div><b style="font-size:18px">${esc(p.n||id)}</b><div class="lbl">${esc(st(id,'print_stats','filename')||'No active print')}</div></div><span class="pill ${off(id)?'':s[0]}">${off(id)?'Offline':s[1]}</span></div>
@@ -851,33 +857,63 @@ function notifCard(){const mu=mutes();return `<div class="card"><div class="row 
 function printerView(){const p=cur();if(!p)return home();const body={live:liveTab,files:filesTab,history:histTab,ctrl:ctrlTab,calib:calibTab,sys:sysTab}[S.tab]||liveTab;
  const ep=endpoint(p);
  const o=off(p.id);return tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}${S.tab==='live'&&!o?hwCard(p.id):''}</div>`+`<div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(p.id)}</b> · ${ep.mode==='relay'?'Worldwide Relay':'LAN'}</span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
-function render(){$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
+function render(){if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
  {const V=$('#view'),h=S.view==='printer'?printerView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  let upAndPrint=false;const ub=$('#upbtn'),up=$('#upprint'),uf=$('#upfile');
  if(ub&&uf)ub.onclick=()=>{upAndPrint=false;uf.click()};if(up&&uf)up.onclick=()=>{upAndPrint=true;uf.click()};
  if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');toast('Uploading '+f.name+'…');try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot})}if(upAndPrint){await rpc(p,'printer.print.start',{filename:f.name});toast('Uploaded & printing');S.tab='live';render()}else{toast('Uploaded');loadFiles(p,true)}}catch(e){toast(e.message,1)}};
  const pb=$('#pphotobtn'),pi=$('#pphotoin');if(pb&&pi){pb.onclick=()=>pi.click();pi.onchange=()=>{const f=pi.files[0],p=cur();if(!f||!p)return;const im=new Image();im.onload=async()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.82),b64=url.split(',')[1];try{await rpc(p,'printer.photo.set',{jpeg:b64});S.photo[p.id]=url;store.set('photo.'+p.id,url);toast('Printer photo synced');render()}catch(e){toast(e.message,1)}URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}}}
 let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&/^(text|number|url|range)$/.test(ae.type))return;render()})};
-async function snapLoop(){clearTimeout(S.snT);const p=cur();if(!p||S.view!=='printer'||document.hidden||S.tab!=='live'||off(p.id))return;
- // two requests in flight: the next frame is already on its way while the last one is shown (about twice the frame rate)
+/* ---- live camera: 1) same Wi-Fi: the camera's own MJPEG stream (full resolution, ~0.1 s)
+                    2) anywhere: frames pushed by the printer, acknowledged by the phone (no request round trip, no backlog)
+                    3) older printers: snapshot polling */
+const CAMQ={auto:[0,0],hd:[1280,72],fhd:[1920,80],eco:[640,60]};
+S.cam=S.cam||{};
+function camStop(pid){const c=S.cam[pid];if(c&&c.mode==='push'&&c.live){const p=printers.find(x=>x.id===pid);if(p)op(p,{op:'cam',on:false});c.live=false}clearInterval(c&&c.ka)}
+function camQ(p){const q=store.get('camQ','auto'),lan=endpoint(p).mode!=='relay';if(q!=='auto')return CAMQ[q];return lan?[1280,75]:[S.camAutoW||960,68]}
+async function camInfo(p){const c=S.cam[p.id]=S.cam[p.id]||{};if(c.info!==undefined)return c.info;try{c.info=await rpc(p,'camera.info',{},4000)}catch(e){c.info=null}return c.info}
+function camProbe(url,ms){return new Promise(r=>{const im=new Image(),t=setTimeout(()=>{im.src='';r(false)},ms);im.onload=()=>{clearTimeout(t);r(im.naturalWidth>0)};im.onerror=()=>{clearTimeout(t);r(false)};im.src=url+(url.includes('?')?'&':'?')+'_='+Date.now()})}
+async function snapLoop(){clearTimeout(S.snT);const p=cur();
+ if(!p||S.view!=='printer'||document.hidden||S.tab!=='live'||off(p.id)){for(const k in S.cam)camStop(k);return}
+ const c=S.cam[p.id]=S.cam[p.id]||{};
+ if(!c.mode){c.mode='probing';const info=await camInfo(p);
+  if(info&&info.lan_ip&&store.get('camLan',true)){const base='http://'+info.lan_ip;if(await camProbe(base+info.snapshot,1500)){c.mode='lan';c.url=base+info.stream;S.snap[p.id]=c.url;S.nocam=0;paint();return}}
+  c.mode=info&&info.push?'push':'poll'}
+ if(c.mode==='lan')return;
+ if(c.mode==='push'){const [w,q]=camQ(p);if(!c.live||c.w!==w||c.q!==q){c.live=true;c.w=w;c.q=q;c.t0=Date.now();c.got=0;op(p,{op:'cam',on:true,w,q,fps:15,win:2});clearInterval(c.ka);c.ka=setInterval(()=>{if(c.live)op(p,{op:'cam',on:true,w:c.w,q:c.q,fps:15,win:2})},8000)}
+  S.snT=setTimeout(()=>{if(c.live&&!c.got&&Date.now()-c.t0>3500){camStop(p.id);c.mode='poll';snapLoop()}},3600);return}
+ // poll (older printers)
  S.camN=S.camN||0;S.camSeq=S.camSeq||0;S.camShown=S.camShown||0;
- const lan=endpoint(p).mode!=='relay',W=S.camW||(lan?1280:800),Q=lan?75:62;
+ const [W0,Q0]=camQ(p),W=S.camW||W0,Q=Q0;
  if(S.camN>=2){S.snT=setTimeout(snapLoop,40);return}
  S.camN++;const my=++S.camSeq,t0=performance.now();
- rpc(p,'camera.snapshot',{w:W,q:Q}).then(r=>{if(r&&r.jpeg){S.nocam=0;if(my>S.camShown){S.camShown=my;const src='data:image/jpeg;base64,'+r.jpeg,had=S.snap[p.id]&&S.snap[p.id]!=='none';S.snap[p.id]=src;const img=$('#camimg');if(img&&had)img.src=src;else paint()}
-   const dt=performance.now()-t0;S.camW=dt>900?Math.max(480,(S.camW||W)-160):dt<260?Math.min(lan?1280:960,(S.camW||W)+80):(S.camW||W)}})
+ rpc(p,'camera.snapshot',{w:W,q:Q}).then(r=>{if(r&&r.jpeg){S.nocam=0;if(my>S.camShown){S.camShown=my;camShow(p,r.jpeg)}
+   const dt=performance.now()-t0;S.camW=dt>900?Math.max(480,(S.camW||W)-160):dt<260?Math.min(1280,(S.camW||W)+80):(S.camW||W)}})
   .catch(()=>{if(++S.nocam>=2&&!S.snap[p.id]){S.snap[p.id]='none';paint()}S.camBack=Date.now()+1200})
   .finally(()=>{S.camN--});
  S.snT=setTimeout(snapLoop,Date.now()<(S.camBack||0)?1200:S.camN?60:20)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
+document.addEventListener('error',e=>{if(e.target&&e.target.id==='camimg'){const p=cur(),c=p&&S.cam[p.id];if(c&&c.mode==='lan'){c.mode=c.info&&c.info.push?'push':'poll';S.snap[p.id]='';paint();snapLoop()}}},true);
+function b64blob(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))}
+function camShow(p,jpeg){const url='data:image/jpeg;base64,'+jpeg,old=S.snap[p.id],had=old&&old!=='none';S.snap[p.id]=url;const img=$('#camimg');
+ if(img&&had){img.src=url}else paint();return img}
+function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(m.err){if(!S.snap[p.id]){S.snap[p.id]='none';paint()}return}
+ c.got++;const now=performance.now();c.fps=c.last?(c.fps||0)*.8+(1000/Math.max(1,now-c.last))*.2:0;c.last=now;S.nocam=0;
+ const img=camShow(p,m.jpeg),ack=()=>op(p,{op:'camack',seq:m.seq});
+ if(img&&img.decode)img.decode().then(ack,ack);else ack();
+ // auto quality: slow link -> smaller frames, fast link -> bigger
+ if(store.get('camQ','auto')==='auto'&&c.got%20===0&&c.fps){S.camAutoW=c.fps<6?Math.max(480,(S.camAutoW||960)-160):c.fps>12?Math.min(1280,(S.camAutoW||960)+160):(S.camAutoW||960);if(S.camAutoW!==c.w)snapLoop()}
+ const b=$('#cambadge');if(b)b.textContent=`Remote · ${Math.round(c.fps||0)} fps · ${c.w||'full'}p`}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.cam)for(const k in S.cam)camStop(k);if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
  if(t.id==='savecfg'&&p){if(await confirmDlg('Save Config & Restart?','Runs SAVE_CONFIG to save Z-offset/PID/mesh to printer.cfg and restarts Klipper.','Save & Restart',true)){await rpc(p,'printer.gcode.script',{script:'SAVE_CONFIG'});toast('Saving config…')}return}
  if(t.id==='farmtog'){S.farmGrid=!S.farmGrid;store.set('farmGrid',S.farmGrid);render();return}
- if(t.id==='savecam'&&p&&S.snap[p.id]&&S.snap[p.id]!=='none'){const a=document.createElement('a');a.href=S.snap[p.id];a.download=(p.n||p.id)+'-snapshot.jpg';a.click();toast('Snapshot saved');return}
+ if(t.id==='savecam'&&p&&S.snap[p.id]&&S.snap[p.id]!=='none'){const a=document.createElement('a'),cc=S.cam[p.id];a.href=cc&&cc.mode==='lan'&&cc.info?'http://'+cc.info.lan_ip+cc.info.snapshot:S.snap[p.id];a.download=(p.n||p.id)+'-snapshot.jpg';a.click();toast('Snapshot saved');return}
  if(t.dataset.pin){const m=t.dataset.pin;S.pins=S.pins.includes(m)?S.pins.filter(x=>x!==m):[...S.pins,m].slice(0,8);store.set('pins',S.pins);render();toast(S.pins.includes(m)?'Pinned to Live':'Unpinned');return}
  if(t.dataset.mreset&&p){const k=t.dataset.mreset;S.maint[k]=Math.round((S.hist[p.id]?.tot?.total_print_time||0)/3600);store.set('maint',S.maint);render();toast('Service counter reset');return}
  if(t.dataset.pwr&&p){const [dev,act]=t.dataset.pwr.split(':');try{await rpc(p,'machine.device_power.post_device',{device:dev,action:act});toast(dev+' '+act);S.pwr[p.id]=null;loadExtras(p)}catch(x){toast(x.message,1)}return}
  if(t.dataset.apkupd!==undefined){apkInstall();return}
+ if(t.dataset.camq&&p){store.set('camQ',t.dataset.camq);const c=S.cam[p.id];if(c&&c.mode==='lan'&&t.dataset.camq==='eco'){c.mode=null;store.set('camLan',false)}else if(t.dataset.camq!=='eco')store.set('camLan',true);paint();snapLoop();return}
+ if(t.dataset.camfs!==undefined){const f=document.createElement('div');f.className='camfs';f.innerHTML=`<img src="${t.src}" alt="Live camera">`;document.body.appendChild(f);const im=f.firstChild,iv=setInterval(()=>{const c=$('#camimg');if(!document.body.contains(f))return clearInterval(iv);if(c&&im.src!==c.src)im.src=c.src},50);f.onclick=()=>{f.remove();clearInterval(iv)};if(f.requestFullscreen)f.requestFullscreen().catch(()=>{});return}
  if(t.dataset.zoom!==undefined){$('#ovl').innerHTML=`<div class="dlg" data-zclose style="background:rgba(0,0,0,.9)"><img src="${t.src}" alt="" style="max-width:100%;max-height:90vh;border-radius:12px"></div>`;$('#ovl').firstChild.onclick=()=>$('#ovl').innerHTML='';return}
  if(t.dataset.gphoto&&p){attachPhoto(p,'alert');attachPhoto(p,'first_layer');return}
  if(t.dataset.mdone&&p){const k=t.dataset.mdone;if(!await confirmDlg('Maintenance done?','Mark this task as done now. The next reminder starts counting from here.','Mark done',false))return;try{await rpc(p,'printer.gcode.script',{script:'FUSED_MAINT_DONE TASK='+k});toast('Marked done')}catch(x){raiseErr(errCode(x.message,'FG-204'),x.message)}return}

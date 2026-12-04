@@ -58,7 +58,7 @@ def proof(secret_b64, dev):
 # Allow-list of what a phone may do. 'r' = viewer and owner, 'w' = owner only.
 RPC = {
     "printer.objects.query": "r", "server.files.list": "r", "server.history.list": "r",
-    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
+    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "camera.info": "r", "server.files.thumbnail": "r",
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
     "printer.photo": "r", "guard.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
@@ -173,7 +173,7 @@ class Link(threading.Thread):
         self.watchers = {}                        # device key -> send coroutine (live sessions)
         self.loop = None; self.relay_ws = None; self.state = "off"
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
-        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}
+        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}; self.cams = {}
         self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
 
     # ------------------------------------------------------------------ dashboard
@@ -310,6 +310,22 @@ class Link(threading.Thread):
                 self.watchers[dev] = reply
             else:
                 self.watchers.pop(dev, None)
+        elif op == "cam":                           # live camera pushed to this phone
+            st = self.cams.get(dev)
+            if m.get("on", True):
+                cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
+                       "win": min(4, max(1, int(m.get("win", 2) or 2)))}
+                if st:
+                    st.update(cfg); st["ack_t"] = time.time()
+                else:
+                    st = dict(cfg, on=True, ack=0, ack_t=time.time()); self.cams[dev] = st
+                    asyncio.ensure_future(self.cam_stream(dev, reply, st))
+            elif st:
+                st["on"] = False
+        elif op == "camack":
+            st = self.cams.get(dev)
+            if st:
+                st["ack"] = max(st["ack"], int(m.get("seq", 0) or 0)); st["ack_t"] = time.time()
         elif op == "push_token":
             x["push"] = str(m.get("token") or "")[:4096]; self.store.save()
         elif op == "prefs":                       # which events this phone wants as notifications
@@ -318,6 +334,62 @@ class Link(threading.Thread):
             self.remove(dev, "removed on the phone")
         elif op == "ping":
             await reply({"kind": "box", "box": self.seal(dev, {"op": "pong", "t": time.time()})})
+
+    # ---- camera: one frame, resized and recompressed on the printer (shared by snapshot RPC and the pushed stream)
+    def frame(self, w=640, q=60):
+        now = time.time()
+        w = min(max(int(w or 0), 0), 1920); qual = min(max(int(q or 60), 30), 92)
+        key = (w, qual)
+        hit = self._snap_cache.get(key)
+        if hit and now - hit[0] < 0.04:
+            return hit[1]
+        if not self._cam_url or now - self._cam_ts > 60:
+            cams = self.mr.webcams()
+            url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
+            if url.startswith("/"):
+                url = "http://127.0.0.1" + url
+            self._cam_url, self._cam_ts = url, now
+        with urllib.request.urlopen(self._cam_url, timeout=2.5) as r:
+            img = r.read(2_000_000)
+        if w:
+            try:
+                from PIL import Image
+                im = Image.open(io.BytesIO(img))
+                if im.width > w:
+                    im.draft("RGB", (w, w)); im = im.resize((w, max(1, im.height * w // im.width)), Image.BILINEAR)
+                b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=qual); img = b.getvalue()
+            except Exception:
+                pass
+        b64 = base64.b64encode(img).decode()
+        self._snap_cache[key] = (time.time(), b64)
+        if len(self._snap_cache) > 6:
+            self._snap_cache.pop(next(iter(self._snap_cache)))
+        return b64
+
+    async def cam_stream(self, dev, reply, st):
+        """Push frames to one phone without waiting for a request: at most `win` frames in flight,
+        the phone acknowledges each one it has shown, so a slow network gets fewer frames, never a backlog."""
+        loop = asyncio.get_running_loop(); seq = 0
+        try:
+            while st["on"] and time.time() - st["ack_t"] < 15:
+                if seq - st["ack"] >= st["win"]:
+                    await asyncio.sleep(0.01); continue
+                t0 = time.time()
+                try:
+                    jpeg = await loop.run_in_executor(None, self.frame, st["w"], st["q"])
+                except Exception as e:
+                    await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "err": str(e)[:120]})})
+                    await asyncio.sleep(2); continue
+                seq += 1
+                await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "t": time.time(), "jpeg": jpeg})})
+                gap = 1.0 / max(1, st["fps"]) - (time.time() - t0)
+                if gap > 0:
+                    await asyncio.sleep(gap)
+        except Exception as e:
+            log.debug("cam stream ended: %s", e)
+        finally:
+            if self.cams.get(dev) is st:
+                self.cams.pop(dev, None)
 
     async def rpc(self, dev, m):
         meth, params, rid = m.get("method", ""), m.get("params") or {}, m.get("id")
@@ -421,35 +493,13 @@ class Link(threading.Thread):
                 raise ValueError("invalid power device or action")
             return self.mr._req("/machine/device_power/device?device=" + q(dev) + "&action=" + act, b"{}")
         if meth == "camera.snapshot":
-            now = time.time()
-            w = min(max(int(p.get("w", 640) or 0), 0), 1920); qual = min(max(int(p.get("q", 60) or 60), 30), 90)
-            key = (w, qual)
-            hit = self._snap_cache.get(key)
-            if hit and now - hit[0] < 0.12:           # many viewers / pipelined requests share one frame
-                return {"jpeg": hit[1]}
-            if not self._cam_url or now - self._cam_ts > 60:
-                cams = self.mr.webcams()
-                url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
-                if url.startswith("/"):
-                    url = "http://127.0.0.1" + url
-                self._cam_url, self._cam_ts = url, now
-            with urllib.request.urlopen(self._cam_url, timeout=2.5) as r:
-                img = r.read(600_000)
-            if w:                                     # smaller frames = lower latency over the relay
-                try:
-                    from PIL import Image
-                    im = Image.open(io.BytesIO(img)); im.draft("RGB", (w, w))
-                    if im.width > w:
-                        im = im.resize((w, max(1, im.height * w // im.width)))
-                    b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=qual, optimize=False)
-                    img = b.getvalue()
-                except Exception:
-                    pass
-            b64 = base64.b64encode(img).decode()
-            self._snap_cache[key] = (time.time(), b64)
-            if len(self._snap_cache) > 6:
-                self._snap_cache.pop(next(iter(self._snap_cache)))
-            return {"jpeg": b64}
+            return {"jpeg": self.frame(p.get("w", 640), p.get("q", 60))}
+        if meth == "camera.info":                     # lets the phone play the camera's own stream on the same Wi-Fi
+            cams = self.mr.webcams(); c = cams[0] if cams else {}
+            return {"lan_ip": self.lan_ip or self.lan_address(), "stream": c.get("stream_url") or "/webcam/?action=stream",
+                    "snapshot": c.get("snapshot_url") or "/webcam/?action=snapshot", "service": c.get("service", ""),
+                    "rotation": c.get("rotation", 0), "flip_h": c.get("flip_horizontal", False), "flip_v": c.get("flip_vertical", False),
+                    "push": True}
         if meth == "server.files.thumbnail":
             path = str(p.get("path", "")).lstrip("/")
             if not path or ".." in path.split("/") or not path.lower().endswith((".png", ".jpg", ".jpeg", ".qoi")):
