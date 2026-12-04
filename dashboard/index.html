@@ -221,7 +221,7 @@ textarea.ed{width:100%;height:62vh;background:var(--lg);border:1px solid var(--l
 @media (prefers-reduced-motion:reduce){.ntc,.ntc.out{animation:none}}
 .toasts{position:fixed;right:14px;bottom:14px;z-index:40;display:grid;gap:8px;max-width:min(380px,calc(100vw - 28px))}
 .toast{background:var(--dlg);border-left:4px solid var(--mu);border-radius:6px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:14px}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--er)}
-#modal{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}
+#modal{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}#askm{position:fixed;inset:0;z-index:380;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#askm[hidden]{display:none}
 .dlg{background:var(--dlg);border-radius:10px;padding:20px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}.dlg p{color:var(--mu)}
 .ring circle{fill:none;stroke-width:9}
 .tp{position:relative;width:120px;height:120px;border-radius:8px;background:var(--vw);overflow:hidden;flex:none}
@@ -1098,7 +1098,7 @@ function ntcLine(raw){const err=/^!!/.test(raw);let ln=raw.replace(/^(\/\/|!!)\s
 let ntcKs='';setInterval(()=>{if(!S.conn)return;const k=kstate();if(k==='ready'){ntcKs='';return}const m=st('webhooks','state_message')||'Klipper is not ready';const key=k+'|'+m;if(key!==ntcKs&&(k==='shutdown'||k==='error')){ntcKs=key;notice('err',k==='shutdown'?'Klipper shutdown':'Klipper error',m.split('\n').slice(0,4).join(' '),{key:'ks|'+ntcKey(m),href:'#console'})}},1500);
 function addLog(t,k){if(k==='in'){parseResp(t);for(const ln of String(t).split('\n'))ntcLine(ln)}if(k==='err')notice('err','Command failed',String(t).replace(/^!!\s*/,''));S.log.push({t:String(t),k});if(S.log.length>500)S.log.shift();for(const b of $$('.log')){b.insertAdjacentHTML('beforeend',`<div class="${k}">${esc(t)}</div>`);b.scrollTop=b.scrollHeight}}
 function toast(msg,k=''){const d=document.createElement('div');d.className='toast '+k;d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),4800)}
-function ask(title,body,ok,danger,extra=''){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${extra}<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns" style="justify-content:flex-end"><button data-r="0">Go back</button><button data-r="1" class="${danger?'danger':'pri'}">${esc(ok)}</button></div></div>`;m.hidden=false;$('[data-r="1"]',m).focus();
+function ask(title,body,ok,danger,extra=''){return new Promise(res=>{let m=document.getElementById('askm');if(!m){m=document.createElement('div');m.id='askm';m.hidden=true;document.body.appendChild(m)}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${extra}<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns" style="justify-content:flex-end"><button data-r="0">Go back</button><button data-r="1" class="${danger?'danger':'pri'}">${esc(ok)}</button></div></div>`;m.hidden=false;$('[data-r="1"]',m).focus();
  m.onclick=e=>{const b=e.target.closest('[data-r]');if(!b&&e.target!==m)return;m.hidden=true;res(!!b&&b.dataset.r==='1')}})}
 
 /* ---------- printer drawing ---------- */
