@@ -19,3 +19,21 @@ Do these yourself; never send the files to anyone.
    `npx wrangler secret put FCM_SERVICE_ACCOUNT` and paste the whole JSON. Then `npx wrangler deploy`.
 4. Actions → Build Android app → Run workflow. Install the new APK and allow notifications.
 The Controls tab then says *Arrive with the app closed*.
+
+## Fixed signing key (needed for one-tap in-app updates)
+
+Android only installs an update over an app signed with the same key. Make the key once, keep it private, and give it to GitHub as a secret. Never commit it.
+
+In **Git Bash** on your PC (choose your own password instead of `CHANGE-ME`):
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -keyout fused.key -out fused.crt -days 36500 -subj "/CN=Fused OS/O=PHEONIXLOGOS 3D"
+openssl pkcs12 -export -in fused.crt -inkey fused.key -name fused -out fused-release.p12 -passout pass:CHANGE-ME
+base64 -w0 fused-release.p12 > fused-release.b64
+```
+
+On github.com → repository → **Settings → Secrets and variables → Actions → New repository secret**:
+- `ANDROID_KEYSTORE_B64` = the text inside `fused-release.b64`
+- `ANDROID_KEYSTORE_PASS` = your password
+
+Keep `fused-release.p12` and the password in a safe place (losing them means one more uninstall). Delete `fused.key` and `fused-release.b64`.

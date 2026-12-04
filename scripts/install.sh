@@ -44,6 +44,10 @@ sudo apt-get install -y python3-venv nginx i2c-tools >/dev/null
   "$HOME/fused-guard-env/bin/pip" install -q numpy pillow   # onnxruntime is optional
 sed "s|%USER%|$USER|; s|%HOME%|$HOME|g" "$REPO/guard/fused-guard.service" | sudo tee /etc/systemd/system/fused-guard.service >/dev/null
 sudo systemctl daemon-reload && sudo systemctl enable --now fused-guard
+# Fused Revive: allow only "systemctl restart klipper/moonraker" without a password, for automatic recovery
+SC=$(command -v systemctl)
+printf '%s ALL=(root) NOPASSWD: %s restart klipper, %s restart moonraker\n' "$USER" "$SC" "$SC" | sudo tee /etc/sudoers.d/fused-revive >/dev/null
+sudo chmod 440 /etc/sudoers.d/fused-revive && sudo visudo -cf /etc/sudoers.d/fused-revive >/dev/null || sudo rm -f /etc/sudoers.d/fused-revive
 # Moonraker only lets update_manager restart services listed in moonraker.asvc.
 # Create the file with Moonraker's defaults if it doesn't exist yet, then add fused-guard.
 ASVC="$HOME/printer_data/moonraker.asvc"

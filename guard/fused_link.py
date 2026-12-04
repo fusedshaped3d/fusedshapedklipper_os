@@ -13,7 +13,7 @@ printer or unpairs itself. Everything between phone and printer is end-to-end en
 
 Protocol: docs/fused_link_protocol.md
 """
-import asyncio, base64, hashlib, hmac, json, logging, os, secrets, threading, time, urllib.parse, urllib.request
+import asyncio, io, base64, hashlib, hmac, json, logging, os, secrets, threading, time, urllib.parse, urllib.request
 
 log = logging.getLogger("fused-link")
 MACRO = "_FUSED_LINK"
@@ -59,17 +59,46 @@ def proof(secret_b64, dev):
 RPC = {
     "printer.objects.query": "r", "server.files.list": "r", "server.history.list": "r",
     "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
+    "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
+    "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
+    "printer.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
+    "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
+    "server.files.delete_file": "w", "server.files.upload": "w",
+    "server.job_queue.post_job": "w", "server.job_queue.delete_job": "w",
+    "server.job_queue.start": "w", "server.job_queue.pause": "w",
+    "machine.update.full": "w", "machine.services.restart": "w",
+    "printer.restart": "w", "printer.firmware_restart": "w",
 }
-GCODE_OK = ("SET_HEATER_TEMPERATURE", "M104", "M140", "M106", "M107", "SET_FAN_SPEED", "SET_LED",
-            "SET_PIN", "M220", "M221", "SET_VELOCITY_LIMIT", "FUSED_SPEED", "FUSED_LIGHT", "TURN_OFF_HEATERS",
-            "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "FUSED_GUARD_FALSE_ALARM", "FUSED_GUARD_DISMISS", "FUSED_GUARD_FEEDBACK",
-            "PAUSE", "RESUME", "CANCEL_PRINT")
+GCODE_EXACT = {
+    "G0", "G1", "G4", "G28", "G90", "G91", "G92", "M82", "M83", "M84",
+    "M104", "M105", "M106", "M107", "M109", "M114", "M115", "M117",
+    "M140", "M190", "M204", "M220", "M221", "M400", "M600",
+    "SET_HEATER_TEMPERATURE", "SET_FAN_SPEED", "SET_LED", "SET_PIN",
+    "SET_VELOCITY_LIMIT", "SET_GCODE_OFFSET", "SET_PRESSURE_ADVANCE",
+    "SET_INPUT_SHAPER", "SHAPER_CALIBRATE", "TURN_OFF_HEATERS",
+    "PAUSE", "RESUME", "CANCEL_PRINT", "RESPOND", "STATUS",
+    "GET_POSITION", "QUERY_ENDSTOPS", "QUERY_PROBE", "PROBE",
+    "PROBE_CALIBRATE", "Z_OFFSET_APPLY_PROBE", "Z_OFFSET_APPLY_ENDSTOP",
+    "TESTZ", "ACCEPT", "ABORT", "SAVE_CONFIG", "SCREWS_TILT_CALCULATE",
+    "BED_MESH_CALIBRATE", "BED_MESH_PROFILE", "BED_MESH_CLEAR", "PID_CALIBRATE",
+    "LOAD_FILAMENT", "UNLOAD_FILAMENT",
+    "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7",
+}
+GCODE_PREFIX = ("FUSED_", "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "TIMELAPSE_", "HYPERLAPSE")
+GCODE_DENY = {"FIRMWARE_RESTART", "RESTART", "M112", "SHUTDOWN", "RUN_SHELL_COMMAND"}
+SERVICES_OK = {"klipper", "moonraker", "fused-guard", "klipper_mcu"}
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
-          "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target"],
-          "toolhead": ["homed_axes", "extruder"], "gcode_macro _FUSED_GUARD": ["state", "last_alert"],
-          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor"], "gcode_macro _FUSED_WATCH": ["events"]}
+          "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target", "can_extrude"],
+          "toolhead": ["homed_axes", "extruder", "position"],
+          "gcode_macro _FUSED_GUARD": ["state", "last_alert", "enabled", "action", "threshold", "score", "checks", "checks_cfg"],
+          "gcode_macro _FUSED_DRY": ["heater", "temp", "left"],
+          "gcode_macro _FUSED_PLR": ["active", "file", "z", "layer"],
+          "gcode_macro _FUSED_HEALTH": ["state", "score", "alerts", "components", "due"],
+          "gcode_macro _FUSED_TOOLS": ["spools", "backup", "toolmap", "cal_state"],
+          "exclude_object": ["objects", "excluded_objects", "current_object"],
+          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning"}
@@ -139,6 +168,8 @@ class Link(threading.Thread):
         self.watchers = {}                        # device key -> send coroutine (live sessions)
         self.loop = None; self.relay_ws = None; self.state = "off"
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
+        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}
+        self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
 
     # ------------------------------------------------------------------ dashboard
     def var(self, k, v):
@@ -287,18 +318,25 @@ class Link(threading.Thread):
         meth, params, rid = m.get("method", ""), m.get("params") or {}, m.get("id")
         need = RPC.get(meth)
         if not need:
-            return {"op": "error", "id": rid, "code": "not_allowed", "msg": "%s is not available remotely" % meth}
+            return {"op": "error", "id": rid, "code": "not_allowed", "err_code": "FG-301", "msg": "%s is not available remotely" % meth}
         if need == "w" and dev.get("role") != "owner":
-            return {"op": "error", "id": rid, "code": "viewer", "msg": "This phone can only watch"}
+            return {"op": "error", "id": rid, "code": "viewer", "err_code": "FG-302", "msg": "This phone can only watch"}
         if meth == "printer.gcode.script":
             lines = [l.strip() for l in str(params.get("script", "")).splitlines() if l.strip()]
-            if not lines or any(not l.split()[0].upper().startswith(GCODE_OK) for l in lines):
-                return {"op": "error", "id": rid, "code": "not_allowed", "msg": "Only safe commands are allowed remotely"}
+            def _ok_cmd(line):
+                cmd = line.split()[0].upper()
+                if cmd in GCODE_DENY:
+                    return False
+                if cmd in GCODE_EXACT or cmd.startswith(GCODE_PREFIX) or cmd in self._macros_ok:
+                    return True
+                return False
+            if not lines or any(not _ok_cmd(l) for l in lines):
+                return {"op": "error", "id": rid, "code": "not_allowed", "err_code": "FG-301", "msg": "Only safe commands are allowed remotely"}
         try:
             res = await asyncio.get_running_loop().run_in_executor(None, self.call, meth, params)
             return {"op": "result", "id": rid, "result": res}
         except Exception as e:
-            return {"op": "error", "id": rid, "code": "failed", "msg": str(e)[:300]}
+            return {"op": "error", "id": rid, "code": "failed", "err_code": "FG-303", "msg": str(e)[:300]}
 
     def call(self, meth, p):
         q = urllib.parse.quote
@@ -313,14 +351,91 @@ class Link(threading.Thread):
             return self.mr._req("/server/history/list?limit=%d" % min(int(p.get("limit", 20)), 50))
         if meth == "server.history.totals":
             return self.mr._req("/server/history/totals")
+        if meth == "printer.photo":
+            pp = os.path.join(self.dir, "printer_photo.jpg")
+            if os.path.exists(pp):
+                with open(pp, "rb") as f:
+                    return {"jpeg": base64.b64encode(f.read(400_000)).decode(), "source": "photo"}
+            return dict(self.call("camera.snapshot", {}), source="camera")
+        if meth == "printer.photo.set":
+            raw = base64.b64decode(str(p.get("jpeg", "")))
+            if not raw or len(raw) > 400_000:
+                raise ValueError("photo must be 1B–400KB")
+            pp = os.path.join(self.dir, "printer_photo.jpg")
+            os.makedirs(self.dir, exist_ok=True)
+            with open(pp, "wb") as f:
+                f.write(raw)
+            return {"ok": True}
+        if meth == "guard.set":
+            cmds = []
+            if "enabled" in p:
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=enabled VALUE=%s" % ("True" if p["enabled"] else "False"))
+            if "action" in p and p["action"] in ("pause", "notify"):
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=action VALUE='\"%s\"'" % p["action"])
+            if "threshold" in p:
+                th = max(0.2, min(0.95, float(p["threshold"])))
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=threshold VALUE=%.2f" % th)
+            if "auto_off" in p:
+                ao = str(p["auto_off"] or "").replace("'", "").replace('"', "")[:40]
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=auto_off VALUE='\"%s\"'" % ao)
+            if "checks_cfg" in p and isinstance(p["checks_cfg"], dict):
+                cur_cfg = (self.mr.query("gcode_macro _FUSED_GUARD").get("gcode_macro _FUSED_GUARD") or {}).get("checks_cfg") or {}
+                for k, v in p["checks_cfg"].items():
+                    if isinstance(k, str) and k.replace("_", "").isalnum() and isinstance(v, dict):
+                        cur_cfg[k] = {"on": bool(v.get("on", True)), "action": v.get("action") if v.get("action") in ("pause", "notify") else "pause"}
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=checks_cfg VALUE=%r" % repr(cur_cfg))
+            if not cmds:
+                raise ValueError("nothing to update")
+            return self.mr.gcode("\n".join(cmds))
+        if meth == "tools.set":
+            cmds = []
+            if "backup" in p:
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_TOOLS VARIABLE=backup VALUE=%s" % ("True" if p["backup"] else "False"))
+            if "spools" in p and isinstance(p["spools"], dict):
+                cur_sp = (self.mr.query("gcode_macro _FUSED_TOOLS").get("gcode_macro _FUSED_TOOLS") or {}).get("spools") or {}
+                for tname, info in p["spools"].items():
+                    if isinstance(tname, str) and tname.startswith("T") and tname[1:].isdigit() and isinstance(info, dict):
+                        cur_sp[tname] = {k: str(info.get(k, ""))[:32] for k in ("type", "color", "brand") if info.get(k) is not None}
+                cmds.append("SET_GCODE_VARIABLE MACRO=_FUSED_TOOLS VARIABLE=spools VALUE=%r" % repr(cur_sp))
+            if not cmds:
+                raise ValueError("nothing to update")
+            return self.mr.gcode("\n".join(cmds))
+        if meth == "machine.device_power.post_device":
+            dev = str(p.get("device", "")).strip()
+            act = str(p.get("action", "")).lower()
+            if not dev or act not in ("on", "off", "toggle"):
+                raise ValueError("invalid power device or action")
+            return self.mr._req("/machine/device_power/device?device=" + q(dev) + "&action=" + act, b"{}")
         if meth == "camera.snapshot":
-            cams = self.mr.webcams()
-            url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
-            if url.startswith("/"):
-                url = "http://127.0.0.1" + url
-            with urllib.request.urlopen(url, timeout=5) as r:
-                img = r.read(400_000)
-            return {"jpeg": base64.b64encode(img).decode()}
+            now = time.time()
+            w = min(max(int(p.get("w", 640) or 0), 0), 1920); qual = min(max(int(p.get("q", 60) or 60), 30), 90)
+            key = (w, qual)
+            hit = self._snap_cache.get(key)
+            if hit and now - hit[0] < 0.12:           # many viewers / pipelined requests share one frame
+                return {"jpeg": hit[1]}
+            if not self._cam_url or now - self._cam_ts > 60:
+                cams = self.mr.webcams()
+                url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
+                if url.startswith("/"):
+                    url = "http://127.0.0.1" + url
+                self._cam_url, self._cam_ts = url, now
+            with urllib.request.urlopen(self._cam_url, timeout=2.5) as r:
+                img = r.read(600_000)
+            if w:                                     # smaller frames = lower latency over the relay
+                try:
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(img)); im.draft("RGB", (w, w))
+                    if im.width > w:
+                        im = im.resize((w, max(1, im.height * w // im.width)))
+                    b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=qual, optimize=False)
+                    img = b.getvalue()
+                except Exception:
+                    pass
+            b64 = base64.b64encode(img).decode()
+            self._snap_cache[key] = (time.time(), b64)
+            if len(self._snap_cache) > 6:
+                self._snap_cache.pop(next(iter(self._snap_cache)))
+            return {"jpeg": b64}
         if meth == "server.files.thumbnail":
             path = str(p.get("path", "")).lstrip("/")
             if not path or ".." in path.split("/") or not path.lower().endswith((".png", ".jpg", ".jpeg", ".qoi")):
@@ -332,8 +447,70 @@ class Link(threading.Thread):
             return self.mr._req("/printer/print/start?filename=" + q(str(p.get("filename", ""))), b"{}")
         if meth == "printer.gcode.script":
             return self.mr.gcode(str(p.get("script", "")))
+        if meth == "server.gcode_store":
+            return self.mr._req("/server/gcode_store?count=%d" % min(max(1, int(p.get("count", 50))), 200))
+        if meth == "printer.gcode.help":
+            hp = self.mr._req("/printer/gcode/help")
+            if isinstance(hp, dict):
+                self._macros_ok = {k.upper() for k in hp if k.upper() not in GCODE_DENY and not k.upper().startswith("G10")}
+            return hp
+        if meth == "server.job_queue.status":
+            return self.mr._req("/server/job_queue/status")
+        if meth == "server.job_queue.post_job":
+            return self.mr._req("/server/job_queue/job", json.dumps({"filenames": [str(x) for x in (p.get("filenames") or [])]}).encode())
+        if meth == "server.job_queue.delete_job":
+            qs = "all=true" if p.get("all") else "&".join("job_ids=" + q(str(i)) for i in (p.get("job_ids") or []))
+            req = urllib.request.Request(self.mr.url + "/server/job_queue/job?" + qs, method="DELETE")
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read().decode()).get("result", {})
+        if meth == "server.files.delete_file":
+            path = str(p.get("path", "")).lstrip("/")
+            if not path or ".." in path.split("/"):
+                raise ValueError("bad file path")
+            req = urllib.request.Request(self.mr.url + "/server/files/gcodes/" + q(path), method="DELETE")
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read().decode()).get("result", {})
+        if meth == "server.files.upload":
+            name = os.path.basename(str(p.get("filename", "")).strip())
+            if not name or not name.lower().endswith((".gcode", ".g", ".gco")):
+                raise ValueError("invalid gcode filename")
+            raw = base64.b64decode(str(p.get("content", "")))
+            uid = str(p.get("upload_id", ""))
+            idx, tot = int(p.get("chunk_idx", 0)), int(p.get("chunk_total", 1))
+            if tot > 1 and uid:
+                buf = self._uploads.setdefault(uid, {})
+                buf[idx] = raw
+                if len(buf) < tot:
+                    return {"chunk": idx + 1, "total": tot}
+                raw = b"".join(buf[i] for i in range(tot))
+                self._uploads.pop(uid, None)
+            if len(raw) > 12_000_000:
+                raise ValueError("file too large for remote upload (max 12 MB)")
+            bd = "----FusedBoundary" + secrets.token_hex(8)
+            body = (f"--{bd}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+                    f"Content-Type: application/octet-stream\r\n\r\n").encode() + raw + f"\r\n--{bd}--\r\n".encode()
+            req = urllib.request.Request(self.mr.url + "/server/files/upload", data=body,
+                                         headers={"Content-Type": f"multipart/form-data; boundary={bd}"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode()).get("result", {})
+        if meth == "machine.services.restart":
+            svc = str(p.get("service", "")).strip()
+            if svc not in SERVICES_OK:
+                raise ValueError("service not allowed")
+            return self.mr._req("/machine/services/restart?service=" + q(svc), b"{}")
+        if meth == "machine.update.full":
+            return self.mr._req("/machine/update/full", b"{}", timeout=120)
+        simple_get = {"machine.system_info": "/machine/system_info",
+                      "machine.proc_stats": "/machine/proc_stats",
+                      "machine.update.status": "/machine/update/status",
+                      "printer.objects.list": "/printer/objects/list",
+                      "machine.device_power.devices": "/machine/device_power/devices"}
+        if meth in simple_get:
+            return self.mr._req(simple_get[meth])
         path = {"printer.print.pause": "/printer/print/pause", "printer.print.resume": "/printer/print/resume",
-                "printer.print.cancel": "/printer/print/cancel", "printer.emergency_stop": "/printer/emergency_stop"}[meth]
+                "printer.print.cancel": "/printer/print/cancel", "printer.emergency_stop": "/printer/emergency_stop",
+                "server.job_queue.start": "/server/job_queue/start", "server.job_queue.pause": "/server/job_queue/pause",
+                "printer.restart": "/printer/restart", "printer.firmware_restart": "/printer/firmware_restart"}[meth]
         return self.mr._req(path, b"{}")
 
     # ------------------------------------------------------------------ transport helpers
@@ -414,7 +591,7 @@ class Link(threading.Thread):
         delay = 2
         while True:
             try:
-                async with websockets.connect(self.relay, max_size=1_000_000, ping_interval=25) as ws:
+                async with websockets.connect(self.relay, max_size=4_000_000, ping_interval=20, ping_timeout=10, close_timeout=5) as ws:
                     ch = json.loads(await ws.recv())
                     await ws.send(json.dumps({"t": "hello", "role": "printer", "id": self.store.d["id"], "key": self.store.pk,
                                               "sig": b64e(self.store.sk.sign(ch["nonce"].encode()).signature)}))
@@ -435,29 +612,33 @@ class Link(threading.Thread):
                         if body.get("kind") == "pair":
                             await reply(self.on_pair(dev, body))
                         elif body.get("kind") == "box":
-                            await self.on_box(dev, body.get("box", ""), reply)
+                            asyncio.create_task(self.on_box(dev, body.get("box", ""), reply))
             except Exception as e:
                 log.info("relay: %s (retry in %ds)", e, delay)
             self.relay_ws = None
             self.state = "lan" if self.lan else "off"; self.publish()
-            await asyncio.sleep(delay); delay = min(delay * 2, 120)
+            await asyncio.sleep(delay); delay = min(delay * 2, 30)
 
     # ------------------------------------------------------------------ live status, events, push
     async def watcher(self):
         loop = asyncio.get_running_loop()
+        last_sig, last_sent = None, 0.0
         while True:
-            await asyncio.sleep(2)
+            await asyncio.sleep(0.6 if self.watchers else 1.5)
             try:
                 st = await loop.run_in_executor(None, self.call, "printer.objects.query", {})
                 st = st.get("status", st)
             except Exception:
                 continue
-            for dev, send in list(self.watchers.items()):
-                if self.store.device(dev):
-                    try:
-                        await send({"kind": "box", "box": self.seal(dev, {"op": "status", "data": st})})
-                    except Exception:
-                        self.watchers.pop(dev, None)
+            sig = json.dumps(st, sort_keys=True, default=str)
+            if sig != last_sig or time.time() - last_sent > 4:      # unchanged status is only a 4 s heartbeat
+                last_sig, last_sent = sig, time.time()
+                for dev, send in list(self.watchers.items()):
+                    if self.store.device(dev):
+                        try:
+                            await send({"kind": "box", "box": self.seal(dev, {"op": "status", "data": st})})
+                        except Exception:
+                            self.watchers.pop(dev, None)
             for ev in self.events_from(st):
                 await self.notify(dict(ev, printer=self.store.d.get("name") or self.store.d["id"], t=int(time.time())))
 

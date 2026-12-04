@@ -716,6 +716,11 @@ class Guard:
             Tools(self.cfg, self.mr, self.dir).start()
         except Exception as e:
             log.warning("tools thread not started: %s", e)
+        try:
+            from fused_revive import Revive
+            Revive(self.cfg, self.mr, self.dir).start()
+        except Exception as e:
+            log.warning("revive thread not started: %s", e)
         try:                                   # new macro files after an OTA update: link them into config/fused
             kdir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "klipper")
             for f in os.listdir(kdir):
