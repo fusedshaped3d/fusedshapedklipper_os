@@ -134,7 +134,7 @@ body.mini .nav{width:60px}body.mini .nav span{display:none}body.mini .nav .badge
 main{padding:16px clamp(10px,1.6vw,22px) 70px;max-width:1700px;width:100%}
 .kb{background:color-mix(in srgb,var(--er) 18%,var(--pn));border:1px solid var(--er);border-radius:8px;padding:12px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 /* panels */
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.col{display:grid;gap:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.col{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
 .panel{background:var(--pn);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}#view.enter .panel{animation:pin .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
 .panel>header{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 6px 0 14px;background:var(--ph);border-bottom:1px solid var(--edge)}
 .panel>header .pt{display:flex;align-items:center;gap:10px;flex:1;font-weight:600}.panel>header .pt .ic{color:var(--ac)}
@@ -197,7 +197,7 @@ td{padding:7px 8px;border-bottom:1px solid var(--ln2);vertical-align:middle}tr:l
 .tchip{display:grid;gap:2px;text-align:left;padding:8px 10px;min-height:64px;background:var(--nav);border:1px solid var(--ln);border-radius:8px;white-space:normal}
 .tchip.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}.tchip b{display:flex;align-items:center;gap:6px}
 .vis svg{width:100%;display:block;aspect-ratio:3/2}.photo{position:relative;aspect-ratio:4/3}.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px}
-.check{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln2)}.check:last-child{border:0}
+.check{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln2)}.check>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.check>.pill,.check>span.pill{flex:none;white-space:nowrap}.al-x{font-size:11px;font-weight:700;padding:1px 7px;border-radius:8px;background:var(--pn2);margin-left:6px;color:var(--mu)}.check:last-child{border:0}
 .banner{border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--pn));border-radius:8px;padding:14px;margin-bottom:14px}
 .meter{position:relative;height:12px;border-radius:9px;background:linear-gradient(90deg,var(--ok),var(--wa),var(--er))}
 .meter i{position:absolute;top:-5px;width:3px;height:22px;background:#fff;border-radius:2px}.meter b{position:absolute;top:-5px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--pn);border:3px solid #fff;transition:left .5s}
@@ -435,6 +435,7 @@ body.mini .nav .ngh{display:none}body.mini .nav .ng.shut .ngb{display:block}body
 @media(min-width:761px) and (max-width:960px){#bJob{display:none!important}}
 @media(min-width:1181px){body.open .scrim{display:none!important}}
 @media(max-width:760px) and (orientation:portrait){.nav{height:calc(100vh - 56px - 64px - env(safe-area-inset-bottom))!important}}
+.cols.wide1{grid-template-columns:minmax(0,1fr)}.cols.wide1 td:first-child{white-space:nowrap}@media(max-width:1100px){.cols.wide1{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -949,6 +950,81 @@ async function start(a,quiet){if(api&&api!==a)api.close();api=a;S.conn=false;S.m
  try{await a.open();await init();if(!quiet)toast(a.kind==='demo'?'Demo printer running: 8-tool toolchanger':'Connected to '+a.url,'ok')}
  catch(e){if(!quiet)toast(e.message,'err');paintBar()}}
 async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err')}}
+/* ---- calibration run pop-up: zooms in when a test starts, own animation per test, live progress, result ---- */
+const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VIBRATION_SWEEP)/i,'shaper','Input shaper',' Shaking the toolhead through 5-130 Hz and measuring the vibration',70],
+ [/^FUSED_BELT_TEST/i,'belts','Belt tension','Plucking both belts and comparing their vibration',60],
+ [/^PID_CALIBRATE/i,'pid','Heater PID tuning','Heating and cooling around the target to learn the heater',240],
+ [/^BED_MESH_CALIBRATE/i,'mesh','Bed mesh','Probing the bed point by point',90],
+ [/^(QUAD_GANTRY_LEVEL|Z_TILT_ADJUST)/i,'level','Gantry leveling','Probing each corner and lifting the low side',60],
+ [/^SCREWS_TILT_CALCULATE/i,'screws','Bed screws','Probing next to each bed screw',40],
+ [/^G28\b/i,'home','Homing','Moving each axis to its endstop',25]];
+const CR_ART={
+ shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><path class="cr-wave" d="M10 34 Q22 4 34 34 T58 34 T82 34 T106 34 T130 34 T154 34 T178 34 T202 34" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="3" stroke-linecap="round"/></svg>`,
+ belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><path class="cr-belt a" d="M24 28 Q110 28 196 28" fill="none" stroke="var(--ac)" stroke-width="4"/><path class="cr-belt b" d="M24 74 Q110 74 196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4"/><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
+ pid:`<svg viewBox="0 0 220 120"><line x1="10" y1="40" x2="210" y2="40" stroke="var(--mu)" stroke-dasharray="5 5"/><path class="cr-wave" d="M10 108 C40 10 60 10 80 44 S110 72 128 40 S158 30 172 41 S196 42 210 40" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"/><g class="cr-pulse"><path d="M196 74v26a10 10 0 1 0 8 0V74a4 4 0 0 0-8 0z" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg>`,
+ mesh:`<svg viewBox="0 0 220 120">${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<circle class="cr-dot" cx="${30+c*40}" cy="${14+r*23}" r="5" style="animation-delay:${(r*5+(r%2?4-c:c))*0.22}s"/>`).join('')).join('')}</svg>`,
+ level:`<svg viewBox="0 0 220 120"><rect x="14" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><rect x="198" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><g class="cr-tilt"><rect x="18" y="52" width="184" height="12" rx="6" fill="var(--ac)"/></g><line x1="18" y1="58" x2="202" y2="58" stroke="var(--ok,#2ee59d)" stroke-dasharray="4 6"/></svg>`,
+ screws:`<svg viewBox="0 0 220 120"><rect x="30" y="12" width="160" height="96" rx="10" fill="none" stroke="var(--ln)" stroke-width="3"/>${[[46,28],[174,28],[174,92],[46,92]].map(([x,y],i)=>`<g class="cr-screw" style="transform-origin:${x}px ${y}px;animation-delay:${i*.5}s"><circle cx="${x}" cy="${y}" r="10" fill="var(--pn2,#1b2030)" stroke="var(--ac)" stroke-width="3"/><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}" stroke="var(--ac)" stroke-width="3"/></g>`).join('')}</svg>`,
+ home:`<svg viewBox="0 0 220 120"><path d="M20 100H200M20 100V12" stroke="var(--ln)" stroke-width="4" fill="none"/><g class="cr-home"><rect x="0" y="0" width="30" height="22" rx="5" fill="var(--ac)"/></g></svg>`};
+const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);animation:crf .2s}
+.cr.min{inset:auto 16px 16px auto;background:none;backdrop-filter:none}.cr.min .cr-c{width:290px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
+.cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:22px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:crz .38s cubic-bezier(.2,1.3,.4,1)}
+@keyframes crz{from{transform:scale(.6);opacity:0}}@keyframes crf{from{opacity:0}}
+.cr-a{margin:12px 0 6px;border-radius:16px;background:rgba(0,0,0,.25);padding:10px}.cr-a svg{width:100%;height:auto;display:block}
+.cr-bar{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}.cr-bar b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--ac2,#3cc8ff));transition:width .6s}
+.cr.done .cr-bar b{background:var(--ok,#2ee59d)}.cr.fail .cr-bar b{background:var(--er,#ef5350)}
+.cr-st{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mu)}.cr-ln{font-family:ui-monospace,monospace;font-size:12px;color:var(--mu);margin-top:6px;min-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cr-shake{animation:crs .09s linear infinite alternate}@keyframes crs{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+.cr-wave{stroke-dasharray:420;stroke-dashoffset:420;animation:crw 2.4s linear infinite}@keyframes crw{to{stroke-dashoffset:0}}
+.cr-belt.a{animation:crb1 .12s ease-in-out infinite alternate}.cr-belt.b{animation:crb2 .1s ease-in-out infinite alternate}@keyframes crb1{to{d:path("M24 28 Q110 40 196 28")}}@keyframes crb2{to{d:path("M24 74 Q110 84 196 74")}}
+.cr-pulse{animation:crp 1.2s ease-in-out infinite}@keyframes crp{50%{opacity:.4}}
+.cr-dot{fill:var(--ln);animation:crd 5.5s steps(1) infinite}@keyframes crd{0%{fill:var(--ac)}8%,100%{fill:var(--ok,#2ee59d)}}
+.cr-tilt{transform-origin:110px 58px;animation:crt 3s ease-in-out infinite}@keyframes crt{0%{transform:rotate(-6deg)}60%,100%{transform:rotate(0)}}
+.cr-screw{animation:crsc 2s ease-in-out infinite}@keyframes crsc{50%{transform:rotate(180deg)}}
+.cr-home{animation:crh 2.4s ease-in-out infinite}@keyframes crh{0%{transform:translate(150px,40px)}45%{transform:translate(24px,40px)}75%,100%{transform:translate(24px,74px)}}
+.cr-ok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok,#2ee59d);color:#000;font-weight:900;animation:crz .4s}
+@media (prefers-reduced-motion:reduce){.cr *{animation:none!important}}`;
+let CR=null;
+function crKind(script){const s=String(script||'').trim();if(/^(FUSED_SELFTEST|FUSED_MOTOR_NOISE|FUSED_SETUP)/i.test(s))return null;const lines=s.split('\n').map(x=>x.trim());
+ for(const k of CALRUN)for(const l of lines)if(k[0].test(l))return k;return null}
+function crPaint(){if(!CR)return;let el=document.getElementById('crun');if(!el){el=document.createElement('div');el.id='crun';document.body.appendChild(el);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;el.remove();if(CR.st!=='run')CR=null}});}
+ const k=CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
+ el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'');
+ const mm=s=>s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s';
+ el2.innerHTML=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<span class="cr-ok">✓</span> ':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
+  <span style="display:flex;gap:6px"><button class="mini" data-cr="min" style="min-height:30px">${CR.min?'Expand':'Minimise'}</button><button class="mini" data-cr="close" aria-label="Close" style="min-height:30px">✕</button></span></div>
+  <div class="cr-h lbl" style="margin-top:4px">${CR.st==='fail'?(CR.err||'The printer stopped this test. See the console.'):k[3]}</div>
+  ${CR.st==='run'?`<div class="cr-a">${CR_ART[k[1]]||''}</div>`:''}
+  <div class="cr-bar"><b style="width:${pct}%"></b></div><div class="cr-st"><span>${CR.st==='run'?pct+'% · about '+mm(Math.max(0,est-sec))+' left':CR.st==='done'?'Finished in '+mm(sec):'Stopped after '+mm(sec)}</span><span>${mm(sec)}</span></div>
+  ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`}
+async function crRun(k,promise,lastLine,errCheck){if(CR&&CR.st==='run'){return promise}
+ if(!document.getElementById('crcss'))document.head.insertAdjacentHTML('beforeend','<style id="crcss">'+CR_CSS+'</style>');
+ CR={k,t0:Date.now(),st:'run',min:false,line:''};const me=CR;crPaint();
+ const tick=setInterval(()=>{if(CR!==me||me.st!=='run'||me.closed)return clearInterval(tick);me.line=lastLine()||me.line;crPaint()},1000);
+ try{await promise;const e=errCheck();me.st=e?'fail':'done';me.err=e}catch(x){me.st='fail';me.err=x.message}
+ clearInterval(tick);if(me.closed){if(CR===me)CR=null;return}crPaint();
+ setTimeout(()=>{if(CR===me&&me.st!=='run'){document.getElementById('crun')?.remove();CR=null}},me.st==='done'?3500:9000)}
+/* ---- flicker-free refresh: patch the DOM instead of replacing it (images do not reload, focus and scroll stay) ---- */
+function morph(el,html){const t=document.createElement('template');t.innerHTML=html;morphKids(el,t.content)}
+function morphKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
+ for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
+  if(!x){a.appendChild(y);continue}
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&x.id!==y.id)){a.replaceChild(y,x);continue}
+  if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+  if(x.nodeName==='svg'||x.nodeName==='CANVAS'&&x.dataset.keep!=null){if(x.outerHTML!==y.outerHTML)a.replaceChild(y,x);continue}
+  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}
+  if((x.nodeName==='INPUT'||x.nodeName==='SELECT'||x.nodeName==='TEXTAREA')&&x!==document.activeElement){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else if(y.hasAttribute('value')&&x.value!==y.getAttribute('value'))x.value=y.getAttribute('value')}
+  if(x.nodeName==='SELECT'&&x!==document.activeElement){morphKids(x,y);const sel=y.querySelector('option[selected]');if(sel)x.value=sel.value||sel.textContent;continue}
+  morphKids(x,y)}
+ for(let i=an.length-1;i>=bn.length;i--)an[i].remove()}
+
+/* calibration commands open the run pop-up (not during the guided setup / self-test, which has its own screens) */
+const _G0=G;G=async function(script){const k=crKind(script);if(!k||S.stw||(typeof busyPrint==='function'&&busyPrint()&&k[1]!=='home'))return _G0(script);
+ const mark=S.log[S.log.length-1],p=_G0(script);
+ crRun(k,p,()=>{for(let i=S.log.length-1;i>=0&&S.log[i]!==mark;i--){const l=S.log[i];if(l.k!=='out'&&String(l.t).trim())return String(l.t).replace(/^\/\/\s*/,'').split('\n')[0]}return ''},
+  ()=>{const i=S.log.indexOf(mark);const e=S.log.slice(i+1).find(l=>l.k==='err');return e?String(e.t).replace(/^!!\s*/,''):''});return p};
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
 async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar()}
 async function loadFiles(){if(!api||!S.conn){S.files=null;return}try{const l=await api.rpc('server.files.list',{root:'gcodes'});S.files=l.sort((a,b)=>b.modified-a.modified);if(S.view==='files')render()}catch(e){S.files=[];toast(e.message,'err')}}
@@ -1572,7 +1648,7 @@ function parseResp(t){let hit=false;for(let ln of String(t).split('\n')){ln=ln.r
  else if(m=/Axes noise for (\S+) accelerometer: ([\d.]+) \(x\), ([\d.]+) \(y\), ([\d.]+) \(z\)/.exec(ln)){S.noise={chip:m[1],x:+m[2],y:+m[3],z:+m[4],t:Date.now()};hit=true}
  else if(m=/accelerometer values \(x, y, z\): (-?[\d.]+), (-?[\d.]+), (-?[\d.]+)/.exec(ln)){S.accq={x:+m[1],y:+m[2],z:+m[3]};hit=true}}
  if(hit){clearTimeout(resT);resT=setTimeout(()=>refreshRes(true),60)}}
-function refreshRes(){for(const el of $$('[data-res]')){const f=RES[el.dataset.res];if(!f)continue;const h=f();if(h!==el._h){el._h=h;el.innerHTML=h}}}
+function refreshRes(){for(const el of $$('[data-res]')){const f=RES[el.dataset.res];if(!f)continue;const h=f();if(h!==el._h){const first=el._h==null;el._h=h;if(first)el.innerHTML=h;else morph(el,h)}}}
 const cset=(sec,k)=>S.status.configfile?.settings?.[sec]?.[k];
 const pend=()=>S.status.configfile?.save_config_pending_items||{};
 const f3=v=>v==null||isNaN(v)?'–':(+v).toFixed(3);
@@ -2572,7 +2648,12 @@ RES.hcomp=()=>{const cs=HV()?.components||{},ks=Object.keys(cs).sort((a,b)=>(cs[
   <table style="margin-top:6px"><tbody>${c.metrics.map(m=>`<tr><td class="lbl">${esc(m.label)}</td><td class="num"><b>${m.value==null?'–':(+m.value).toFixed(Math.abs(m.value)<1?3:Math.abs(m.value)<20?1:0)}</b> <span class="lbl">${esc(m.unit||'')}</span>${m.baseline!=null?`<div class="lbl">normal ${(+m.baseline).toFixed(Math.abs(m.baseline)<1?3:Math.abs(m.baseline)<20?1:0)}</div>`:''}</td><td class="num">${m.state==='learning'?`<span class="lbl">${m.n}/5</span>`:m.drift?'<span class="pill warn" title="CUSUM drift detected">drift</span>':m.z!=null&&Math.abs(m.z)>2.5?`<span class="pill ${m.z>3.5?'warn':''}">z ${m.z}</span>`:'<span class="lbl">normal</span>'}</td></tr>`).join('')}</tbody></table>
   ${c.eta_h!=null?`<p class="note">Forecast: reaches its wear limit in about <b>${Math.round(c.eta_h)} print hours</b> (~${Math.max(1,Math.round(c.eta_h/hoursPerDay()))} days at ${hoursPerDay()} h/day).</p>`:''}${c.mahalanobis!=null?`<p class="note">Combined pattern distance ${c.mahalanobis}${c.mahalanobis>4.5?' (unusual)':''}</p>`:''}
   ${c.state==='warn'||c.state==='fail'||c.eta_h!=null?`<div class="btns" style="margin-top:6px"><button data-act="hsched" data-c="${esc(k)}">${icon('wrench')} Schedule service</button></div>`:''}</div>`}).join('')}</div>`};
-RES.halerts=()=>{const al=(HV()?.alerts||[]).slice().reverse();if(!al.length)return '<p class="lbl">No alerts.</p>';return al.map(a=>`<div class="check"><span><b>${esc(compName(a.component))}</b><div class="lbl">${esc(a.msg)} · ${new Date(a.time*1000).toLocaleString()}</div></span><span class="pill ${a.state==='fail'?'alert':'warn'}">${a.ack?'Seen':a.state==='fail'?'Now':'Soon'}</span></div>`).join('')};
+RES.halerts=()=>{const all=(HV()?.alerts||[]).slice().reverse();if(!all.length)return '<p class="lbl">No alerts. Every part is behaving normally.</p>';
+ const by=new Map();for(const a of all){const k=a.component+'|'+String(a.msg||'').replace(/[\d.]+/g,'#');const x=by.get(k);if(x)x.n++;else by.set(k,{...a,n:1})}
+ const list=[...by.values()],max=S.halAll?list.length:5,nm=a=>compName(a.component),msg=a=>{let m=String(a.msg||'');const p=nm(a)+':';if(m.startsWith(p))m=m.slice(p.length).trim();if(m.startsWith(a.component+':'))m=m.slice(a.component.length+1).trim();return m};
+ return list.slice(0,max).map(a=>`<div class="check"><span><b>${esc(nm(a))}</b>${a.n>1?`<span class="al-x">×${a.n}</span>`:''}<div class="lbl">${esc(msg(a))}</div><div class="lbl" style="font-size:11.5px;opacity:.75;margin-top:2px">${new Date(a.time*1000).toLocaleString()}</div></span><span class="pill ${a.state==='fail'?'alert':'warn'}">${a.ack?'Seen':a.state==='fail'?'Now':'Soon'}</span></div>`).join('')
+  +(list.length>5?`<button class="mini" data-act="halall" style="margin-top:8px">${S.halAll?'Show fewer':'Show all '+list.length}</button>`:'')};
+A.halall=()=>{S.halAll=!S.halAll;refreshRes()};
 const SENS=[['Current sensor (INA226) on 24 V and per heater','Measures real heater current: catches a heater cartridge going weak before it fails, and logs energy per print exactly.'],['Accelerometer on every tool (or the shuttle)','Per-tool input shaping and vibration trend: loose nozzles, worn bearings and failing fans show up as new peaks.'],['Load cell in the toolhead','Nozzle force: clog and grinding detection, crash/collision detection, and nozzle-touch Z probing.'],['Filament motion encoder per tool','True runout and jam detection on every tool (needed for the backup-spool feature).'],['Thermal camera (MLX90640, 32×24)','Hot spots on the board, drivers and connectors, bed heat evenness, and fire early warning.'],['Smoke / VOC sensor (SGP40 or BME680)','Fire safety shutdown and filter replacement timing from real air quality.'],['PSU voltage monitor (ADC divider or INA226)','Early power-loss warning for a cleaner power-loss save, and PSU ageing.'],['Door and lid switches','Pause on open, and the door check in Guard.'],['Chamber humidity (BME280/SHT31)','Filament moisture warnings and dryer automation.'],['Eddy probe (BTT Eddy / Cartographer)','10-second meshes, so the self-test can track bed warp every time.']];
 PAGES.health={html:()=>{const h=HV();if(!h)return `<h1>Health</h1><p class="note">Include <code>fused_health.cfg</code> and restart fused-guard to enable self-tests and predictive maintenance.</p>`;
  return `<div class="row sp"><h1>Health &amp; self-test</h1><label class="lbl">Self-test every<select data-chg="hevery" style="width:130px">${[0,25,50,100,200].map(v=>`<option value="${v}"${+h.every_h===v?' selected':''}>${v?v+' print hours':'never'}</option>`).join('')}</select></label></div>
@@ -2620,7 +2701,7 @@ RES.watch=()=>{const w=WV();if(!w)return '<p class="lbl">Include <code>fused_wat
  const hrow=Object.entries(hs).map(([k,v])=>`<tr><td><b>${esc(nice(k))}</b></td><td class="num">${v.temp}°${v.target?` → ${v.target}°`:''}</td><td class="num hm">${Math.round((v.power||0)*100)}%</td><td class="num">${v.gain_pct!=null?`<span class="${v.gain_pct<60?'er':v.gain_pct<80?'wa':''}">${v.gain_pct}%</span>`:'<span class="lbl">learning</span>'}</td><td class="num hm">${v.loss_x!=null?`<span class="${v.loss_x>1.6?'wa':''}">${v.loss_x}×</span>`:'–'}</td><td class="num hm">${v.swing!=null?'±'+(v.swing*1.4).toFixed(1)+'°':'–'}</td><td class="num"><span class="pill ${WS[v.state]?.[0]||''}">${WS[v.state]?.[1]||esc(v.state)}</span></td><td class="num"><button class="ib" data-act="g" data-g="FUSED_WATCH_RELEARN HEATER=${esc(k)}" title="Relearn after replacing this heater">${icon('refresh')}</button></td></tr>`).join('');
  const drow=Object.entries(ds).map(([k,v])=>`<tr><td><b>${esc(nice(k))}</b></td><td class="num">${v.temp!=null?Math.round(v.temp)+'°':'–'}</td><td class="num hm">${v.current!=null?(+v.current).toFixed(2)+' A':'–'}</td><td class="num">${v.sg!=null?v.sg:'–'}</td><td class="hm">${(v.flags||[]).length?v.flags.map(f=>`<span class="chip">${esc(f)}</span>`).join(' '):'<span class="lbl">none</span>'}</td><td class="num"><span class="pill ${WS[v.state]?.[0]||''}">${WS[v.state]?.[1]||esc(v.state)}</span></td></tr>`).join('');
  const lost=sp.lost_mm||{},lw=Math.max(0,...Object.values(lost).map(Math.abs));
- return `<div class="cols"><div class="col"><h3>Heaters</h3><div style="overflow-x:auto"><table style="margin-top:6px"><thead><tr><th>Heater</th><th class="num">Temp</th><th class="num hm">Power</th><th class="num" title="Heating strength compared with when it was new">Strength</th><th class="num hm" title="Heat loss compared with normal">Loss</th><th class="num hm">Swing</th><th class="num">State</th><th></th></tr></thead><tbody>${hrow||'<tr><td colspan="8" class="lbl">Waiting for data…</td></tr>'}</tbody></table></div>
+ return `<div class="cols wide1"><div class="col"><h3>Heaters</h3><div style="overflow-x:auto"><table style="margin-top:6px"><thead><tr><th>Heater</th><th class="num">Temp</th><th class="num hm">Power</th><th class="num" title="Heating strength compared with when it was new">Strength</th><th class="num hm" title="Heat loss compared with normal">Loss</th><th class="num hm">Swing</th><th class="num">State</th><th></th></tr></thead><tbody>${hrow||'<tr><td colspan="8" class="lbl">Waiting for data…</td></tr>'}</tbody></table></div>
   <p class="note">Each heater gets a thermal model (heating strength and heat loss) learned while it works, and a frozen copy of how it behaved when healthy. Strength below 60% or loss above 1.6× raises a warning; full power without warming turns the heater off and pauses; warming while switched off is an emergency stop.</p></div>
   <div class="col"><h3>Motors &amp; drivers</h3><div style="overflow-x:auto"><table style="margin-top:6px"><thead><tr><th>Driver</th><th class="num">Temp</th><th class="num hm">Current</th><th class="num" title="StallGuard: lower = more load">Load (SG)</th><th class="hm">Flags</th><th class="num">State</th></tr></thead><tbody>${drow||'<tr><td colspan="6" class="lbl">No TMC drivers found</td></tr>'}</tbody></table></div>
   <div class="row sp" style="margin-top:10px"><div><b>Skipped steps</b><div class="lbl">${sp.time?`${new Date(sp.time*1000).toLocaleString()}: ${Object.entries(lost).map(([k,v])=>`${esc(nice(k))} ${v>=0?'+':''}${v.toFixed(2)} mm`).join(', ')}`:'Add FUSED_STEP_REF after G28 in PRINT_START and FUSED_STEP_CHECK before M84 in PRINT_END.'}</div></div>${sp.time?`<span class="pill ${lw>.1?'warn':'ok'}">${lw>.1?'Steps lost':'None lost'}</span>`:''}</div>

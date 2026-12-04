@@ -232,6 +232,75 @@ const ERR_MAP={
 const CHK_CODE={spaghetti:'FG-101',plate:'FG-102',foreign:'FG-103',first_layer:'FG-104',detach:'FG-105',layer_shift:'FG-106',fans:'FG-107',heaters:'FG-108',drivers:'FG-109',temps:'FG-110',filament:'FG-111',plate_type:'FG-112',chute:'FG-113',extrusion:'FG-114',door:'FG-115',stall:'FG-116'};
 const ERR_RX=[[/lost communication/i,'KL-102'],[/timer too close|rescheduled timer/i,'KL-103'],[/heater .* not heating|thermal runaway|verify_heater/i,'KL-104'],[/adc out of range/i,'KL-105'],[/move out of range/i,'KL-106'],[/must home|not homed/i,'KL-107'],[/endstop .*still triggered|no trigger on|homing failed/i,'KL-108'],[/probe triggered prior|probe .*trigger/i,'KL-109'],[/tmc|gstat|uart/i,'KL-110'],[/extrude below minimum/i,'KL-111'],[/config|option .* not valid|section .* not valid/i,'KL-112'],[/not ready|klippy.*(startup|disconnect)/i,'KL-113'],[/unknown command/i,'KL-114'],[/mcu .*shutdown|shutdown/i,'KL-101'],[/file .*not (found|exist)/i,'UP-103'],[/too large/i,'UP-101'],[/gate .*empty|lane .*empty|no filament/i,'MM-104'],[/clog|runout/i,'MM-105'],[/tangle|jam/i,'MM-108'],[/mmu.*(load|loading)/i,'MM-102'],[/mmu.*unload/i,'MM-103'],[/afc/i,'MM-107'],[/mmu/i,'MM-101']];
 const errCode=(msg,def)=>{msg=String(msg||'');for(const [r,c] of ERR_RX)if(r.test(msg))return c;return def};
+/* ---- calibration run pop-up: zooms in when a test starts, own animation per test, live progress, result ---- */
+const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VIBRATION_SWEEP)/i,'shaper','Input shaper',' Shaking the toolhead through 5-130 Hz and measuring the vibration',70],
+ [/^FUSED_BELT_TEST/i,'belts','Belt tension','Plucking both belts and comparing their vibration',60],
+ [/^PID_CALIBRATE/i,'pid','Heater PID tuning','Heating and cooling around the target to learn the heater',240],
+ [/^BED_MESH_CALIBRATE/i,'mesh','Bed mesh','Probing the bed point by point',90],
+ [/^(QUAD_GANTRY_LEVEL|Z_TILT_ADJUST)/i,'level','Gantry leveling','Probing each corner and lifting the low side',60],
+ [/^SCREWS_TILT_CALCULATE/i,'screws','Bed screws','Probing next to each bed screw',40],
+ [/^G28\b/i,'home','Homing','Moving each axis to its endstop',25]];
+const CR_ART={
+ shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><path class="cr-wave" d="M10 34 Q22 4 34 34 T58 34 T82 34 T106 34 T130 34 T154 34 T178 34 T202 34" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="3" stroke-linecap="round"/></svg>`,
+ belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><path class="cr-belt a" d="M24 28 Q110 28 196 28" fill="none" stroke="var(--ac)" stroke-width="4"/><path class="cr-belt b" d="M24 74 Q110 74 196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4"/><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
+ pid:`<svg viewBox="0 0 220 120"><line x1="10" y1="40" x2="210" y2="40" stroke="var(--mu)" stroke-dasharray="5 5"/><path class="cr-wave" d="M10 108 C40 10 60 10 80 44 S110 72 128 40 S158 30 172 41 S196 42 210 40" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"/><g class="cr-pulse"><path d="M196 74v26a10 10 0 1 0 8 0V74a4 4 0 0 0-8 0z" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg>`,
+ mesh:`<svg viewBox="0 0 220 120">${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<circle class="cr-dot" cx="${30+c*40}" cy="${14+r*23}" r="5" style="animation-delay:${(r*5+(r%2?4-c:c))*0.22}s"/>`).join('')).join('')}</svg>`,
+ level:`<svg viewBox="0 0 220 120"><rect x="14" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><rect x="198" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><g class="cr-tilt"><rect x="18" y="52" width="184" height="12" rx="6" fill="var(--ac)"/></g><line x1="18" y1="58" x2="202" y2="58" stroke="var(--ok,#2ee59d)" stroke-dasharray="4 6"/></svg>`,
+ screws:`<svg viewBox="0 0 220 120"><rect x="30" y="12" width="160" height="96" rx="10" fill="none" stroke="var(--ln)" stroke-width="3"/>${[[46,28],[174,28],[174,92],[46,92]].map(([x,y],i)=>`<g class="cr-screw" style="transform-origin:${x}px ${y}px;animation-delay:${i*.5}s"><circle cx="${x}" cy="${y}" r="10" fill="var(--pn2,#1b2030)" stroke="var(--ac)" stroke-width="3"/><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}" stroke="var(--ac)" stroke-width="3"/></g>`).join('')}</svg>`,
+ home:`<svg viewBox="0 0 220 120"><path d="M20 100H200M20 100V12" stroke="var(--ln)" stroke-width="4" fill="none"/><g class="cr-home"><rect x="0" y="0" width="30" height="22" rx="5" fill="var(--ac)"/></g></svg>`};
+const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);animation:crf .2s}
+.cr.min{inset:auto 16px 16px auto;background:none;backdrop-filter:none}.cr.min .cr-c{width:290px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
+.cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:22px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:crz .38s cubic-bezier(.2,1.3,.4,1)}
+@keyframes crz{from{transform:scale(.6);opacity:0}}@keyframes crf{from{opacity:0}}
+.cr-a{margin:12px 0 6px;border-radius:16px;background:rgba(0,0,0,.25);padding:10px}.cr-a svg{width:100%;height:auto;display:block}
+.cr-bar{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}.cr-bar b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--ac2,#3cc8ff));transition:width .6s}
+.cr.done .cr-bar b{background:var(--ok,#2ee59d)}.cr.fail .cr-bar b{background:var(--er,#ef5350)}
+.cr-st{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mu)}.cr-ln{font-family:ui-monospace,monospace;font-size:12px;color:var(--mu);margin-top:6px;min-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cr-shake{animation:crs .09s linear infinite alternate}@keyframes crs{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+.cr-wave{stroke-dasharray:420;stroke-dashoffset:420;animation:crw 2.4s linear infinite}@keyframes crw{to{stroke-dashoffset:0}}
+.cr-belt.a{animation:crb1 .12s ease-in-out infinite alternate}.cr-belt.b{animation:crb2 .1s ease-in-out infinite alternate}@keyframes crb1{to{d:path("M24 28 Q110 40 196 28")}}@keyframes crb2{to{d:path("M24 74 Q110 84 196 74")}}
+.cr-pulse{animation:crp 1.2s ease-in-out infinite}@keyframes crp{50%{opacity:.4}}
+.cr-dot{fill:var(--ln);animation:crd 5.5s steps(1) infinite}@keyframes crd{0%{fill:var(--ac)}8%,100%{fill:var(--ok,#2ee59d)}}
+.cr-tilt{transform-origin:110px 58px;animation:crt 3s ease-in-out infinite}@keyframes crt{0%{transform:rotate(-6deg)}60%,100%{transform:rotate(0)}}
+.cr-screw{animation:crsc 2s ease-in-out infinite}@keyframes crsc{50%{transform:rotate(180deg)}}
+.cr-home{animation:crh 2.4s ease-in-out infinite}@keyframes crh{0%{transform:translate(150px,40px)}45%{transform:translate(24px,40px)}75%,100%{transform:translate(24px,74px)}}
+.cr-ok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok,#2ee59d);color:#000;font-weight:900;animation:crz .4s}
+@media (prefers-reduced-motion:reduce){.cr *{animation:none!important}}`;
+let CR=null;
+function crKind(script){const s=String(script||'').trim();if(/^(FUSED_SELFTEST|FUSED_MOTOR_NOISE|FUSED_SETUP)/i.test(s))return null;const lines=s.split('\n').map(x=>x.trim());
+ for(const k of CALRUN)for(const l of lines)if(k[0].test(l))return k;return null}
+function crPaint(){if(!CR)return;let el=document.getElementById('crun');if(!el){el=document.createElement('div');el.id='crun';document.body.appendChild(el);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;el.remove();if(CR.st!=='run')CR=null}});}
+ const k=CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
+ el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'');
+ const mm=s=>s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s';
+ el2.innerHTML=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<span class="cr-ok">✓</span> ':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
+  <span style="display:flex;gap:6px"><button class="mini" data-cr="min" style="min-height:30px">${CR.min?'Expand':'Minimise'}</button><button class="mini" data-cr="close" aria-label="Close" style="min-height:30px">✕</button></span></div>
+  <div class="cr-h lbl" style="margin-top:4px">${CR.st==='fail'?(CR.err||'The printer stopped this test. See the console.'):k[3]}</div>
+  ${CR.st==='run'?`<div class="cr-a">${CR_ART[k[1]]||''}</div>`:''}
+  <div class="cr-bar"><b style="width:${pct}%"></b></div><div class="cr-st"><span>${CR.st==='run'?pct+'% · about '+mm(Math.max(0,est-sec))+' left':CR.st==='done'?'Finished in '+mm(sec):'Stopped after '+mm(sec)}</span><span>${mm(sec)}</span></div>
+  ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`}
+async function crRun(k,promise,lastLine,errCheck){if(CR&&CR.st==='run'){return promise}
+ if(!document.getElementById('crcss'))document.head.insertAdjacentHTML('beforeend','<style id="crcss">'+CR_CSS+'</style>');
+ CR={k,t0:Date.now(),st:'run',min:false,line:''};const me=CR;crPaint();
+ const tick=setInterval(()=>{if(CR!==me||me.st!=='run'||me.closed)return clearInterval(tick);me.line=lastLine()||me.line;crPaint()},1000);
+ try{await promise;const e=errCheck();me.st=e?'fail':'done';me.err=e}catch(x){me.st='fail';me.err=x.message}
+ clearInterval(tick);if(me.closed){if(CR===me)CR=null;return}crPaint();
+ setTimeout(()=>{if(CR===me&&me.st!=='run'){document.getElementById('crun')?.remove();CR=null}},me.st==='done'?3500:9000)}
+/* ---- flicker-free refresh: patch the DOM instead of replacing it (images do not reload, focus and scroll stay) ---- */
+function morph(el,html){const t=document.createElement('template');t.innerHTML=html;morphKids(el,t.content)}
+function morphKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
+ for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
+  if(!x){a.appendChild(y);continue}
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&x.id!==y.id)){a.replaceChild(y,x);continue}
+  if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+  if(x.nodeName==='svg'||x.nodeName==='CANVAS'&&x.dataset.keep!=null){if(x.outerHTML!==y.outerHTML)a.replaceChild(y,x);continue}
+  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}
+  if((x.nodeName==='INPUT'||x.nodeName==='SELECT'||x.nodeName==='TEXTAREA')&&x!==document.activeElement){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else if(y.hasAttribute('value')&&x.value!==y.getAttribute('value'))x.value=y.getAttribute('value')}
+  if(x.nodeName==='SELECT'&&x!==document.activeElement){morphKids(x,y);const sel=y.querySelector('option[selected]');if(sel)x.value=sel.value||sel.textContent;continue}
+  morphKids(x,y)}
+ for(let i=an.length-1;i>=bn.length;i--)an[i].remove()}
 const mutedErrs=()=>store.get('errMuted',[]);
 function raiseErr(code,detail='',sev='err'){
  const info=ERR_MAP[code]||['System notice',detail||'An unexpected issue occurred.'];
@@ -301,7 +370,7 @@ function onReady(c){const mine=printers.filter(p=>conn(p)===c);if(c.mode==='rela
 async function syncPhoto(p){if(S.photo[p.id]==='busy')return;S.photo[p.id]='busy';try{const r=await rpc(p,'printer.photo');if(r&&r.jpeg){const u='data:image/jpeg;base64,'+r.jpeg;S.photo[p.id]=u;store.set('photo.'+p.id,u);paint();return}}catch(e){}S.photo[p.id]=store.get('photo.'+p.id,'')}
 async function checkUpd(p){if(S.upd[p.id]&&Date.now()-S.upd[p.id].t<300000)return;try{const u=await rpc(p,'machine.update.status');const vi=u.version_info||{};const list=Object.entries(vi).filter(([,v])=>v&&v.version&&v.remote_version&&v.version!==v.remote_version);S.upd[p.id]={t:Date.now(),list};paint()}catch(e){}}
 const op=(p,o)=>send(p,{kind:'box',box:seal(p,o)});
-function rpc(p,method,params){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});const ms=method==='machine.update.full'?120000:method==='printer.gcode.script'?60000:15000;return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},ms)})}
+function rpc(p,method,params,tmo){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});const ms=tmo?tmo:method==='machine.update.full'?120000:method==='printer.gcode.script'?60000:15000;return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},ms)})}
 function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline'){S.online[pid]=false;paint();return}
  if(code==='not_paired'&&p){toast(`${p.n||p.id} removed this phone.`,1);printers=printers.filter(x=>x!==p);savePrinters();go('home')}}
 function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)return;
@@ -762,7 +831,7 @@ function printerView(){const p=cur();if(!p)return home();const body={live:liveTa
  const ep=endpoint(p);
  const o=off(p.id);return tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}${S.tab==='live'&&!o?hwCard(p.id):''}</div>`+`<div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(p.id)}</b> · ${ep.mode==='relay'?'Worldwide Relay':'LAN'}</span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
 function render(){$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
- $('#view').innerHTML=S.view==='printer'?printerView():home();const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
+ {const V=$('#view'),h=S.view==='printer'?printerView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){V._k=key;V.innerHTML=h}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  let upAndPrint=false;const ub=$('#upbtn'),up=$('#upprint'),uf=$('#upfile');
  if(ub&&uf)ub.onclick=()=>{upAndPrint=false;uf.click()};if(up&&uf)up.onclick=()=>{upAndPrint=true;uf.click()};
  if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');toast('Uploading '+f.name+'…');try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot})}if(upAndPrint){await rpc(p,'printer.print.start',{filename:f.name});toast('Uploaded & printing');S.tab='live';render()}else{toast('Uploaded');loadFiles(p,true)}}catch(e){toast(e.message,1)}};
@@ -828,7 +897,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
   else if(t.id==='upall'){if(await confirmDlg('Install all updates?','This updates Fused OS / Klipper / Moonraker and may restart services.','Update now',false)){await rpc(p,'machine.update.full');toast('Update started');loadSys(p,true)}}
   else if(t.dataset.restart){if(await confirmDlg('Restart printer?','Active prints will be interrupted.','Restart',true)){await rpc(p,t.dataset.restart);toast('Restarting…')}}
   else if(t.dataset.svc){const sv=t.dataset.svc;if(await confirmDlg('Restart '+sv+'?','Service will restart briefly.','Restart',false)){await rpc(p,'machine.services.restart',{service:sv});toast('Restarting '+sv)}}
-  else if(t.dataset.g){if(t.dataset.confirm&&!await confirmDlg('Please confirm',t.dataset.confirm,'Continue',false))return;if(t.dataset.cal){const [k,lbl]=t.dataset.cal.split(':');S.calib={kind:k,label:lbl};render();setTimeout(()=>{if(S.calib&&S.calib.label===lbl){S.calib=null;paint()}},15000)}await rpc(p,'printer.gcode.script',{script:t.dataset.g});toast('Done');if(S.tab==='calib'){loadConsole(p,true);loadSys(p,true)}}
+  else if(t.dataset.g){if(t.dataset.confirm&&!await confirmDlg('Please confirm',t.dataset.confirm,'Continue',false))return;if(t.dataset.cal){const [k,lbl]=t.dataset.cal.split(':');S.calib={kind:k,label:lbl};render();setTimeout(()=>{if(S.calib&&S.calib.label===lbl){S.calib=null;paint()}},15000)}{const ck=crKind(t.dataset.g),pr=rpc(p,'printer.gcode.script',{script:t.dataset.g},ck?Math.max(120000,ck[4]*3000):undefined);if(ck){let er='';crRun(ck,pr.catch(x=>{er=x.message}),()=>'',()=>er)}await pr;if(!ck)toast('Done')}if(S.tab==='calib'){loadConsole(p,true);loadSys(p,true)}}
   else if(t.dataset.estop){if(await confirmDlg('Emergency stop?','Klipper stops immediately. The print is lost and the printer needs a restart.','Stop now',true)){await rpc(p,'printer.emergency_stop');toast('Emergency stop sent')}}
   else if(t.dataset.remove){if(await confirmDlg('Remove '+(p.n||p.id)+'?','This phone stops receiving updates. You can add it again with a new code.','Remove',true)){op(p,{op:'unpair'});printers=printers.filter(x=>x!==p);savePrinters();go('home')}}}
  catch(x){toast(x.message,1)}});

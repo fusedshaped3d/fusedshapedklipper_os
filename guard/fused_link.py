@@ -460,7 +460,7 @@ class Link(threading.Thread):
         if meth == "printer.print.start":
             return self.mr._req("/printer/print/start?filename=" + q(str(p.get("filename", ""))), b"{}")
         if meth == "printer.gcode.script":
-            return self.mr.gcode(str(p.get("script", "")))
+            return self.mr.gcode(str(p.get("script", "")), timeout=900)   # calibrations (PID, mesh, shaper) take minutes
         if meth == "server.gcode_store":
             return self.mr._req("/server/gcode_store?count=%d" % min(max(1, int(p.get("count", 50))), 200))
         if meth == "printer.gcode.help":
