@@ -24,6 +24,10 @@ jobs:
           mkdir -p build && cd build
           cp ../app/android/capacitor.config.json .
           mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/*.png ../app/native.js ../app/firebase-config.js ../app/vendor www/
+          # the app's own version must be set BEFORE "cap add/sync" copies www into the APK
+          VER=$(cat ../VERSION)
+          sed -i "s/const APP_VER='[^']*'/const APP_VER='$VER'/" www/index.html
+          grep -q "const APP_VER='$VER'" www/index.html
           npm init -y >/dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/push-notifications@6
           if [ -n "$FIREBASE_WEB_CONFIG" ]; then
@@ -68,7 +72,6 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_B64 secret not set: APK signed with a temporary key, so each new build needs an uninstall before installing (see app/android/README.md)"
           fi
           VER=$(cat ../VERSION)
-          sed -i "s/const APP_VER='[^']*'/const APP_VER='$VER'/" www/index.html
           sed -i "s/versionName \"1.0\"/versionName \"$VER\"/; s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
       - name: App icon
         run: |
