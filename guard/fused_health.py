@@ -490,7 +490,24 @@ class Health(threading.Thread):
 
     def _selftest(self, quick=False, only=None, calib=(), setup=False):
         G = self.mr.gcode
-        objs = self.mr.objects()
+        # Klipper may still be starting (after an update, a restart or Fused Revive): wait for it, otherwise
+        # every part would look "missing" and the test would finish at once with skips
+        for _ in range(45):
+            try:
+                if (self.mr._req("/server/info", timeout=5) or {}).get("klippy_state") == "ready":
+                    break
+            except Exception:
+                pass
+            self.var("state", "running: waiting for Klipper to be ready"); time.sleep(2)
+        objs = []
+        for _ in range(6):                                  # the object list can lag right after a restart
+            try:
+                objs = self.mr.objects()
+            except Exception:
+                objs = []
+            if objs:
+                break
+            time.sleep(2)
         st = lambda *o: self.mr.query(*o)
         cfgset = (st("configfile").get("configfile") or {}).get("settings", {})
         rep = []; self._rep = rep
@@ -666,17 +683,30 @@ class Health(threading.Thread):
             return {"status": "fail" if bad else "pass", "detail": ("failed: " + ", ".join(bad) + "; ") * bool(bad) + ", ".join(out)}
 
         def accel():
-            ac = [o for o in objs if o.split(" ")[0] in ("adxl345", "lis2dw", "lis3dh", "mpu9250", "icm20948")]
+            ac = [o for o in objs if o.split(" ")[0] in ("adxl345", "lis2dw", "lis3dh", "mpu9250", "mpu6050", "mpu6500", "icm20948", "bmi160", "beacon", "cartographer")]
             if not ac:
                 return {"status": "skip", "detail": "no accelerometer", "missing": [{"part": "Accelerometer", "where": "toolhead board SPI or USB", "config": "[adxl345]", "why": "accelerometer check"}]}
-            G("ACCELEROMETER_QUERY")
-            for line in reversed(self.console(20)):
-                m = re.search(r"\(x, y, z\): ([-\d.]+), ([-\d.]+), ([-\d.]+)", line)
-                if m:
-                    g = math.sqrt(sum(float(v) ** 2 for v in m.groups())) / 9806.65
-                    err = abs(g - 1) * 100; self.add("accel.g", err)
-                    return {"status": "warn" if err > 10 else "pass", "detail": "reads %.2f g" % g}
-            return {"status": "fail", "detail": "no reading"}
+            out, bad = [], []
+            for chip in ac:                                 # every accelerometer, by name when there are several
+                nm = chip.split(" ", 1)[1] if " " in chip else ""
+                if chip.split(" ")[0] in ("beacon", "cartographer"):
+                    out.append(chip.split(" ")[0]); continue
+                try:
+                    G("ACCELEROMETER_QUERY" + (" CHIP=" + nm if nm else ""))
+                except Exception as e:
+                    bad.append("%s: %s" % (chip, str(e)[:60])); continue
+                for line in reversed(self.console(20)):
+                    m = re.search(r"\(x, y, z\): ([-\d.]+), ([-\d.]+), ([-\d.]+)", line)
+                    if m:
+                        g = math.sqrt(sum(float(v) ** 2 for v in m.groups())) / 9806.65
+                        err = abs(g - 1) * 100; self.add("accel.g", err)
+                        (bad if err > 25 else out).append("%s %.2f g" % (chip.split(" ")[0] if not nm else nm, g))
+                        break
+                else:
+                    bad.append("%s: no reading" % chip)
+            if bad:
+                return {"status": "fail" if not out else "warn", "detail": "; ".join(bad + out)}
+            return {"status": "pass", "detail": "reads " + ", ".join(out)}
 
         def filament():
             fs = [o for o in objs if o.startswith(("filament_switch_sensor", "filament_motion_sensor", "hall_filament_width_sensor"))]
@@ -688,6 +718,13 @@ class Health(threading.Thread):
 
         def camera():
             url = self.cfg.get("snapshot_url", "").strip()
+            if not url:                                     # cameras added in Moonraker / the dashboard count too
+                try:
+                    cams = [c for c in (self.mr._req("/server/webcams/list", timeout=5) or {}).get("webcams", []) if c.get("enabled", True)]
+                    u = (cams[0].get("snapshot_url") or "") if cams else ""
+                    url = ("http://127.0.0.1" + u) if u.startswith("/") else u
+                except Exception:
+                    url = ""
             if not url:
                 return {"status": "skip", "detail": "no camera", "missing": [{"part": "Chamber camera", "where": "USB camera looking at the plate", "config": "snapshot_url = …  (guard.conf)", "why": "camera checks and AI Guard"}]}
             with urllib.request.urlopen(url, timeout=6) as r:

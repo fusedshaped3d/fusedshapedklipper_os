@@ -449,6 +449,7 @@ button:active:not(:disabled){transform:scale(.97)}
 .edhl{position:absolute;inset:0;margin:0;padding:12px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre;tab-size:2;overflow:hidden;color:var(--ink);pointer-events:none;min-height:60vh;max-height:70vh}
 .edhl i{font-style:normal}.edhl .hs{color:#ff9f43;font-weight:700}.edhl .hs b{color:#ffb86b}.edhl .hsn{color:#ffd29a;font-weight:600}.edhl .hk{color:#61c1ff}.edhl .hd{color:var(--mu)}.edhl .hn{color:#c3a6ff}.edhl .hb{color:#ff79c6}.edhl .hp{color:#50e3a4}.edhl .hc{color:#6f7a90;font-style:italic}.edhl .hg{color:#ffd166;font-weight:600}.edhl .hj{color:#ff79c6}.edhl .hpar{color:#7fd6ff}
 .cambar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camgrid2 .cam{min-height:0}
+.up-last{margin-top:6px;font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}.up-bar b{transition:width .6s var(--e-std)}
 </style>
 </head>
 <body>
@@ -953,7 +954,7 @@ async function init(){
  if(info&&info.klippy_state&&info.klippy_state!=='ready'){S.status.webhooks={state:info.klippy_state,state_message:info.klippy_state_message||'Klipper is not ready'};S.conn=true;render();return}
  S.objects=(await api.rpc('printer.objects.list')).objects||[];
  const subs={};for(const n of S.objects){const t=n.split(' ')[0];
-  if(['webhooks','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','mmu_machine','mmu_encoder mmu_encoder','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^AFC/.test(t)||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
+  if(['webhooks','idle_timeout','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','mmu_machine','mmu_encoder mmu_encoder','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^AFC/.test(t)||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
  if(S.objects.includes('configfile'))subs.configfile=['settings','save_config_pending','save_config_pending_items'];
  const r=await api.rpc('printer.objects.subscribe',{objects:subs});S.status={};merge(r.status||{});classify();
  try{const ts=await api.rpc('server.temperature_store',{include_monitors:false});const n=Math.min(600,...Object.values(ts).map(v=>(v.temperatures||[]).length));if(n>1&&isFinite(n)){const t1=Date.now();S.tt=[...Array(n)].map((_,i)=>t1-(n-1-i)*1000);S.th={};for(const k in ts)S.th[k]={t:ts[k].temperatures.slice(-n),g:(ts[k].targets||[]).slice(-n)}}}catch(e){}
@@ -962,7 +963,7 @@ async function init(){
 async function start(a,quiet){if(api&&api!==a)api.close();api=a;S.conn=false;S.mode=a.kind;S.tt=[];S.th={};paintBar();
  try{await a.open();await init();if(!quiet)toast(a.kind==='demo'?'Demo printer running: 8-tool toolchanger':'Connected to '+a.url,'ok')}
  catch(e){if(!quiet)toast(e.message,'err');paintBar()}}
-async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err')}}
+async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script},/^(PID_CALIBRATE|BED_MESH|SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_|QUAD_GANTRY|Z_TILT|SCREWS_TILT|G28|PROBE|CALIBRATE|AUTOTUNE|DELTA)/im.test(script)?30*60e3:120e3)}catch(e){if(/timed out/.test(e.message))addLog('// still running on the printer: '+script.split('\n')[0],'in');else addLog('!! '+e.message,'err')}}
 /* ---- calibration run pop-up: zooms in when a test starts, own animation per test, live progress, result ---- */
 const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VIBRATION_SWEEP)/i,'shaper','Input shaper',' Shaking the toolhead through 5-130 Hz and measuring the vibration',70],
  [/^FUSED_BELT_TEST/i,'belts','Belt tension','Plucking both belts and comparing their vibration',60],
@@ -1050,8 +1051,10 @@ function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at
 
 /* calibration commands open the run pop-up (not during the guided setup / self-test, which has its own screens) */
 const _G0=G;G=async function(script){const k=crKind(script);if(!k||S.stw||(typeof busyPrint==='function'&&busyPrint()&&k[1]!=='home'))return _G0(script);
- const mark=S.log[S.log.length-1],p=_G0(script);
- crRun(k,p,()=>{for(let i=S.log.length-1;i>=0&&S.log[i]!==mark;i--){const l=S.log[i];if(l.k!=='out'&&String(l.t).trim())return String(l.t).replace(/^\/\/\s*/,'').split('\n')[0]}return ''},
+ const mark=S.log[S.log.length-1],p=_G0(script),busy=()=>(S.status.idle_timeout||{}).state==='Printing';
+ // finished = the request returned AND the printer is no longer busy (a long test can outlive the request)
+ const done=p.then(async()=>{const t=Date.now();await new Promise(r=>setTimeout(r,600));while(busy()&&Date.now()-t<30*60e3)await new Promise(r=>setTimeout(r,1000))});
+ crRun(k,done,()=>{for(let i=S.log.length-1;i>=0&&S.log[i]!==mark;i--){const l=S.log[i];if(l.k!=='out'&&String(l.t).trim())return String(l.t).replace(/^\/\/\s*/,'').split('\n')[0]}return ''},
   ()=>{const i=S.log.indexOf(mark);const e=S.log.slice(i+1).find(l=>l.k==='err');return e?String(e.t).replace(/^!!\s*/,''):''});return p};
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
 async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar()}
@@ -1606,8 +1609,8 @@ const updView=()=>{const u=S.upr;if(!u)return '';const fin=u.done,err=u.err,dur=
  const steps=UPD_STEPS.filter(x=>x[0]!=='done').map(([k,l,d],i)=>{const stt=err&&i===u.si?'fail':i<u.si||fin?'ok':i===u.si?'run':'wait';return `<li class="up-s ${stt}"><span class="up-i">${stt==='ok'?icon('check'):stt==='fail'?icon('x'):stt==='run'?'<i class="up-spin"></i>':`<b>${i+1}</b>`}</span><span><b>${esc(l)}</b><span class="lbl">${stt==='run'&&u.cur&&/download|install|restart/.test(k)?esc(u.cur)+' · ':''}${esc(k==='backup'&&u.bak?u.bak:k==='save'&&u.saved?`${u.saved} settings saved`:d)}</span></span></li>`}).join('');
  const what=u.names.map(n=>{const c=(u.commits[n]||[]);return `<div class="up-n"><b>${esc(n)}</b> <span class="mono lbl">${esc(u.from[n]||'?')} → ${esc(u.now?.[n]||u.to[n]||'?')}</span>${c.length?`<ul>${c.slice(0,8).map(x=>`<li>${esc(x.subject)}</li>`).join('')}</ul>`:''}</div>`}).join('');
  return `<div class="row sp"><h3>${fin?icon('check'):err?icon('warn'):icon('refresh')} ${fin?'Update complete':err?'Update stopped':'Updating '+esc(u.label)}</h3>${fin||err?`<button class="ib" data-act="updclose" aria-label="Close">${icon('x')}</button>`:''}</div>
-  <div class="up-bar ${fin?'ok':err?'fail':'run'}"><b style="width:${fin?100:u.pct||3}%"></b></div><div class="row sp lbl" style="margin-top:4px"><span>${fin?'Done':err?'Stopped':UPD_STEPS[u.si][1]+'…'}</span><span>${fin?100:u.pct||0}% · ${dur<60?dur+' s':Math.floor(dur/60)+' min '+dur%60+' s'}</span></div>
-  ${fin?`<div class="up-done">${icon('check')}</div>`:''}
+  <div class="up-bar ${fin?'ok':err?'fail':'run'}"><b style="width:${fin?100:u.pct||3}%"></b></div><div class="row sp lbl" style="margin-top:4px"><span>${fin?'Done':err?'Stopped':UPD_STEPS[u.si][1]+'…'}</span><span>${fin?100:Math.round(u.pct||0)}% · ${dur<60?dur+' s':Math.floor(dur/60)+' min '+dur%60+' s'}</span></div>
+  ${!fin&&!err&&u.log.length?`<div class="up-last mono">${esc(u.log[u.log.length-1].m.slice(0,140))}</div>`:''}${fin?`<div class="up-done">${icon('check')}</div>`:''}
   <ol class="up-l">${steps}</ol>
   ${err?`<div class="card" style="border-color:var(--er);margin-top:10px"><b>${esc(err)}</b><p class="lbl" style="margin-top:4px">Nothing is lost: your settings and printer.cfg were saved first${u.bak?' ('+esc(u.bak)+')':''}. You can try again; the log below shows what happened.</p></div>`:''}
   ${fin||err?`<details ${fin?'open':''} style="margin-top:10px"><summary><b>What changed</b></summary>${what}</details>`:''}
@@ -1616,14 +1619,18 @@ const updView=()=>{const u=S.upr;if(!u)return '';const fin=u.done,err=u.err,dur=
 function updPaint(){const u=S.upr;if(!u)return;let d=$('#updlg');if(!d){dlg('<div id="updlg"></div>');d=$('#updlg');const m=$('#modal');m.onclick=e=>{if(e.target.closest('[data-act]'))return};}
  const op=[...d.querySelectorAll('details')].map(x=>x.open);d.innerHTML=updView();d.querySelectorAll('details').forEach((x,i)=>{if(op[i]!==undefined&&i>0)x.open=op[i]})}
 const waitReady=async ms=>{const t=Date.now();while(Date.now()-t<ms){if(S.conn&&kstate()==='ready')return true;await new Promise(r=>setTimeout(r,1500))}return false};
-async function updRun(){const u=S.upr;S.busy=true;try{
+async function updWaitApp(n){const t=Date.now();while(Date.now()-t<15*60e3){await new Promise(r=>setTimeout(r,4000));if(!S.conn)continue;try{await loadUpdates();const v=(S.updates?.version_info||{})[n];if(v&&!updAvail(v)&&!(S.updates?.busy))return true}catch(e){}}return false}
+function updCreep(){clearInterval(S.updCr);S.updCr=setInterval(()=>{const u=S.upr;if(!u||u.done||u.err){clearInterval(S.updCr);return}
+ const cap={save:8,backup:14,download:58,install:86,restart:93,verify:99}[(UPD_STEPS[u.si]||[])[0]]||99;if((u.pct||0)<cap){u.pct=Math.min(cap,(u.pct||0)+Math.max(.15,(cap-(u.pct||0))*.025));updPaint()}},600)}
+async function updRun(){const u=S.upr;S.busy=true;updCreep();try{
   if(u.si<=0){updSet('save');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fused.')&&!/^fused\.(updRun|log)/.test(k)){const v=localStorage.getItem(k);if(v&&v.length<150000)data[k]=v}}
    try{await api.rpc('server.database.post_item',{namespace:'fused',key:'ui_backup',value:{t:Date.now(),version:u.from['fused-os']||'',data}})}catch(e){u.log.push({t:Date.now(),m:'Settings stay saved in this browser ('+e.message+')'})}
    u.saved=Object.keys(data).length;await new Promise(r=>setTimeout(r,500))}
   if(u.si<=1){updSet('backup');const ts=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14),dest=`backups/printer-before-update-${ts.slice(0,8)}_${ts.slice(8,12)}.cfg`;
    try{await api.rpc('server.files.copy',{source:'config/printer.cfg',dest:'config/'+dest});u.bak=dest}catch(e){u.log.push({t:Date.now(),m:'printer.cfg backup skipped: '+e.message})}await new Promise(r=>setTimeout(r,400))}
   if(u.si<=4){updSet('download',{pct:Math.max(u.pct||0,30)});for(const n of u.names){if((u.okn||[]).includes(n))continue;u.cur=n;updPaint();
-    try{await api.rpc('machine.update.upgrade',{name:n})}catch(e){if(/connect|closed|socket|timeout|lost/i.test(e.message)||!S.conn){u.log.push({t:Date.now(),m:n+': the printer restarted during the update, waiting for it…'});updSet('restart')}else throw e}
+    // an update takes minutes (git, pip, apt): wait for Moonraker to finish it, never assume it is done after a timeout
+    try{await api.rpc('machine.update.upgrade',{name:n},25*60e3)}catch(e){if(/connect|closed|socket|timed out|lost|not connected/i.test(e.message)||!S.conn){u.log.push({t:Date.now(),m:n+': the printer restarted during the update, waiting for it…'});updSet('restart');await updWaitApp(n)}else throw e}
     u.okn=[...new Set([...(u.okn||[]),n])];updSave()}}
   updSet('restart',{pct:Math.max(u.pct||0,92)});await waitReady(5000);
   updSet('verify',{pct:95});const ok=await waitReady(180000);await loadUpdates();const vi=S.updates?.version_info||{};u.now={};for(const n of u.names)u.now[n]=vi[n]?.version||u.to[n];
@@ -2818,9 +2825,9 @@ Object.assign(A,{stend:()=>{stEnd('ended because the Fused service was not answe
  stsvc:async b=>{if(b)b.disabled=true;try{await api.rpc('machine.services.restart',{service:'fused-guard'});toast('Fused service restarted','ok');stEnd('the Fused service was restarted');S.stw.phase='prep';stwRender()}catch(e){toast('Could not restart it from here ('+e.message+'). Run: sudo systemctl restart fused-guard','err');if(b)b.disabled=false}}});
 function stwRender(){const w=S.stw;let el=$('#stw');if(!w){el?.remove();$('#stwpill')?.remove();return}
  if(w.phase==='run'){const r=HV()?.report||{},sig=(r.steps||[]).length+'|'+(r.current?.id||'')+'|'+(HV()?.state||'')+'|'+(r.time||'');if(sig!==w.sig){w.sig=sig;w.lastChange=Date.now()}w.lastChange=w.lastChange||Date.now();
-  const cid=r.current?.id||'',lim=ST_QUICK.has(cid)||!cid?75e3:ST_LONG.has(cid)?20*60e3:8*60e3,age=Date.now()-w.lastChange;w.never=w.started&&!r.running&&(+r.time||0)*1000<(w.t0||0)-5000;
+  const cid=r.current?.id||'',lim=ST_QUICK.has(cid)||!cid?75e3:ST_LONG.has(cid)?20*60e3:8*60e3,age=Date.now()-w.lastChange;w.never=w.started&&!r.running&&(+r.started||+r.time||0)*1000<(w.t0||0)-5000;
   w.stuck=!w.stopping&&(age>lim||(w.never&&age>25e3));if(w.stuck)stSvc()}
- const {running,steps,plan}=stwSteps();if(running&&w.phase!=='run'){w.phase='run';w.t0=w.t0||Date.now()}if(!running&&w.phase==='run'&&(w.started||w.stopping)&&HV()?.report&&!HV().report.running&&!w.never){w.phase='done';w.stopping=0}
+ const {running,steps,plan}=stwSteps();if(running&&w.phase!=='run'){w.phase='run';w.t0=w.t0||Date.now()}if(!running&&w.phase==='run'&&(w.started||w.stopping)&&HV()?.report&&!HV().report.running&&!w.never&&((+HV().report.started||+HV().report.time||0)*1000>=(w.t0||0)-5000||w.stopping)){w.phase='done';w.stopping=0}
  if(w.hidden){el?.remove();let p=$('#stwpill');if(!p){document.body.insertAdjacentHTML('beforeend','<button id="stwpill" class="stw-pill" data-act="stshow"></button>');p=$('#stwpill')}p.innerHTML=w.phase==='run'?`<span class="stb run"></span> Self-test ${steps.length}/${plan.length||'…'}`:`${stBadge(HV()?.report?.result==='pass'?'pass':HV()?.report?.result||'wait')} Self-test results`;return}
  $('#stwpill')?.remove();
  if(!el){document.body.insertAdjacentHTML('beforeend','<div id="stw" class="stw" role="dialog" aria-modal="true" aria-label="Printer self-test"><div class="stw-box"><div class="stw-top"><div class="stw-steps"></div><button class="ib" data-act="stclose" aria-label="Close">'+icon('x')+'</button></div><div class="stw-body"></div></div></div>');el=$('#stw')}
