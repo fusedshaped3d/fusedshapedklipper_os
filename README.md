@@ -1,58 +1,133 @@
-# Fused OS — v0.7
+# Fused OS
 
-A Klipper-based printer OS by PHEONIXLOGOS 3D: one dashboard for the browser and the printer's touchscreen, with toolchanger support, Fused Guard failure detection, power-loss recovery and over-the-air updates.
+**A Klipper-based 3D printer OS by [PHEONIXLOGOS 3D](https://pheonixlogos3d.in)** — one dashboard for the browser and the printer's touchscreen, a phone app with worldwide remote access, AI failure detection, automatic recovery and power-loss recovery.
 
+Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK](https://github.com/fusedshaped3d/fusedshapedklipper_os/releases/download/app-latest/Fused-app.apk)
+
+---
+
+## Contents
+- [What Fused OS does](#what-fused-os-does)
+- [New printer: install step by step](#new-printer-install-step-by-step)
+- [Phone app: install, pair, use](#phone-app-install-pair-use)
+- [Multi-colour units (MMU / AFC)](#multi-colour-units-mmu--afc)
+- [Slicer setup](#slicer-setup)
+- [Troubleshooting](#troubleshooting)
+- [Technical details and changelog](#dashboard-v02-mainsail--fluidd-style)
+
+## What Fused OS does
+
+| Area | Features |
+|---|---|
+| **Dashboard** | Browser and touchscreen UI (port 80), live temperatures and motion, files, history, console, macros, update check, pop-ups for every error and detection |
+| **Phone app** | Bambu Handy / Creality style: live camera, status, controls, files, start print and upload G-code from the phone, console, calibration, AI Guard, notifications with the app closed, works from anywhere (no port forwarding) |
+| **AI Guard** | Camera + sensor fusion: spaghetti, clogs, plate moved, foreign object, AI first-layer score, detachment, layer shift, camera frozen, extruder stall; pauses and sends the photo to the app |
+| **Smart maintenance** | Reminders from real use: print hours, km travelled, metres of filament, abrasive filament, hot-end hours, prints, tool changes |
+| **Watch & Health** | Heater thermal models (detached heater, stuck MOSFET, loose thermistor), TMC driver faults, skipped steps, wear forecasting, self-test |
+| **Fused Revive** | Automatic recovery: firmware restart, Klipper and Moonraker restart after a shutdown or crash, no SSH needed |
+| **Power-loss recovery** | Saves every layer in one atomic write; resumes at the exact layer with the saved Z, E, offsets, tool, mesh and excluded objects |
+| **Calibration** | Input shaper, belt tension with animated results, motor noise tuning (TMC), PID, bed mesh, screws tilt, Z offset, mandatory first-time setup wizard |
+| **Multi-tool / multi-colour** | Toolchanger (up to 8 tools), spools, backup spool on runout; full Happy Hare and AFC support (ERCF, Box Turtle, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS); auto-detects CFS, ACE, extra nozzles, fans, filament sensors and heaters |
+| **Updates** | Printer: OTA from the Updates page. Phone: one-tap "Update now" inside the app |
+
+## New printer: install step by step
+
+You need: a Raspberry Pi (3B+, 4 or 5) or similar Linux board, a microSD card (16 GB+), the printer's control board, and optionally a USB or Pi camera.
+
+**Step 1 — Flash the operating system.**
+Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose *Raspberry Pi OS Lite (64-bit)*, and in the settings set a hostname (for example `fused`), your Wi-Fi, a user name and password, and turn on SSH. Write the card, put it in the Pi and power it on.
+
+**Step 2 — Connect to the Pi.** From a computer on the same Wi-Fi:
+```bash
+ssh <user>@fused.local
 ```
-fused-os/
-├── dashboard/               Fused UI (index.html, PWA manifest, service worker), served from here
-├── klipper/                 Config pack: include fused/fused.cfg from printer.cfg
-│   ├── fused.cfg            entry point
-│   ├── fused_plr.cfg        power-loss recovery
-│   ├── fused_guard.cfg      AI Guard state and triggers
-│   ├── fused_led.cfg        status lighting
-│   ├── fused_calib.cfg      resonance, belts, vibration sweeps
-│   ├── fused_tools.cfg      toolchanger: offsets, preheat, spools, backup spool, mesh modes
-│   ├── fused_health.cfg     self-test and predictive maintenance
-│   ├── fused_watch.cfg      motor and heater fault detection
-│   ├── fused_dry.cfg        filament dryer (optional)
-│   └── probes/              eddy probe templates
-├── guard/                   fused-guard service: Guard, Analysis, Tools, Health, Watch, NFC
-├── moonraker/               OTA update entry, notifications template
-├── nginx/fused-ui           serves the dashboard on port 80
-└── scripts/                 install.sh, kiosk.sh
+
+**Step 3 — Install Klipper, Moonraker and Mainsail** with KIAUH (choose *Install* → Klipper, Moonraker, Mainsail, Crowsnest for the camera):
+```bash
+sudo apt update && sudo apt install -y git
+git clone https://github.com/dw-0/kiauh.git && ./kiauh/kiauh.sh
 ```
 
-## Install on a Raspberry Pi
+**Step 4 — Flash Klipper firmware to the printer board.**
+```bash
+cd ~/klipper && make menuconfig     # pick your board's MCU, e.g. RP2040/RP2350 or STM32
+make
+```
+Copy `out/klipper.bin` / `klipper.uf2` to the board as its manual describes (for RP2040/RP2350: hold BOOTSEL, plug in USB, `make flash FLASH_DEVICE=2e8a:000f`). Then find the serial path with `ls /dev/serial/by-id/` and put it in `printer.cfg` under `[mcu] serial:`.
 
-1. **Pi OS and Klipper.** Flash *Raspberry Pi OS Lite (64-bit)* with Raspberry Pi Imager (set hostname, Wi-Fi, user and SSH there). SSH in, then install Klipper, Moonraker and Mainsail with KIAUH:
-   ```bash
-   sudo apt update && sudo apt install -y git
-   git clone https://github.com/dw-0/kiauh.git && ./kiauh/kiauh.sh
-   ```
-2. **Firmware for the RP2350B board.** Mainline Klipper supports the RP2350 and the RP2350B's extra pins:
-   ```bash
-   cd ~/klipper && make menuconfig   # Raspberry Pi RP2040/RP235x, rp2350, No bootloader, USBSERIAL
-   make
-   ```
-   Hold BOOTSEL, plug the board into the Pi by USB, then `make flash FLASH_DEVICE=2e8a:000f` (or copy `out/klipper.uf2` to the RPI-RP2 drive). Find it with `ls /dev/serial/by-id/` and put that path in `[mcu] serial:`.
-3. **Toolchanger plugin.** Install klipper-toolchanger (viesturz) and set up your `[toolchanger]` and `[tool T0]`…`[tool T7]` sections. Fused OS reads the `toolchanger` and `tool Tn` objects.
-4. **Fused OS:**
-   ```bash
-   git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git ~/fused-os
-   ~/fused-os/scripts/install.sh                 # add --tailscale and/or --kiosk if wanted
-   ```
-   Open `http://<pi-address>/`. Mainsail stays available on port 81.
+**Step 5 — Set up `printer.cfg`** for your printer (steppers, heaters, probe, fans). Start from your printer's or board's example config. For a toolchanger, also install [klipper-toolchanger](https://github.com/viesturz/klipper-toolchanger) and add `[toolchanger]` and `[tool T0]`…`[tool T7]`.
 
-The installer:
-- links the config pack into `~/printer_data/config/fused/` and adds `[include fused/fused.cfg]` to printer.cfg
-- serves the dashboard straight from `~/fused-os/dashboard` on port 80 (Mainsail or Fluidd moves to port 81, with a backup of its nginx file)
-- installs and starts the `fused-guard` service (Guard, Tools, Health, Watch)
-- registers OTA updates and the print queue with Moonraker
+**Step 6 — Install Fused OS:**
+```bash
+git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git ~/fused-os
+~/fused-os/scripts/install.sh        # optional: --kiosk for a touchscreen, --tailscale for VPN access
+```
+The installer links the config pack into `~/printer_data/config/fused/`, adds `[include fused/fused.cfg]` to `printer.cfg`, serves the dashboard on port 80 (Mainsail moves to port 81), installs the `fused-guard` service, allows Fused Revive to restart Klipper/Moonraker, and registers OTA updates.
 
-Then set up your slicer:
-- turn on "Label objects" (the installer also turns on Moonraker's `enable_object_processing`, so exclude-object works for files from any slicer)
-- add this to the after-layer-change G-code: `_FUSED_PLR_SAVE LAYER={layer_num} Z={layer_z}`
-- add `FUSED_PLR_CLEAR` at the end of PRINT_END and CANCEL_PRINT
+**Step 7 — Open the dashboard** at `http://fused.local/` (or the Pi's IP address). The **first-time setup wizard** starts by itself: self-test, homing, PID, bed mesh, input shaper, belts and motor noise. Finish it (or skip and run it later from Calibration).
+
+**Step 8 — Set up your slicer** (see [Slicer setup](#slicer-setup)) and the phone app (below).
+
+**Step 9 — Keep it updated:** dashboard → *Updates* → *Check for updates* → *Update*. The phone app updates itself from inside the app.
+
+## Phone app: install, pair, use
+
+**Install (Android).** On the phone, download [Fused-app.apk](https://github.com/fusedshaped3d/fusedshapedklipper_os/releases/download/app-latest/Fused-app.apk), open it and allow *Install unknown apps* when Android asks. iPhone and other phones: open the printer's relay page in the browser and use *Add to Home Screen* (works as a web app; notifications only while it is open).
+
+**Pair with a printer.**
+1. On the printer dashboard, open **Connect phone**. A QR code appears.
+2. In the app, tap **+** and scan the code (or paste the pairing link).
+3. Done. Up to 3 phones per printer; the first one is the owner, others can be set to watch-only.
+
+No accounts, keys, router settings or port forwarding are needed: the app connects through the built-in Fused relay with end-to-end encryption, on Wi-Fi or mobile data, anywhere in the world.
+
+**Using the app** (bottom bar):
+
+| Tab | What you can do |
+|---|---|
+| **Live** | Live camera (adapts to your connection), progress, layer, time left, temperatures, pause / resume / cancel, exclude objects, detected hardware (multi-colour system, extra nozzles, fans, filament sensors) |
+| **Files** | Browse and search G-code with thumbnails, start a print, upload G-code from the phone (up to 12 MB), upload & print, print queue |
+| **Control** | Temperatures and material presets, filament type picker, jog X/Y/Z and home, Z-offset babystep, extrude / retract, load / unload / change filament, speed, flow and fans, lights, toolchanger and spools, filament dryer, power plugs, power-loss recovery, timelapse, emergency stop |
+| **AI & Calib** | AI Guard on/off and per-check settings, alerts and false-alarm feedback, full calibration session, input shaper, belts, PID, mesh, console with history and macros |
+| **History** | Past prints, time and filament used |
+| **System** | Host info, services, updates, restart Klipper / Moonraker / firmware |
+
+**Status tag** on each printer: *Printing, Heating, Hot, Busy, Idle, Paused, Finished, Failed, Error, Offline*. When a printer is switched off it shows **Offline** and its controls lock; when it comes back it reconnects and unlocks by itself.
+
+**Notifications**: print started / finished / failed / paused, AI Guard alerts and hardware faults arrive even with the app closed (Android). Change them in the app's notification settings.
+
+**App updates**: when a new version is out, the app shows **Update now** on the home screen. Tap it, then tap *Install* in Android's screen. Printers and settings are kept. (If you installed a test build from before v0.17, uninstall it once; after that every update installs in place.)
+
+## Multi-colour units (MMU / AFC)
+
+Fused OS recognises the unit by itself and shows it in the dashboard (**Filament & colours**) and in the app (**Control** and **Live**):
+
+| Software | Units | What you can do |
+|---|---|---|
+| **Happy Hare** (`[mmu]`) | ERCF, Tradrack, EMU, BTT ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS, Box Turtle and other Happy Hare units (name read from `mmu_machine`) | Gate grid with colour, material and tool, load / select / eject / check / preload a gate, edit material, colour, name, temperature, Spoolman ID, availability, tool → gate map, home, unload, check all gates, unlock / recover / resume after an MMU pause |
+| **AFC** (`[AFC]`) | Box Turtle, Night Owl, QuattroBox, ViViD and other AFC units | Lane grid with colour, material, weight and tool, load (CHANGE_TOOL) / eject (LANE_UNLOAD) a lane, edit material, colour, weight, Spoolman ID, tool map, prep lanes, unload tool, resume after an AFC error |
+
+Errors from the unit pop up with their own codes (MM-101 … MM-108). From the phone, MMU commands go through the same encrypted link and owner-only permissions as every other control.
+
+## Slicer setup
+
+- Turn on **Label objects** (exclude object works for every slicer; the installer turns on Moonraker's object processing).
+- After-layer-change G-code: `_FUSED_PLR_SAVE LAYER={layer_num} Z={layer_z}` (power-loss recovery).
+- End of `PRINT_END` and `CANCEL_PRINT`: `FUSED_PLR_CLEAR`.
+- Optional (skipped-step check): `FUSED_STEP_REF` right after `G28` in `PRINT_START`, and `FUSED_STEP_CHECK` before `M84` in `PRINT_END`.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "MCU shutdown" / "Klipper error" | Fused Revive restarts the firmware, then Klipper and Moonraker automatically within ~10 s. If it gives up (more than 6 times in an hour), there is a real hardware fault: check wiring, the thermistor and the USB cable. |
+| Printer shows Offline in the app | Check the printer is on and has internet. It reconnects by itself; pull down / reopen the app to retry at once. |
+| Camera black in the app | Check the camera works in the dashboard (Crowsnest). The app uses the first camera in Moonraker. |
+| Power cut during a print | Power on, open Control → **Power-loss Recovery** → *Resume print*. Make sure the part is still stuck to the bed. |
+| App update says "Allow install unknown apps" | Allow it for Fused once in Android settings, go back and tap Update now again. |
+| Update shows version 0.0.0 on the printer | The repository needs a release tag for the version (for example `v0.17.0`). |
+
+---
 
 In `fused_led.cfg`, set `variable_led`, `variable_count` and `variable_idle_leds` to match your LEDs. You can also change them from the Lights page.
 
@@ -197,6 +272,28 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 2. run 5-10 prints with every camera check on **notify** and watch the scores;
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
+
+## v0.17.0 - Auto-recovery, one-tap app update, hardware auto-detection, faster remote view
+
+- **Fused Revive** (`guard/fused_revive.py`): after a Klipper shutdown, a crashed Klipper or a dead Moonraker the printer recovers by itself, like a Creality K2 or Bambu: FIRMWARE_RESTART, then RESTART, then the klipper and moonraker services. Capped at `revive_max` (6) per hour so a real hardware fault cannot loop; heaters stay off after a restart. Settings in `guard.conf`: `revive`, `revive_grace`, `revive_max`, `revive_sudo` (needs passwordless `sudo systemctl`, as on MainsailOS/Raspberry Pi OS).
+- **Power-loss recovery**: every layer is saved in one single write (`plr_snap`), so a power cut can never leave values from two layers; the Z lift before homing is clamped so it never goes out of range; the step-check reference is renewed after resuming (no false "skipped steps"). Old saves are still resumed.
+- **One-tap app update** (Android): the app checks the `app-latest` release, shows "Update now", downloads the APK inside the app and opens Android's installer. For updates to install over the old app, the APK must always be signed with the same key: add the repository secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS` once (steps in `app/android/README.md`), then uninstall the old test app one last time.
+- **App**: new bottom navigation and design layer, QR scanner without the play-button overlay, filament type picker (preheats), power-loss recovery and timelapse cards, offline detection (printer switched off shows Offline, controls lock, unlock automatically when it is back), accurate status tag (Printing, Heating, Hot, Busy, Idle, Paused, Error, Offline), automatic detection of multi-material systems (AFC, MMU/ERCF, CFS, ACE, toolchanger), extra nozzles, extra fans, filament sensors and extra heaters.
+- **MMU / AFC**: Happy Hare and AFC units with a gate/lane grid, load, eject and filament editing in the dashboard and the app.
+- **Error codes**: about 50 unique codes with short descriptions (APP, UPD, LK, UP, KL, RV, PLR, MM); the app's startup self-check now runs silently and only shows a coded pop-up when something fails.
+- **Pause with a photo**: spaghetti, clogs (heater load and extruder stall now pause by default), first-layer problems, plate and foreign-object alerts pause the print; the pop-up in the app shows the camera photo, and the push notification says a photo is waiting.
+- **AI first-layer check**: after layer 1 the plate is compared with the picture taken before the print. With bed corners set, the slicer's object outlines tell where plastic must be: coverage (gaps, under-extrusion, not sticking), plastic outside the part (blobs, strings, part dragged) and line fill give a 0-100 score. A bad layer pauses the print; a good one sends a short report with the photo. Tune with `first_layer_cov`, `first_layer_stray`, `first_layer_thr` in `guard.conf`.
+- **Smart maintenance from real use** (`guard/fused_maint.py`, `fused_maint.cfg`): counts print hours, X/Y travel (km), filament (m), abrasive filament (CF/GF…), hours above 250 °C, prints and tool changes. Tasks are due at whichever limit comes first (e.g. rails: 200 h or 100 km or 90 days; nozzle: 300 h or 2.5 km filament or 300 m abrasive). Shown on the dashboard's Maintenance page and in the app (System → Maintenance, with a Done button); a push notification when something becomes due. `FUSED_MAINT_DONE TASK=rails` and `FUSED_MAINT_STATUS` work from the console.
+- **Faster remote view**: status is sent every 0.6 s and only when it changed; camera frames are resized and recompressed on the printer, two frames travel at once, and quality adapts to the connection.
+
+## v0.16.0 - Motor noise tuning, belt and shaper result pop-ups, mandatory first-time setup
+
+- **Motor noise tuning** (`FUSED_MOTOR_NOISE`, also a step of the full calibration): measures X/Y motor vibration at several speeds with the accelerometer, tries a safe grid of TMC chopper settings (through TMC Autotune when it is installed, raw fields otherwise, pwm_freq in stealthChop), rejects any setting that raises a driver fault or loses steps, and saves the quietest to `config/fused/motor_noise.cfg`. Result card with before/after bars, a speed chart and speeds to avoid, on the Calibration page and in the Resonance lab; **Undo** goes back (`FUSED_MOTOR_NOISE_UNDO`). Run current, microsteps, sense resistor, stealthChop threshold and homing are never changed.
+- **Belt check pop-up**: after a belt test, a verdict (matched / a little loose / much looser), which belt to tighten and about how far (¼, ½ or 1 turn), with an animated CoreXY drawing.
+- **Input shaper pop-up**: after SHAPER_CALIBRATE, the shaper per axis, the recommended max acceleration against yours, **Save to printer** and **Set max_accel** (written to printer.cfg after a backup: `FUSED_SET_MAX_ACCEL`).
+- **Mandatory first-time setup**: on a new install, or after **Factory reset** (Settings, `FUSED_FACTORY_RESET CONFIRM=1`), a full-screen setup runs every check and calibration this printer supports, in order: checks → leveling → belts → motor noise → input shaper → PID → bed mesh → tool offsets. Printing is blocked until it finishes. A failed step never stops the run; steps that depend on it are skipped with the reason; a Klipper shutdown is recovered with a firmware restart. Everything that passed is saved with **one** SAVE_CONFIG, after printer.cfg is backed up to `~/fused_backups/`, with **Restore previous** on the result screen. Experts can skip it.
+- Calibration page: **Full setup** runs the same thing again at any time.
+- Pop-up text comes from one translation table (`I18N`), ready for Tamil and Hindi.
 
 ## v0.15.0 - Phone app like Bambu Handy: files, history, controls, notifications with the app closed
 

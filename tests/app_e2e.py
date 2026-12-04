@@ -43,7 +43,7 @@ async def main():
         res['history']=await pg.evaluate("!!(S.hist[S.cur]&&S.hist[S.cur].jobs)")
         await pg.click('[data-tab=ctrl]'); await pg.wait_for_timeout(500)
         await pg.screenshot(path=os.path.join(R,'tests','_shots','app_ctrl.png'))
-        await pg.fill('#tn','215'); await pg.click('[data-heat=extruder]'); await pg.wait_for_timeout(2500)
+        await pg.add_style_tag(content="#epops{display:none!important}"); await pg.fill('#tn','215'); await pg.click('[data-heat=extruder]'); await pg.wait_for_timeout(2500)
         res['nozzle_target']=mr.query('extruder')['extruder'].get('target')
         await pg.evaluate("(()=>{const r=document.querySelector('[data-sl^=M220]');r.value=150;r.dispatchEvent(new Event('change',{bubbles:true}))})()"); await pg.wait_for_timeout(2500)
         res['speed']=round(mr.query('gcode_move')['gcode_move'].get('speed_factor',0),2)

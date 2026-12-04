@@ -13,7 +13,7 @@ printer or unpairs itself. Everything between phone and printer is end-to-end en
 
 Protocol: docs/fused_link_protocol.md
 """
-import asyncio, base64, hashlib, hmac, json, logging, os, secrets, threading, time, urllib.parse, urllib.request
+import asyncio, io, base64, hashlib, hmac, json, logging, os, secrets, threading, time, urllib.parse, urllib.request
 
 log = logging.getLogger("fused-link")
 MACRO = "_FUSED_LINK"
@@ -61,7 +61,7 @@ RPC = {
     "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
-    "printer.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
+    "printer.photo": "r", "guard.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
     "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
@@ -85,8 +85,11 @@ GCODE_EXACT = {
     "BED_MESH_CALIBRATE", "BED_MESH_PROFILE", "BED_MESH_CLEAR", "PID_CALIBRATE",
     "LOAD_FILAMENT", "UNLOAD_FILAMENT",
     "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7",
-}
-GCODE_PREFIX = ("FUSED_", "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK")
+    # multi-material: AFC (Box Turtle, Night Owl, QuattroBox, ViViD ...) internal commands
+    "CHANGE_TOOL", "LANE_UNLOAD", "TOOL_UNLOAD", "TOOL_LOAD", "SET_MATERIAL", "SET_COLOR", "SET_WEIGHT",
+    "SET_MAP", "SET_SPOOL_ID", "SET_RUNOUT", "LANE_MOVE", "HUB_LOAD", "LANE_RESET", "AFC_RESUME", "AFC_STATUS",
+} | {"T%d" % n for n in range(8, 24)}
+GCODE_PREFIX = ("FUSED_", "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "TIMELAPSE_", "HYPERLAPSE", "MMU_", "BT_", "AFC_")
 GCODE_DENY = {"FIRMWARE_RESTART", "RESTART", "M112", "SHUTDOWN", "RUN_SHELL_COMMAND"}
 SERVICES_OK = {"klipper", "moonraker", "fused-guard", "klipper_mcu"}
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
@@ -98,10 +101,12 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
           "gcode_macro _FUSED_HEALTH": ["state", "score", "alerts", "components", "due"],
           "gcode_macro _FUSED_TOOLS": ["spools", "backup", "toolmap", "cal_state"],
           "exclude_object": ["objects", "excluded_objects", "current_object"],
-          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"]}
+          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"],
+          "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
-              "klipper_error": "Printer error", "watch": "Printer warning"}
+              "klipper_error": "Printer error", "watch": "Printer warning",
+              "maint_due": "Maintenance due", "first_layer": "First layer checked"}
 
 
 class Store:
@@ -168,7 +173,7 @@ class Link(threading.Thread):
         self.watchers = {}                        # device key -> send coroutine (live sessions)
         self.loop = None; self.relay_ws = None; self.state = "off"
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
-        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""
+        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}
         self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
 
     # ------------------------------------------------------------------ dashboard
@@ -351,6 +356,15 @@ class Link(threading.Thread):
             return self.mr._req("/server/history/list?limit=%d" % min(int(p.get("limit", 20)), 50))
         if meth == "server.history.totals":
             return self.mr._req("/server/history/totals")
+        if meth == "guard.photo":                    # picture saved when AI Guard raised an alert / checked layer 1
+            name = {"alert": "guard_alert.jpg", "first_layer": "guard_first_layer.jpg"}.get(str(p.get("which", "alert")))
+            if not name:
+                raise ValueError("unknown photo")
+            pp = os.path.join(self.dir, name)
+            if not os.path.exists(pp):
+                return {"jpeg": "", "t": 0}
+            with open(pp, "rb") as f:
+                return {"jpeg": base64.b64encode(f.read(600_000)).decode(), "t": int(os.path.getmtime(pp))}
         if meth == "printer.photo":
             pp = os.path.join(self.dir, "printer_photo.jpg")
             if os.path.exists(pp):
@@ -408,8 +422,11 @@ class Link(threading.Thread):
             return self.mr._req("/machine/device_power/device?device=" + q(dev) + "&action=" + act, b"{}")
         if meth == "camera.snapshot":
             now = time.time()
-            if self._snap_b64 and now - self._snap_ts < 0.15:
-                return {"jpeg": self._snap_b64}
+            w = min(max(int(p.get("w", 640) or 0), 0), 1920); qual = min(max(int(p.get("q", 60) or 60), 30), 90)
+            key = (w, qual)
+            hit = self._snap_cache.get(key)
+            if hit and now - hit[0] < 0.12:           # many viewers / pipelined requests share one frame
+                return {"jpeg": hit[1]}
             if not self._cam_url or now - self._cam_ts > 60:
                 cams = self.mr.webcams()
                 url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
@@ -417,10 +434,22 @@ class Link(threading.Thread):
                     url = "http://127.0.0.1" + url
                 self._cam_url, self._cam_ts = url, now
             with urllib.request.urlopen(self._cam_url, timeout=2.5) as r:
-                img = r.read(400_000)
-            self._snap_b64 = base64.b64encode(img).decode()
-            self._snap_ts = time.time()
-            return {"jpeg": self._snap_b64}
+                img = r.read(600_000)
+            if w:                                     # smaller frames = lower latency over the relay
+                try:
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(img)); im.draft("RGB", (w, w))
+                    if im.width > w:
+                        im = im.resize((w, max(1, im.height * w // im.width)))
+                    b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=qual, optimize=False)
+                    img = b.getvalue()
+                except Exception:
+                    pass
+            b64 = base64.b64encode(img).decode()
+            self._snap_cache[key] = (time.time(), b64)
+            if len(self._snap_cache) > 6:
+                self._snap_cache.pop(next(iter(self._snap_cache)))
+            return {"jpeg": b64}
         if meth == "server.files.thumbnail":
             path = str(p.get("path", "")).lstrip("/")
             if not path or ".." in path.split("/") or not path.lower().endswith((".png", ".jpg", ".jpeg", ".qoi")):
@@ -607,19 +636,23 @@ class Link(threading.Thread):
     # ------------------------------------------------------------------ live status, events, push
     async def watcher(self):
         loop = asyncio.get_running_loop()
+        last_sig, last_sent = None, 0.0
         while True:
-            await asyncio.sleep(1.2)
+            await asyncio.sleep(0.6 if self.watchers else 1.5)
             try:
                 st = await loop.run_in_executor(None, self.call, "printer.objects.query", {})
                 st = st.get("status", st)
             except Exception:
                 continue
-            for dev, send in list(self.watchers.items()):
-                if self.store.device(dev):
-                    try:
-                        await send({"kind": "box", "box": self.seal(dev, {"op": "status", "data": st})})
-                    except Exception:
-                        self.watchers.pop(dev, None)
+            sig = json.dumps(st, sort_keys=True, default=str)
+            if sig != last_sig or time.time() - last_sent > 4:      # unchanged status is only a 4 s heartbeat
+                last_sig, last_sent = sig, time.time()
+                for dev, send in list(self.watchers.items()):
+                    if self.store.device(dev):
+                        try:
+                            await send({"kind": "box", "box": self.seal(dev, {"op": "status", "data": st})})
+                        except Exception:
+                            self.watchers.pop(dev, None)
             for ev in self.events_from(st):
                 await self.notify(dict(ev, printer=self.store.d.get("name") or self.store.d["id"], t=int(time.time())))
 
@@ -648,6 +681,19 @@ class Link(threading.Thread):
                 out.append({"event": "watch", "sev": e.get("sev", "warn"),
                             "detail": ("%s: %s - %s" % (e.get("part", ""), e.get("title", ""), e.get("detail", "")))[:200]})
         self.watch_t = max([e.get("time", 0) for e in evs if isinstance(e, dict)] + [last or 0])
+        due = list((st.get("gcode_macro _FUSED_MAINT") or {}).get("due") or [])
+        prev_due = getattr(self, "prev_due", None)
+        if prev_due is not None:
+            new_due = [d for d in due if d not in prev_due]
+            if new_due:
+                names = {r[0]: r[1] for r in ((st.get("gcode_macro _FUSED_MAINT") or {}).get("tasks") or []) if isinstance(r, (list, tuple)) and len(r) > 1}
+                out.append({"event": "maint_due", "detail": ", ".join(names.get(d, d) for d in new_due)[:200]})
+        self.prev_due = due
+        fl = ((g.get("checks") or {}).get("first_layer") or {}) if isinstance(g.get("checks"), dict) else {}
+        fl_t = fl.get("t") or fl.get("ts")
+        if hasattr(self, "prev_fl") and fl.get("verdict") and fl_t and fl_t != self.prev_fl:
+            out.append({"event": "first_layer", "detail": str(fl.get("verdict"))[:200]})
+        self.prev_fl = fl_t
         self.prev_state, self.prev_guard, self.prev_ks = ps, g.get("state"), ks
         return out
 
@@ -669,6 +715,8 @@ class Link(threading.Thread):
                 # link_push_preview = false keeps pushes fully encrypted: the phone then shows "Printer update".
                 m["title"] = "%s: %s" % (ev.get("printer", "Printer"), EVENT_TEXT.get(ev["event"], "Update"))
                 m["body"] = (ev.get("detail") or ev.get("file") or "")[:160]
+                if ev["event"] in ("guard_alert", "first_layer"):
+                    m["body"] = (m["body"] + " · Photo in the app")[:200]
             await self.relay_send(m)
 
     # ------------------------------------------------------------------ main

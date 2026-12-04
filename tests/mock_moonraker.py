@@ -81,12 +81,15 @@ class Printer:
                 "stepper_y": {"rotation_distance": 40, "microsteps": 16, "full_steps_per_rotation": 200, "position_max": 300, "step_pin": "PG0"},
                 "extruder": {"sensor_type": "Generic 3950", "max_temp": 300, "step_pin": "PF11"}, "heater_bed": {"sensor_type": "Generic 3950", "max_temp": 120},
                 "mcu": {"serial": "/dev/serial/by-id/usb-Klipper_rp2350_TEST-if00"}, "output_pin beeper": {"pwm": True}, "output_pin enclosure_light": {"pwm": True},
-                "tmc2209 stepper_x": {"run_current": 1.2}, "tmc2209 stepper_y": {"run_current": 1.2}, "probe": {}, "bed_mesh": {}, "adxl345": {}, "fan": {}, "heater_fan hotend_fan": {}}},
+                "tmc2209 stepper_x": {"run_current": 1.2}, "tmc2209 stepper_y": {"run_current": 1.2}, "probe": {}, "bed_mesh": {}, "adxl345": {}, "fan": {}, "heater_fan hotend_fan": {},
+                "resonance_tester": {"accel_chip": "adxl345", "probe_points": "150, 150, 20"}}},
         }
         for n, m in MACROS.items():
             if m["kind"] == "gcode_macro":
                 self.st["gcode_macro " + m["name"]] = copy.deepcopy(m["vars"])
         self.mcupos = {"stepper_x": 0, "stepper_y": 0, "stepper_z": 0}
+        self.tmcf = {st: {"toff": 3, "hstrt": 5, "hend": 0, "tbl": 2, "pwm_freq": 1} for st in ("stepper_x", "stepper_y")}
+        self.acc_on = {}
         self.responses = []; self.changed = set(); self.subs = []
 
     def respond(self, msg):
@@ -202,14 +205,41 @@ class Printer:
         if cmd == "BED_MESH_CALIBRATE":
             st["bed_mesh"].update(profile_name="default", probed_matrix=[[0.01, 0.04, -0.02], [0.03, 0.0, -0.05], [0.06, 0.02, 0.01]]); self.mark("bed_mesh"); return
         if cmd == "SHAPER_CALIBRATE":
-            self.respond("Recommended shaper_type_x = mzv, shaper_freq_x = 58.2 Hz"); self.respond("Recommended shaper_type_y = ei, shaper_freq_y = 41.6 Hz"); return
+            self.respond("To avoid too much smoothing with 'mzv', suggested max_accel <= 9800 mm/sec^2"); self.respond("Recommended shaper_type_x = mzv, shaper_freq_x = 58.2 Hz")
+            self.respond("To avoid too much smoothing with 'ei', suggested max_accel <= 7400 mm/sec^2"); self.respond("Recommended shaper_type_y = ei, shaper_freq_y = 41.6 Hz")
+            st["configfile"]["save_config_pending"] = True; self.mark("configfile"); return
         if cmd == "TEST_RESONANCES":
             self.respond("Wait for calculations.."); return
         if cmd == "PID_CALIBRATE":
-            self.respond("PID parameters: pid_Kp=22.214 pid_Ki=1.083 pid_Kd=113.900"); return
+            self.respond("PID parameters: pid_Kp=22.214 pid_Ki=1.083 pid_Kd=113.900"); st["configfile"]["save_config_pending"] = True; self.mark("configfile"); return
         if cmd == "ACCELEROMETER_QUERY":
             self.respond("accelerometer values (x, y, z): 120.5, -80.1, 9790.2"); return
+        if cmd == "DUMP_TMC":
+            f = self.tmcf.get(p.get("STEPPER", ""), {})
+            self.respond("CHOPCONF: 10010053 toff=%d hstrt=%d hend=%d tbl=%d vsense=1 mres=4 intpol=1" % (f["toff"], f["hstrt"], f["hend"], f["tbl"]))
+            self.respond("PWMCONF: c80d0e24 pwm_ofs=36 pwm_grad=14 pwm_freq=%d pwm_autoscale=1" % f["pwm_freq"]); return
+        if cmd == "SET_TMC_FIELD":
+            st_ = p.get("STEPPER", "")
+            if st_ not in self.tmcf: raise Exception("Unknown stepper %s" % st_)
+            self.tmcf[st_][p["FIELD"].lower()] = int(p["VALUE"]); return
+        if cmd == "AUTOTUNE_TMC":
+            raise Exception("Unknown command:\"AUTOTUNE_TMC\"")
+        if cmd == "ACCELEROMETER_MEASURE":
+            nm = p.get("NAME", "default"); chip = p.get("CHIP", "adxl345")
+            if nm in self.acc_on:
+                # quieter when hend/toff are near the mock motors' sweet spot (toff 5, hend 3)
+                f = self.tmcf["stepper_x"]; base = 900 * (1 + .12 * abs(f["toff"] - 5) + .1 * abs(f["hend"] - 3) + .03 * abs(f["tbl"] - 2))
+                import random
+                with open("/tmp/%s-%s.csv" % (chip, nm), "w") as fh:
+                    fh.write("#time,accel_x,accel_y,accel_z\n")
+                    for i in range(400):
+                        fh.write("%.4f,%.1f,%.1f,%.1f\n" % (i / 3200, random.gauss(0, base), random.gauss(0, base), 9800 + random.gauss(0, base / 2)))
+                del self.acc_on[nm]
+            else:
+                self.acc_on[nm] = time.time()
+            return
         if cmd in ("SAVE_CONFIG", "RESTART", "FIRMWARE_RESTART"):
+            if cmd == "SAVE_CONFIG": st["configfile"]["save_config_pending"] = False; log("SAVE_CONFIG applied")
             self.respond("// Klipper restarting"); return
         if cmd == "M112":
             st["webhooks"].update(state="shutdown", state_message="Emergency stop"); self.mark("webhooks"); return
