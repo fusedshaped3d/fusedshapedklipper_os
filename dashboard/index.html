@@ -554,6 +554,30 @@ const has=o=>S.objects.includes(o);
 const activeTool=()=>{const tc=S.status.toolchanger;if(tc&&tc.tool_number!=null)return tc.tool_number;const k=C.ext.indexOf(st('toolhead','extruder')||'extruder');return k<0?0:k};
 const activeExt=()=>st('toolhead','extruder')||'extruder';
 const progress=()=>st('virtual_sdcard','progress')??st('display_status','progress')??0;
+/* ---- Print time estimate that follows speed changes ----
+   Time at speed s scales by f(s) = K + (1-K)/s: most of a print is motion (scales with speed), a part does not
+   (acceleration-limited short moves, minimum layer time, heating, tool changes). We integrate f(s) over the elapsed
+   print time to know how fast the finished part actually ran, learn the real pace vs the slicer estimate, and project
+   the remaining slicer time at the current speed. Without a slicer estimate the measured pace is used alone. */
+const ETA_K=.22,etaF=s=>ETA_K+(1-ETA_K)/Math.max(.1,s||1);
+const ETAH={};
+function etaTrack(key,fn,d,s){if(!fn)return null;let h=ETAH[key];
+ if(!h||h.fn!==fn||d+5<h.d){let saved=null;try{saved=JSON.parse(localStorage.getItem('fused.eta.'+key)||'null')}catch(e){}
+  h=ETAH[key]=saved&&saved.fn===fn&&saved.d<=d+5?saved:{fn,d,F:etaF(s)*d}}       // started watching mid-print: assume the current speed so far
+ if(d>h.d){h.F+=etaF(s)*(d-h.d);h.d=d;if(!h.sv||Date.now()-h.sv>15000){h.sv=Date.now();try{localStorage.setItem('fused.eta.'+key,JSON.stringify({fn:h.fn,d:h.d,F:h.F}))}catch(e){}}}
+ return h}
+/* p: file progress 0..1, d: printed seconds, s: speed factor now (1 = 100%), E: slicer estimate (s) or 0, sAt: speed to project at */
+function etaCalc(key,fn,p,d,s,E,sAt){const h=etaTrack(key,fn,d,s);if(!h||p<.002||d<5)return null;
+ const fAvg=h.d>0?h.F/h.d:etaF(s),d100=d/fAvg;                       // what the finished part would have taken at 100%
+ let rem100;
+ if(E>0){const pace=Math.min(3,Math.max(.4,d100/(E*p))),w=Math.min(1,p/.12);rem100=E*(1-p)*((1-w)+w*pace)}
+ else rem100=d100*(1-p)/p;
+ const rem=rem100*etaF(sAt==null?s:sAt);
+ return {left:rem,total:d+rem,elapsed:d,at:new Date(Date.now()+rem*1000),src:E>0?'slicer':'pace'}}
+
+const META_E={};
+function dEta(sAt){const fn=st('print_stats','filename')||'';if(fn&&!(fn in META_E)){META_E[fn]=0;getMeta(fn).then(m=>{META_E[fn]=+(m&&m.estimated_time)||0}).catch(()=>{})}
+ return etaCalc('dash',fn,progress(),st('print_stats','print_duration')||0,st('gcode_move','speed_factor')||1,META_E[fn]||0,sAt)}
 const pstate=()=>st('print_stats','state')||'standby';
 const kstate=()=>st('webhooks','state')||'ready';
 const guard=()=>S.status['gcode_macro _FUSED_GUARD'];
@@ -1195,8 +1219,10 @@ function V(k){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),o0=i<0?'':k.slice(i+1)
  case'file':return st('print_stats','filename')||'No job loaded';case'pct':return pc(progress());
  case'layer':{const n=st('print_stats','info')||{};return n.total_layer?`${n.current_layer||0} / ${n.total_layer}`:'–'}
  case'elapsed':return hms(st('print_stats','print_duration'));
- case'left':{const d=st('print_stats','print_duration')||0,p=progress();return p>.01&&busyPrint()?hms(d/p-d):'–'}
- case'eta':{const d=st('print_stats','print_duration')||0,p=progress();return p>.01&&busyPrint()?new Date(Date.now()+(d/p-d)*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'–'}
+ case'eltot':{const e=busyPrint()&&dEta();return hms(st('print_stats','print_duration'))+(e?' / '+hms(e.total):'')}
+ case'left':{const e=busyPrint()&&dEta();return e?hms(e.left):'–'}
+ case'total':{const e=busyPrint()&&dEta();return e?hms(e.total):'–'}
+ case'eta':{const e=busyPrint()&&dEta();return e?e.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'–'}
  case'speedv':{const v=st('motion_report','live_velocity');return v==null?'–':Math.round(v)+' mm/s'}
  case'flow':{const v=st('motion_report','live_extruder_velocity');return v==null?'–':(v*2.405).toFixed(1)+' mm³/s'}
  case'fil':{const f=st('print_stats','filament_used');return f==null?'–':(f/1000).toFixed(2)+' m'}
@@ -1272,7 +1298,7 @@ const plrBanner=()=>{if(!plrPending())return'';const v=plrv();return `<div class
 const PANELS={
 status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${S.stView==='3d'?'Show thumbnail':'Show live 3D model'}">${icon(S.stView==='3d'?'files':'layers')}</button>`,b:()=>`<div data-show="job">${S.stView==='3d'?'<div class="st3d"><canvas id="stc" aria-label="Live 3D print view"></canvas><div class="pvload" id="stload">Loading…</div></div>':''}<div class="job ${S.stView==='3d'?'nothumb':''}">${S.stView==='3d'?'':'<div class="tp" data-tp title="Thumbnail fills up as the print progresses"><img class="b" id="stThumb" alt=""><img class="f" id="stThumb2" alt=""><i></i><b data-v="pct"></b></div>'}<div><div class="row sp"><b class="jobfn" data-v="file"></b><span class="pill" data-pill="state" data-v="state"></span></div>
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><span class="bar2 pbar" style="flex:1"><b data-w="prog:"></b></span><b data-v="pct" style="min-width:42px;text-align:right"></b></div></div></div>
-  <dl class="stats"><div><dt>Speed</dt><dd data-v="speedv"></dd></div><div><dt>Flow</dt><dd data-v="flow"></dd></div><div><dt>Filament</dt><dd data-v="fil"></dd></div><div><dt>Layer</dt><dd data-v="layer"></dd></div><div><dt>Print time</dt><dd data-v="elapsed"></dd></div><div><dt>Left · ETA</dt><dd><span data-v="left"></span> · <span data-v="eta"></span></dd></div></dl>
+  <dl class="stats"><div><dt>Speed</dt><dd data-v="speedv"></dd></div><div><dt>Flow</dt><dd data-v="flow"></dd></div><div><dt>Filament</dt><dd data-v="fil"></dd></div><div><dt>Layer</dt><dd data-v="layer"></dd></div><div><dt>Elapsed · total</dt><dd data-v="eltot"></dd></div><div><dt>Left · ETA</dt><dd><span data-v="left"></span> · <span data-v="eta"></span></dd></div></dl>
   <div class="row sp"><div class="btns"><button data-act="pause" data-show="printing">${icon('pause')} Pause</button><button class="pri" data-act="resume" data-show="paused">${icon('play')} Resume</button><button class="danger" data-act="cancel" data-show="busy">${icon('x')} Cancel</button><button data-act="clearjob" data-show="notbusy">Clear</button></div><span class="lbl">Object: <b data-v="curobj"></b></span></div></div>
  <div data-show="idle"><div class="row sp"><div><div class="big" style="font-size:22px">Printer ready</div><div class="lbl">Pick a recent file or upload one.</div></div><button class="pri" data-act="uploadprint">${icon('upload')} Upload &amp; print</button></div><div id="recent" style="margin-top:10px"></div></div>
  <div class="row" style="margin-top:14px;gap:6px"><a href="#webcam" class="chip" style="text-decoration:none;color:inherit">${icon('guard')} Guard: <b data-v="guard"></b></a><a href="#recovery" class="chip" style="text-decoration:none;color:inherit">${icon('recovery')} PLR: <b data-v="plr"></b></a></div>`,
