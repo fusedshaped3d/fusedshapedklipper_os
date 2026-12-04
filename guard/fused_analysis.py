@@ -80,8 +80,23 @@ def belt_summary(a, b):
     sim = float(np.dot(pa, pb) / (np.linalg.norm(pa) * np.linalg.norm(pb) + 1e-12)) * 100
     pka = ra["peaks"][-1]["freq"] if ra["peaks"] else None
     pkb = rb["peaks"][-1]["freq"] if rb["peaks"] else None
-    main_a = float(fa[int(np.argmax(pa))])
-    main_b = float(fa[int(np.argmax(pb))])
+    # main belt peak: only 15-140 Hz (below is frame/motion noise, above is not the belt), refined to
+    # a fraction of a hertz with a parabola through the top three points
+    band = (fa >= 15) & (fa <= 140)
+    if band.sum() < 5:
+        band = fa > 0
+
+    def peak(p):
+        idx = np.nonzero(band)[0]
+        i = idx[int(np.argmax(p[idx]))]
+        if 0 < i < len(p) - 1:
+            y0, y1, y2 = p[i - 1], p[i], p[i + 1]
+            den = y0 - 2 * y1 + y2
+            off = 0.5 * (y0 - y2) / den if den else 0.0
+            return float(fa[i] + max(-0.5, min(0.5, off)) * (fa[1] - fa[0]))
+        return float(fa[i])
+    main_a, main_b = round(peak(pa), 1), round(peak(pb), 1)
+    weak = max(pa[band].max(), pb[band].max()) < 1e2          # almost no vibration: sensor loose or not on the toolhead
     diff = abs(main_a - main_b)
     if sim > 90 and diff < 3:
         advice = "Belts look evenly tensioned."
@@ -91,6 +106,8 @@ def belt_summary(a, b):
         advice = "Belt B peaks %.1f Hz higher: loosen B slightly or tighten A." % diff
     # easy-mode verdict for the dashboard pop-up: always tighten the looser (lower) belt
     sev = "ok" if sim > 90 and diff < 3 else "major" if sim < 80 or diff > 6 else "minor"
+    if weak:
+        sev, advice = "minor", "Very little vibration recorded: check the accelerometer is firmly mounted on the toolhead, then run the belt test again."
     turns = "" if sev == "ok" else "1/4" if diff <= 6 else "1/2" if diff <= 12 else "1"
     looser = "a" if main_a < main_b else "b"
     return {"type": "belts", "t": max(ra["t"], rb["t"]), "freq": ra["freq"], "a": ra["psd"]["xyz"],
