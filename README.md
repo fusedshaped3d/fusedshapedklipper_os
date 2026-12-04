@@ -281,6 +281,7 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 - **Print time follows speed changes**: the time left, finish time and total combine the slicer estimate, the measured pace and the current speed. Each speed mode shows its predicted time.
 - **Exclude object** is enabled from `fused.cfg`. The app tells you when a file has no labelled objects.
 - **Timelapse in the app**: list, play, save to the phone gallery, share, recording settings. In Fused OS: download, share and copy link.
+- **FusedCloud accounts (optional)**: sign in with Google, GitHub or username + email + password (email verification link). Set your name, username and photo; Fused OS → Connect phone shows each phone's photo, name, @username and login email. Setup: [docs/accounts.md](docs/accounts.md).
 - **Printer information** with a copyable full Printer ID (app and Fused OS); the app's printer photo now comes only from Fused OS.
 - **Belt test follows the printer type** (CoreXY A/B, bed slinger X/Y, delta towers), with matching animations.
 - Added or removed fans, nozzles, sensors and boards are detected after a Klipper restart, in the app and in Fused OS.

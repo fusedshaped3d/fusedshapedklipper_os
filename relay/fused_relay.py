@@ -216,6 +216,12 @@ def serve_app(connection, request):
     if request.headers.get("Upgrade", "").lower() == "websocket":
         return None
     path = request.path.split("?", 1)[0].lstrip("/") or "index.html"
+    if path == "firebase-config.js" and os.environ.get("FIREBASE_WEB_CONFIG"):   # FusedCloud accounts (optional)
+        try:
+            body = ("window.FUSED_FB = %s;\n" % json.dumps(json.loads(os.environ["FIREBASE_WEB_CONFIG"]))).encode()
+            return Response(200, "OK", Headers([("Content-Type", "text/javascript"), ("Content-Length", str(len(body))), ("Cache-Control", "no-cache")]), body)
+        except Exception:
+            pass
     root = os.path.realpath(APP_DIR)
     f = os.path.realpath(os.path.join(root, path))
     if not f.startswith(root + os.sep) or not os.path.isfile(f):
@@ -226,7 +232,7 @@ def serve_app(connection, request):
         ctype = "application/manifest+json"
     h = Headers([("Content-Type", ctype), ("Content-Length", str(len(body))), ("Cache-Control", "no-cache"),
                  ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
-                 ("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws:")])
+                 ("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://github.com; connect-src 'self' wss: ws: https://raw.githubusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://*.googleusercontent.com https://avatars.githubusercontent.com")])
     return Response(200, "OK", h, body)
 
 

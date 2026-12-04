@@ -19,13 +19,26 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
         run: |
           mkdir -p build && cd build
           cp ../app/android/capacitor.config.json .
-          mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/*.png ../app/native.js ../app/vendor www/
+          mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/*.png ../app/native.js ../app/firebase-config.js ../app/vendor www/
           npm init -y >/dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/push-notifications@6
+          if [ -n "$FIREBASE_WEB_CONFIG" ]; then
+            # FusedCloud accounts: native Google / GitHub sign-in, then the web SDK signs in with the returned credential
+            npm install @capacitor-firebase/authentication@6 firebase@10
+            echo "window.FUSED_FB = $(echo "$FIREBASE_WEB_CONFIG" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.stringify(JSON.parse(s))))');" > www/firebase-config.js
+            node -e 'const f="capacitor.config.json",c=require("./"+f);c.plugins=c.plugins||{};c.plugins.FirebaseAuthentication={skipNativeAuth:true,providers:["google.com","github.com"]};require("fs").writeFileSync(f,JSON.stringify(c,null,2))'
+            echo "FusedCloud accounts: ON"
+          else
+            echo "::warning::FIREBASE_WEB_CONFIG secret not set: APK built without FusedCloud accounts (the app works without them)"
+          fi
           npx cap add android
+          if [ -n "$FIREBASE_WEB_CONFIG" ]; then
+            sed -i 's/ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+          fi
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
             echo 'window.FUSED_PUSH = true;' > www/native.js

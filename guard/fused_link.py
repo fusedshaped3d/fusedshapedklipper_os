@@ -195,7 +195,7 @@ class Link(threading.Thread):
     def publish(self):
         d = self.store.d
         self.var("printer_id", d["id"]); self.var("name", d.get("name") or "")
-        self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform")} for x in d["devices"]])
+        self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform", "user", "email", "photo")} for x in d["devices"]])
         self.var("max_devices", MAX_DEVICES); self.var("state", self.state); self.var("relay", self.relay)
         self.var("lan", ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "")
         self.var("pair", {"expires": int(self.pending["e"]), "qr": "fused/link_qr.svg"} if self.pending and not self.pending["used"] and self.pending["e"] > time.time() else {})
@@ -250,10 +250,37 @@ class Link(threading.Thread):
             self.relay_resend_hello()
             self.publish()
 
+    def phone_photo_path(self, key):
+        return os.path.join(self.dir, "phones", hashlib.sha1(key.encode()).hexdigest()[:16] + ".jpg")
+
+    def save_phone_photo(self, key, data):
+        """Store the phone's profile photo as config/fused/phones/<id>.jpg (Fused OS shows it); '' removes it."""
+        path = self.phone_photo_path(key)
+        raw = b""
+        if data.startswith("data:image/") and ";base64," in data:
+            try:
+                raw = base64.b64decode(data.split(",", 1)[1])
+            except Exception:
+                raw = b""
+        if not raw or len(raw) > 120_000 or raw[:3] != b"\xff\xd8\xff":   # small JPEGs only; anything else clears it
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return ""
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(raw)
+            return "phones/%s?%d" % (os.path.basename(path), int(time.time()))
+        except Exception:
+            return ""
+
     def remove(self, key, why):
         x = self.store.device(key)
         if not x:
             return
+        self.save_phone_photo(key, "")
         self.send_dev(key, {"op": "unpaired", "why": why})
         self.store.d["devices"] = [d for d in self.store.d["devices"] if d["key"] != key]
         self.store.save(); self.watchers.pop(key, None)
@@ -338,6 +365,14 @@ class Link(threading.Thread):
             x["push"] = str(m.get("token") or "")[:4096]; self.store.save()
         elif op == "prefs":                       # which events this phone wants as notifications
             x["mute"] = [str(e)[:24] for e in (m.get("mute") or [])][:16]; self.store.save()
+        elif op == "whoami":                      # the phone's FusedCloud profile, shown in Fused OS → Connect phone
+            nm = str(m.get("name") or "").strip()[:40]
+            if nm:
+                x["name"] = nm
+            x["user"] = str(m.get("user") or "").strip()[:40]
+            x["email"] = str(m.get("email") or "").strip()[:80]
+            x["photo"] = self.save_phone_photo(dev, str(m.get("photo") or ""))
+            self.store.save(); self.publish()
         elif op == "unpair":
             self.remove(dev, "removed on the phone")
         elif op == "ping":
