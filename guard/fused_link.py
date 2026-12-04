@@ -85,8 +85,11 @@ GCODE_EXACT = {
     "BED_MESH_CALIBRATE", "BED_MESH_PROFILE", "BED_MESH_CLEAR", "PID_CALIBRATE",
     "LOAD_FILAMENT", "UNLOAD_FILAMENT",
     "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7",
-}
-GCODE_PREFIX = ("FUSED_", "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "TIMELAPSE_", "HYPERLAPSE")
+    # multi-material: AFC (Box Turtle, Night Owl, QuattroBox, ViViD ...) internal commands
+    "CHANGE_TOOL", "LANE_UNLOAD", "TOOL_UNLOAD", "TOOL_LOAD", "SET_MATERIAL", "SET_COLOR", "SET_WEIGHT",
+    "SET_MAP", "SET_SPOOL_ID", "SET_RUNOUT", "LANE_MOVE", "HUB_LOAD", "LANE_RESET", "AFC_RESUME", "AFC_STATUS",
+} | {"T%d" % n for n in range(8, 24)}
+GCODE_PREFIX = ("FUSED_", "EXCLUDE_OBJECT", "_FUSED_GUARD_ACK", "TIMELAPSE_", "HYPERLAPSE", "MMU_", "BT_", "AFC_")
 GCODE_DENY = {"FIRMWARE_RESTART", "RESTART", "M112", "SHUTDOWN", "RUN_SHELL_COMMAND"}
 SERVICES_OK = {"klipper", "moonraker", "fused-guard", "klipper_mcu"}
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],

@@ -154,8 +154,8 @@ async function checkApkUpd(force=false){
 }
 async function apkInstall(){const U=window.FusedUpdater;if(!U){window.open(APK_URL,'_blank');return}
  S.apkBusy=0;paint();let h;try{h=U.addListener('progress',e=>{S.apkBusy=Math.max(1,e.percent||1);paint()})}catch(e){}
- try{await U.download({url:APK_URL});S.apkBusy=100;paint();const r=await U.install();if(r&&r.needsPermission)toast('Allow "Install unknown apps" for Fused, then press Update again',1);else toast('Tap Install in the Android screen')}
- catch(e){toast('Update failed: '+e.message,1)}S.apkBusy=null;try{h&&h.remove&&h.remove()}catch(e){}paint()}
+ try{await U.download({url:APK_URL});S.apkBusy=100;paint();const r=await U.install();if(r&&r.needsPermission)raiseErr('UPD-102','','warn');else toast('Tap Install in the Android screen')}
+ catch(e){raiseErr('UPD-101',e.message)}S.apkBusy=null;try{h&&h.remove&&h.remove()}catch(e){}paint()}
 const ERR_MAP={
  'FG-101':['Spaghetti detected','AI Guard detected loose filament strings on the build plate.'],
  'FG-102':['Build plate issue','Build plate missing, shifted, or improperly seated.'],
@@ -180,9 +180,56 @@ const ERR_MAP={
  'FG-301':['Command blocked','This command is not permitted over the remote link.'],
  'FG-302':['View-only phone','Owner permission is required to control this printer.'],
  'FG-303':['Connection timeout','Printer did not respond in time.'],
+ 'APP-101':['Encryption unavailable','Secure crypto failed to start. Reinstall or update the app.'],
+ 'APP-102':['Storage blocked','App storage is full or blocked. Printers may not be remembered.'],
+ 'APP-103':['Error catalog missing','Error codes failed to load. Update the app.'],
+ 'APP-104':['Offline cache off','Background cache unavailable. The app needs internet to open.'],
+ 'APP-105':['No internet','This phone is offline. Remote access resumes when online.'],
+ 'APP-106':['Notifications off','Push notifications are blocked for this app in phone settings.'],
+ 'APP-107':['Camera permission','Allow camera access to scan the printer QR code.'],
+ 'UPD-101':['App update failed','The new app could not be downloaded. Check internet and retry.'],
+ 'UPD-102':['Install permission','Allow "Install unknown apps" for Fused, then tap Update again.'],
+ 'UPD-103':['Printer update failed','OTA update of the printer failed. Open System to retry.'],
+ 'LK-101':['Pairing failed','QR code expired or invalid. Make a new code on the printer.'],
+ 'LK-102':['Phone removed','This phone was removed on the printer. Pair again.'],
+ 'LK-103':['Too many phones','The printer already has 3 phones. Remove one first.'],
+ 'LK-104':['Relay unreachable','Fused relay not reachable. Retrying automatically.'],
+ 'LK-105':['Slow connection','Weak network: camera quality lowered to stay live.'],
+ 'UP-101':['File too large','Remote upload limit is 12 MB. Use Wi-Fi/LAN for bigger files.'],
+ 'UP-102':['Upload failed','The file did not finish uploading. Retry.'],
+ 'UP-103':['File not found','The G-code file is missing on the printer.'],
+ 'KL-101':['MCU shutdown','A controller board stopped. Auto-recovery is restarting it.'],
+ 'KL-102':['Lost communication','Board USB/CAN link dropped. Check the cable and power.'],
+ 'KL-103':['Timer too close','Host was too slow. Reduce load or check the Pi power supply.'],
+ 'KL-104':['Thermal runaway','Heater did not heat as expected. Check heater and thermistor.'],
+ 'KL-105':['Temperature out of range','Thermistor reading invalid (ADC out of range). Check wiring.'],
+ 'KL-106':['Move out of range','Move exceeds the machine limits. Check G-code or offsets.'],
+ 'KL-107':['Not homed','Home the printer before moving.'],
+ 'KL-108':['Endstop / homing failed','Endstop not triggered or still triggered. Check switch.'],
+ 'KL-109':['Probe error','Probe triggered early or did not trigger. Check the probe.'],
+ 'KL-110':['Driver error','TMC driver reported a fault (UART/GSTAT). Check motor wiring.'],
+ 'KL-111':['Cold extrusion','Nozzle below minimum temperature. Heat it first.'],
+ 'KL-112':['Config error','printer.cfg has an error. Open the console for details.'],
+ 'KL-113':['Klipper not ready','Klipper is starting or disconnected. Wait a moment.'],
+ 'KL-114':['Unknown command','This printer does not have that command or macro.'],
+ 'KL-115':['Moonraker error','The printer API returned an error. Retry.'],
+ 'RV-101':['Auto-recovered','The printer restarted itself after an error and is ready.'],
+ 'RV-102':['Auto-recovery stopped','Too many restarts. Real hardware fault: check the printer.'],
+ 'PLR-101':['Interrupted print found','Power was lost. Open Control → Power-loss Recovery.'],
+ 'PLR-102':['Resume failed','Recovery could not start. Check bed temperature and homing.'],
+ 'MM-101':['MMU paused','Filament system needs attention. Fix it, then tap Recover.'],
+ 'MM-102':['Load failed','Filament did not reach the extruder. Check the gate path.'],
+ 'MM-103':['Unload failed','Filament did not leave the extruder. Check tip shape.'],
+ 'MM-104':['Gate empty','Selected gate/lane has no filament.'],
+ 'MM-105':['Clog / runout','Encoder or sensor detected a clog or runout.'],
+ 'MM-106':['Not homed','Home the MMU selector first.'],
+ 'MM-107':['AFC error','AFC reported an error. Fix it, then tap Resume.'],
+ 'MM-108':['Tangle / jam','Filament tangled or jammed in the buffer or hub.'],
  'APP-UPD':['App update available','A newer version of Fused App is available to download.']
 };
 const CHK_CODE={spaghetti:'FG-101',plate:'FG-102',foreign:'FG-103',first_layer:'FG-104',detach:'FG-105',layer_shift:'FG-106',fans:'FG-107',heaters:'FG-108',drivers:'FG-109',temps:'FG-110',filament:'FG-111',plate_type:'FG-112',chute:'FG-113',extrusion:'FG-114',door:'FG-115',stall:'FG-116'};
+const ERR_RX=[[/lost communication/i,'KL-102'],[/timer too close|rescheduled timer/i,'KL-103'],[/heater .* not heating|thermal runaway|verify_heater/i,'KL-104'],[/adc out of range/i,'KL-105'],[/move out of range/i,'KL-106'],[/must home|not homed/i,'KL-107'],[/endstop .*still triggered|no trigger on|homing failed/i,'KL-108'],[/probe triggered prior|probe .*trigger/i,'KL-109'],[/tmc|gstat|uart/i,'KL-110'],[/extrude below minimum/i,'KL-111'],[/config|option .* not valid|section .* not valid/i,'KL-112'],[/not ready|klippy.*(startup|disconnect)/i,'KL-113'],[/unknown command/i,'KL-114'],[/mcu .*shutdown|shutdown/i,'KL-101'],[/file .*not (found|exist)/i,'UP-103'],[/too large/i,'UP-101'],[/gate .*empty|lane .*empty|no filament/i,'MM-104'],[/clog|runout/i,'MM-105'],[/tangle|jam/i,'MM-108'],[/mmu.*(load|loading)/i,'MM-102'],[/mmu.*unload/i,'MM-103'],[/afc/i,'MM-107'],[/mmu/i,'MM-101']];
+const errCode=(msg,def)=>{msg=String(msg||'');for(const [r,c] of ERR_RX)if(r.test(msg))return c;return def};
 const mutedErrs=()=>store.get('errMuted',[]);
 function raiseErr(code,detail='',sev='err'){
  const info=ERR_MAP[code]||['System notice',detail||'An unexpected issue occurred.'];
@@ -204,15 +251,16 @@ function renderEpops(){
   <div class="row sp"><button style="min-height:28px;padding:0 10px;font-size:12px" data-oncepop="${esc(p.code)}">Show once (mute)</button><span class="lbl" style="font-size:11px">${new Date(p.t).toLocaleTimeString()}</span></div></div>`).join('');
 }
 async function runStartupTest(manual=false){
- if(!manual&&store.get('skipStartup',false))return;
- const items=[];const ck=(name,fn)=>{const t0=performance.now();let ok='pass';try{ok=fn()?'pass':'warn'}catch(e){ok='fail'}items.push({name,ok,ms:Math.max(1,Math.round(performance.now()-t0))})};
- ck('E2E Crypto (NaCl)',()=>{const b=nacl.randomBytes(8);return !!(PK&&XSK&&b.length===8)});
- ck('Local Storage',()=>{store.set('_t',1);return store.get('_t')===1});
- ck('Error Guard Catalog',()=>Object.keys(ERR_MAP).length>=20);
- ck('Service Worker / Cache',()=>'serviceWorker' in navigator);
- ck('Cloud Relay / Network',()=>navigator.onLine);
- const pass=items.filter(x=>x.ok==='pass').length,fail=items.filter(x=>x.ok==='fail').length;
- S.startup={show:true,items,pass,total:items.length,fail};renderEpops();if(!fail)setTimeout(()=>{if(S.startup&&!S.startup.fail){S.startup.show=false;renderEpops()}},3500);
+ // runs in the background; nothing is shown unless a check fails (each failure has its own code)
+ const fails=[];const ck=(code,fn)=>{let ok=false;try{ok=!!fn()}catch(e){}if(!ok)fails.push(code)};
+ ck('APP-101',()=>{const b=nacl.randomBytes(8);return !!(PK&&XSK&&b.length===8)});
+ ck('APP-102',()=>{store.set('_t',1);return store.get('_t')===1});
+ ck('APP-103',()=>Object.keys(ERR_MAP).length>=20);
+ ck('APP-104',()=>'serviceWorker' in navigator||!!window.Capacitor);
+ ck('APP-105',()=>navigator.onLine);
+ S.startup={show:false,fails};
+ fails.forEach(c=>raiseErr(c,'',c==='APP-104'||c==='APP-105'?'warn':'err'));
+ if(manual&&!fails.length)toast('App self-check passed (5/5)');
 }
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 
@@ -262,12 +310,12 @@ function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)re
   const prevW=(S.status[pid]||{})['gcode_macro _FUSED_WATCH']?.events||[],prevKs=(S.status[pid]||{})['webhooks']?.state;
   S.status[pid]=m.data;
   const th=S.tempHist[pid]=S.tempHist[pid]||[];th.push({n:m.data?.extruder?.temperature||0,b:m.data?.heater_bed?.temperature||0});if(th.length>60)th.shift();
-  const ks=m.data?.webhooks?.state;if(ks==='shutdown'&&prevKs!=='shutdown')raiseErr('FG-201',m.data?.webhooks?.state_message||'Klipper shutdown');
+  const ks=m.data?.webhooks?.state;if(ks==='shutdown'&&prevKs!=='shutdown'){const sm=m.data?.webhooks?.state_message||'Klipper shutdown';raiseErr(errCode(sm,'FG-201'),sm.split('\n')[0].slice(0,160))}if(ks==='ready'&&prevKs==='shutdown')raiseErr('RV-101','','ok');
   const evs=m.data?.['gcode_macro _FUSED_WATCH']?.events||[];
   if(evs.length>prevW.length){const nw=evs[evs.length-1];raiseErr(CHK_CODE[nw.kind]||'FG-116',nw.msg||nw.kind,nw.sev==='crit'?'err':'warn')}
   paint()
  }
- else if(m.op==='result'||m.op==='error'){const w=waits[pid+':'+m.id];if(w){delete waits[pid+':'+m.id];if(m.op==='error'){if(m.code==='viewer'){S.role[pid]='viewer';paint()}const ec=m.err_code||(m.code==='not_allowed'?'FG-301':m.code==='viewer'?'FG-302':'FG-204');raiseErr(ec,m.msg||m.code,m.code==='viewer'?'warn':'err');w.rej(new Error(m.msg||m.code))}else w.res(m.result)}}
+ else if(m.op==='result'||m.op==='error'){const w=waits[pid+':'+m.id];if(w){delete waits[pid+':'+m.id];if(m.op==='error'){if(m.code==='viewer'){S.role[pid]='viewer';paint()}const ec=m.err_code||(m.code==='not_allowed'?'FG-301':m.code==='viewer'?'FG-302':errCode(m.msg,'FG-204'));raiseErr(ec,m.msg||m.code,m.code==='viewer'?'warn':'err');w.rej(new Error(m.msg||m.code))}else w.res(m.result)}}
  else if(m.op==='event')onEvent(p,m)
  else if(m.op==='unpaired')onErr(pid,'not_paired');
  else if(m.op==='welcome'){S.role[pid]=m.role;p.n=m.name||p.n;savePrinters()}}
@@ -276,7 +324,7 @@ const NOTE_KINDS=[['print_started','Print started'],['print_complete','Print fin
 const mutes=()=>store.get('mute',[]);
 function onEvent(p,m){const e=EVT[m.event]||['',m.event];if(m.event==='watch'&&m.sev==='crit')e[0]='err';
  if(m.event==='guard_alert'){const chk=String(m.check||m.detail||'').split(':')[0].trim().toLowerCase();raiseErr(CHK_CODE[chk]||'FG-101',m.detail||e[1],'err')}
- else if(m.event==='klipper_error'||m.event==='print_error'){raiseErr('FG-201',m.detail||m.file||e[1],'err')}
+ else if(m.event==='klipper_error'||m.event==='print_error'){raiseErr(errCode(m.detail,'FG-201'),m.detail||m.file||e[1],'err')}
  else if(m.event==='watch'){raiseErr('FG-108',m.detail||e[1],e[0]==='err'?'err':'warn')}
  if(mutes().includes(m.event))return;events.unshift({t:Date.now(),pid:p.id,name:p.n||p.id,kind:e[0],title:e[1],detail:m.file||m.detail||''});saveEvents();
  toast(`${p.n||p.id}: ${e[1]}`,e[0]==='err');if('Notification' in window&&Notification.permission==='granted'&&document.hidden)try{new Notification(`${p.n||'Printer'}: ${e[1]}`,{body:m.file||m.detail||'',icon:'icon.svg',tag:p.id})}catch(x){}paint()}
@@ -305,7 +353,7 @@ function scanner(){closeScan();$('#ovl').innerHTML=`<div class="scan"><video id=
   const bd='BarcodeDetector' in window?new BarcodeDetector({formats:['qr_code']}):null;
   const tick=async()=>{if(!stream)return;try{let t=null;if(bd){const r=await bd.detect(v);if(r[0])t=r[0].rawValue}else if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const d=cx.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,d.width,d.height);if(q)t=q.data}
    if(t&&(t.startsWith('fused://')||t.includes('#pair=fused'))){navigator.vibrate?.(60);closeScan();pair(t);return}}catch(e){}scanT=setTimeout(tick,180)};tick()})
- .catch(()=>toast('Camera not available: paste the pairing link instead.',1))}
+ .catch(()=>raiseErr('APP-107','','warn'))}
 function closeScan(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}clearTimeout(scanT);$('#ovl').innerHTML=''}
 
 /* =============== UI =============== */
@@ -331,6 +379,94 @@ function go(v,id){if(v==='printer'&&id!==S.cur)S.tab='live';S.view=v;S.cur=id||n
 async function loadExtras(p){if(!S.objs[p.id]){try{const o=await rpc(p,'printer.objects.list');const list=o.objects||[];const sensors=list.filter(x=>x.startsWith('temperature_sensor ')||x.startsWith('temperature_fan ')),fans=list.filter(x=>x.startsWith('fan_generic ')||x.startsWith('temperature_fan '));S.objs[p.id]={sensors,fans};if(sensors.length||fans.length){const q={};[...sensors,...fans].forEach(k=>q[k]=null);const res=await rpc(p,'printer.objects.query',{objects:q});S.objs[p.id].data=res.status||{}}}catch(e){}}
  if(!S.pwr[p.id]){try{const pw=await rpc(p,'machine.device_power.devices');S.pwr[p.id]=pw.devices||[]}catch(e){S.pwr[p.id]=[]}}paint()}
 const cur=()=>printers.find(p=>p.id===S.cur);
+/* ---- Fused MMU: one model for Happy Hare (ERCF, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS, Box Turtle ...) and AFC (Box Turtle, Night Owl, QuattroBox, ViViD ...) ---- */
+const mmuHex=c=>{c=mmuCol(c)||'#ffffff';return c[0]==='#'?c.slice(1):c};
+const mmuCol=c=>{c=String(c||'').trim();if(/^#?[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c))return '#'+c.replace('#','').slice(0,6).toLowerCase();if(/^#?[0-9a-f]{3}$/i.test(c)){c=c.replace('#','');return '#'+c[0]+c[0]+c[1]+c[1]+c[2]+c[2]}return /^[a-z]+$/i.test(c)?c.toLowerCase():''};
+const mmuSafe=v=>String(v==null?'':v).trim().replace(/[^\w.+#-]/g,'_').slice(0,40);
+function mmuModel(O){O=O||{};const mm=O.mmu;
+ if(mm&&(mm.gate_status||mm.num_gates)){const n=(mm.gate_status||[]).length||mm.num_gates||0,mach=O.mmu_machine||{};let vendor='';
+  for(const v of Object.values(mach))if(v&&typeof v==='object'&&(v.vendor||v.name)){vendor=v.vendor||v.name;break}vendor=vendor||mach.vendor||'';
+  const ttg=mm.ttg_map||[],L=(k,i)=>(mm[k]||[])[i];
+  const gates=Array.from({length:n},(_,i)=>({i,id:String(i),label:'Gate '+i,material:L('gate_material',i)||'',color:mmuCol(L('gate_color',i)),name:L('gate_filament_name',i)||'',temp:L('gate_temperature',i)||'',spool:L('gate_spool_id',i)??'',
+   status:({0:'empty',1:'ready',2:'buffer'})[L('gate_status',i)]||'unknown',tools:ttg.map((g,t)=>g===i?'T'+t:null).filter(Boolean),active:mm.gate===i&&mm.filament==='Loaded',selected:mm.gate===i}));
+  const pj=String(mm.print_job_state||mm.print_state||''),err=mm.is_locked||/error|pause_locked|locked/.test(pj);
+  return {sys:'hh',name:'Happy Hare',vendor:vendor||'MMU',gates,tool:mm.tool,gate:mm.gate,action:mm.action||'Idle',filament:mm.filament||'Unknown',
+   err:err?(mm.reason_for_pause||mm.last_toolchange||'MMU paused: needs attention'):'',enabled:mm.enabled!==false,homed:mm.is_homed!==false,bypass:!!mm.has_bypass,endless:!!mm.endless_spool,sync:mm.sync_feedback_state||'',
+   maxTools:Math.max(n,ttg.length)}}
+ const afc=O.AFC;
+ if(afc){let lanes=Object.keys(O).filter(k=>/^AFC_(stepper|lane) /.test(k));const order=(afc.lanes||[]).map(String);
+  if(order.length)lanes.sort((a,b)=>{const x=order.indexOf(a.split(' ')[1]),y=order.indexOf(b.split(' ')[1]);return (x<0?99:x)-(y<0?99:y)});
+  const units=[...new Set([...Object.keys(O).filter(k=>/^AFC_[A-Za-z]+ /.test(k)&&!/^AFC_(stepper|lane|hub|buffer|extruder|led|screen|spool|button|prep|form_tip|toolchanger) /i.test(k)).map(k=>k.split(' ')[0].slice(4)),...(afc.units||[]).map(String)])];
+  const cur=afc.current_load||afc.current_lane||'';
+  const gates=lanes.map((k,i)=>{const d=O[k]||{},nm=k.split(' ')[1];return {i,id:nm,label:nm,material:d.material||'',color:mmuCol(d.color),spool:d.spool_id??'',weight:d.weight!=null?Math.round(d.weight):'',unit:d.unit||'',
+   status:d.tool_loaded||cur===nm?'loaded':(d.load||d.prep)?'ready':'empty',tools:d.map?[String(d.map)]:[],active:!!(d.tool_loaded||cur===nm),selected:cur===nm,runout:d.runout_lane||'',fstat:d.filament_status||d.status||''}});
+  const msg=afc.message&&typeof afc.message==='object'?afc.message.message:afc.message;
+  return {sys:'afc',name:'AFC',vendor:units.join(' + ')||'Box Turtle',gates,tool:-1,gate:cur,action:afc.current_state||afc.status||(cur?'Loaded':'Idle'),filament:cur?'Loaded':'Unloaded',
+   err:afc.error_state?(msg||'AFC error: fix it, then Resume'):'',enabled:true,homed:true,bypass:!!afc.bypass_state,maxTools:Math.max(lanes.length,(afc.extruders||[]).length)}}
+ return null}
+function mmuCmd(M,act,g,f){const G=g?g.i:0,Ln=g?mmuSafe(g.id):'';
+ if(M.sys==='hh')return ({load:`MMU_SELECT GATE=${G}\nMMU_LOAD`,select:`MMU_SELECT GATE=${G}`,tool:`MMU_CHANGE_TOOL TOOL=${(g&&g.tools[0]||'T'+G).slice(1)}`,unload:'MMU_UNLOAD',eject:`MMU_EJECT GATE=${G}`,check:`MMU_CHECK_GATE GATE=${G}`,checkall:'MMU_CHECK_GATE ALL=1',preload:`MMU_PRELOAD GATE=${G}`,home:'MMU_HOME',recover:'MMU_RECOVER',unlock:'MMU_UNLOCK',resume:'RESUME',status:'MMU_STATUS',motorsoff:'MMU_MOTORS_OFF',
+  save:f?`MMU_GATE_MAP GATE=${G} MATERIAL=${mmuSafe(f.material)||'PLA'} COLOR=${mmuHex(f.color)}${f.name?' NAME='+mmuSafe(f.name):''}${f.temp?' TEMP='+(parseInt(f.temp)||0):''}${f.spool!==''&&f.spool!=null?' SPOOLID='+(parseInt(f.spool)||-1):''}${f.avail!=null?' AVAILABLE='+(f.avail?1:0):''}${f.map&&f.map!==(g.tools[0]||'')?`\nMMU_TTG_MAP TOOL=${parseInt(f.map.slice(1))} GATE=${G}`:''}`:''})[act];
+ return ({load:`CHANGE_TOOL LANE=${Ln}`,select:`CHANGE_TOOL LANE=${Ln}`,tool:`CHANGE_TOOL LANE=${Ln}`,unload:'TOOL_UNLOAD',eject:`LANE_UNLOAD LANE=${Ln}`,home:'BT_PREP',recover:'AFC_RESUME',resume:'AFC_RESUME',status:'AFC_STATUS',checkall:'BT_PREP',
+  save:f?[`SET_MATERIAL LANE=${Ln} MATERIAL=${mmuSafe(f.material)||'PLA'}`,`SET_COLOR LANE=${Ln} COLOR=${mmuHex(f.color)}`,f.weight!==''&&f.weight!=null?`SET_WEIGHT LANE=${Ln} WEIGHT=${parseInt(f.weight)||0}`:'',f.spool!==''&&f.spool!=null?`SET_SPOOL_ID LANE=${Ln} SPOOL_ID=${parseInt(f.spool)||0}`:'',f.map&&f.map!==(g.tools[0]||'')?`SET_MAP LANE=${Ln} MAP=${mmuSafe(f.map)}`:''].filter(Boolean).join('\n'):''})[act]}
+const MMU_MATS=['PLA','PLA+','PETG','ABS','ASA','TPU','PA','PA-CF','PC','PVA','HIPS','Support'];
+/* ---- UI shared by the dashboard and the phone app ---- */
+const MMU_CSS=`.mmu{display:grid;gap:12px}.mmu-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.mmu-t{font-weight:800;font-size:16px}.mmu-sub{opacity:.7;font-size:12.5px}
+.mmu-err{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:rgba(255,77,109,.12);border:1px solid rgba(255,77,109,.45)}
+.mmu-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.mmu-c{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 6px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(140,170,255,.14);cursor:pointer;text-align:center;color:inherit;font:inherit;min-height:0}
+.mmu-c.on{border-color:var(--ac,#ff4f00);box-shadow:0 0 0 1px var(--ac,#ff4f00),0 0 18px color-mix(in srgb,var(--ac,#ff4f00) 40%,transparent)}
+.mmu-c.mmu-e{opacity:.55}.mmu-sp{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--sc,#444);box-shadow:inset 0 0 0 6px rgba(0,0,0,.28),inset 0 0 0 14px color-mix(in srgb,var(--sc,#444) 80%,#000),0 2px 8px rgba(0,0,0,.4)}
+.mmu-sp i{width:12px;height:12px;border-radius:50%;background:#0b0f19;box-shadow:0 0 0 2px rgba(255,255,255,.25)}.mmu-sp.none{background:repeating-linear-gradient(45deg,#2a2f3d 0 6px,#1b1f2a 6px 12px)}
+.mmu-n{font-weight:700;font-size:12.5px}.mmu-m{font-size:12px;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmu-tag{position:absolute;top:6px;left:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.1)}.mmu-st{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
+.mmu-st.s-ready{background:#2ee59d}.mmu-st.s-loaded{background:var(--ac,#ff4f00);box-shadow:0 0 8px var(--ac,#ff4f00)}.mmu-st.s-buffer{background:#3cc8ff}.mmu-st.s-empty{background:#59617a}.mmu-st.s-unknown{background:#ffbe3d}
+.mmu-b{display:flex;gap:8px;flex-wrap:wrap}.mmu-b button{flex:1 1 auto}
+.mmu-ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.mmu-sh{width:min(560px,100%);max-height:92vh;overflow:auto;background:#0f1422;border:1px solid rgba(140,170,255,.18);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;color:#eef3ff}
+@media(min-width:700px){.mmu-ov{align-items:center}.mmu-sh{border-radius:22px}}
+.mmu-sh label{display:grid;gap:4px;font-size:12px;opacity:.9}.mmu-sh input,.mmu-sh select{width:100%;box-sizing:border-box;min-height:42px;padding:0 12px;border-radius:12px;border:1px solid rgba(140,170,255,.2);background:rgba(4,8,18,.75);color:inherit;font:inherit}.mmu-sh input[type=color]{padding:4px}.mmu-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mmu-chips{display:flex;gap:6px;flex-wrap:wrap}.mmu-chips button{min-height:32px;padding:0 10px;font-size:12px}.mmu-chips button.on{outline:2px solid var(--ac,#ff4f00)}
+.mmu-sw{display:flex;gap:6px;flex-wrap:wrap}.mmu-sw button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.25)}`;
+const MMU_SW=['#ffffff','#000000','#7f7f7f','#ff0000','#ff7a00','#ffd400','#2ecc40','#0074d9','#6f42c1','#ff4fa3','#8b5a2b','#00c2c7'];
+let MMU_CTX=null;
+function mmuStatusTxt(M){return M.err?'Needs attention':M.action&&M.action!=='Idle'?M.action:M.filament==='Loaded'?'Loaded':'Idle'}
+function mmuHtml(M,viewer){if(!M)return '';const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const tool=M.sys==='hh'?(M.tool>=0?'T'+M.tool:M.tool===-2?'Bypass':'–'):(M.gates.find(g=>g.active)?.tools[0]||'–');
+ return `<div class="mmu"><div class="mmu-h"><div><div class="mmu-t">${esc(M.vendor)} <span class="mmu-sub">· ${esc(M.name)}</span></div><div class="mmu-sub">${M.gates.length} ${M.sys==='afc'?'lanes':'gates'} · active ${esc(tool)} · filament ${esc(M.filament)}${M.bypass?' · bypass':''}</div></div><span class="pill ${M.err?'err':M.action&&M.action!=='Idle'?'warn':'ok'}">${esc(mmuStatusTxt(M))}</span></div>
+ ${M.err?`<div class="mmu-err"><div><b>${M.sys==='afc'?'MM-107':'MM-101'}</b> ${esc(M.err)}</div>${viewer?'':`<div class="mmu-b">${M.sys==='hh'?'<button data-mmua="unlock">Unlock</button><button data-mmua="recover" class="pri">Recover</button>':'<button data-mmua="recover" class="pri">Resume</button>'}</div>`}</div>`:''}
+ <div class="mmu-g">${M.gates.map(g=>`<button class="mmu-c ${g.active?'on':''} ${g.status==='empty'?'mmu-e':''}" data-mmug="${g.i}" aria-label="${esc(g.label)}"><span class="mmu-tag">${esc(g.tools[0]||'–')}</span><span class="mmu-st s-${g.status}"></span>
+  <span class="mmu-sp ${g.color?'':'none'}" style="--sc:${esc(g.color||'#444')}"><i></i></span><span class="mmu-n">${esc(g.label)}</span><span class="mmu-m">${esc(g.material||'—')}${g.weight!==''&&g.weight!=null?' · '+esc(g.weight)+'g':''}</span></button>`).join('')}</div>
+ ${viewer?'':`<div class="mmu-b"><button data-mmua="unload">Unload tool</button>${M.sys==='hh'?'<button data-mmua="home">Home MMU</button><button data-mmua="checkall">Check all gates</button>':'<button data-mmua="home">Prep lanes</button>'}<button data-mmua="status">Status to console</button></div>`}
+ <div class="mmu-sub">Tap a ${M.sys==='afc'?'lane':'gate'} to load it or edit its filament (type, colour${M.sys==='afc'?', weight':', name, temperature'}, spool and tool map).</div></div>`}
+function mmuSheet(gi){const C=MMU_CTX;if(!C)return;const M=C.M,g=M.gates.find(x=>String(x.i)===String(gi));if(!g)return;const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const hex=/^#[0-9a-f]{6}$/.test(g.color)?g.color:'#ffffff',nT=Math.max(M.maxTools||M.gates.length,M.gates.length);
+ const ov=document.createElement('div');ov.className='mmu-ov';ov.innerHTML=`<div class="mmu-sh" role="dialog" aria-label="${esc(g.label)}">
+  <div class="mmu-h"><div class="row" style="display:flex;gap:10px;align-items:center"><span class="mmu-sp ${g.color?'':'none'}" style="--sc:${esc(g.color||'#444')};width:38px;height:38px"><i></i></span><div><div class="mmu-t">${esc(g.label)}</div><div class="mmu-sub">${esc(g.status)}${g.tools.length?' · '+esc(g.tools.join(', ')):''}${g.unit?' · '+esc(g.unit):''}</div></div></div><button data-mmux aria-label="Close">✕</button></div>
+  ${C.viewer?'':`<div class="mmu-b"><button class="pri" data-mmua="load" data-gi="${g.i}">Load ${M.sys==='afc'?'lane':'gate'}</button><button data-mmua="eject" data-gi="${g.i}">Eject</button>${M.sys==='hh'?`<button data-mmua="check" data-gi="${g.i}">Check</button><button data-mmua="preload" data-gi="${g.i}">Preload</button>`:''}</div>`}
+  <label>Material<input id="mmu-mat" value="${esc(g.material)}" list="mmu-mats" placeholder="PLA"></label><div class="mmu-chips">${MMU_MATS.map(m=>`<button data-mmumat="${m}" class="${g.material===m?'on':''}">${m}</button>`).join('')}</div>
+  <div class="mmu-row"><label>Colour<input type="color" id="mmu-col" value="${hex}"></label><label>Tool map<select id="mmu-map">${Array.from({length:nT},(_,t)=>`<option ${g.tools[0]==='T'+t?'selected':''}>T${t}</option>`).join('')}</select></label></div>
+  <div class="mmu-sw">${MMU_SW.map(c=>`<button data-mmusw="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+  <div class="mmu-row">${M.sys==='hh'?`<label>Name<input id="mmu-name" value="${esc(g.name)}" placeholder="Brand / colour"></label><label>Temperature °C<input id="mmu-temp" type="number" inputmode="numeric" value="${esc(g.temp)}" placeholder="auto"></label>`:`<label>Weight g<input id="mmu-w" type="number" inputmode="numeric" value="${esc(g.weight)}" placeholder="1000"></label>`}<label>Spoolman ID<input id="mmu-spool" type="number" inputmode="numeric" value="${esc(g.spool===-1?'':g.spool)}" placeholder="none"></label></div>
+  ${M.sys==='hh'?`<label style="display:flex;grid-template-columns:none;align-items:center;gap:8px"><input type="checkbox" id="mmu-av" style="width:auto" ${g.status!=='empty'?'checked':''}> Filament available in this gate</label>`:''}
+  ${C.viewer?'<div class="mmu-sub">This phone can watch only.</div>':`<button class="pri" data-mmusave="${g.i}">Save filament</button>`}</div>`;
+ document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()})}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-mmug],[data-mmua],[data-mmux],[data-mmumat],[data-mmusw],[data-mmusave]');if(!t||!MMU_CTX)return;e.stopPropagation();const C=MMU_CTX,M=C.M;
+ if(t.dataset.mmug!=null){mmuSheet(t.dataset.mmug);return}
+ if(t.dataset.mmux!=null){t.closest('.mmu-ov')?.remove();return}
+ if(t.dataset.mmumat){const i=document.getElementById('mmu-mat');if(i)i.value=t.dataset.mmumat;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
+ if(t.dataset.mmusw){const i=document.getElementById('mmu-col');if(i)i.value=t.dataset.mmusw;return}
+ if(C.viewer)return;
+ const g=t.dataset.gi!=null||t.dataset.mmusave!=null?M.gates.find(x=>String(x.i)===String(t.dataset.gi??t.dataset.mmusave)):null;
+ let cmd;const v=id=>{const x=document.getElementById(id);return x?(x.type==='checkbox'?x.checked:x.value):undefined};
+ if(t.dataset.mmusave!=null){cmd=mmuCmd(M,'save',g,{material:v('mmu-mat'),color:v('mmu-col'),name:v('mmu-name'),temp:v('mmu-temp'),spool:v('mmu-spool'),weight:v('mmu-w'),map:v('mmu-map'),avail:M.sys==='hh'?v('mmu-av'):null})}
+ else cmd=mmuCmd(M,t.dataset.mmua,g);
+ if(!cmd)return;if(['eject','unload'].includes(t.dataset.mmua)&&C.confirm&&!(await C.confirm(t.dataset.mmua==='eject'?`Eject the filament from ${g?g.label:'this gate'}?`:'Unload the filament from the toolhead?')))return;
+ t.disabled=true;try{await C.run(cmd);t.closest('.mmu-ov')?.remove();C.done&&C.done(t.dataset.mmusave!=null?'Filament saved':'Sent: '+cmd.split('\n')[0])}catch(x){C.fail&&C.fail(x)}finally{t.disabled=false}},true);
+document.head.insertAdjacentHTML('beforeend','<style>'+MMU_CSS+'</style>');
+function mmuBlock(id){const p=printers.find(x=>x.id===id),h=S.hw&&S.hw[id];if(!p||!h)return '';const M=mmuModel(h.data||{});if(!M)return '';const viewer=S.role[id]==='viewer';
+ MMU_CTX={M,viewer,run:g=>rpc(p,'printer.gcode.script',{script:g}),confirm:t=>confirmDlg('Please confirm',t,'Continue',false),done:m=>{toast(m);setTimeout(()=>{if(S.hw[id])S.hw[id].t=0;loadHw(p)},800)},fail:e=>raiseErr(errCode(e.message,M.sys==='afc'?'MM-107':'MM-101'),e.message)};
+ return `<div class="card">${mmuHtml(M,viewer)}</div>`}
 /* ---- automatic hardware detection: multi-material systems, extra tools, fans, sensors ---- */
 const MM_RE=/^(AFC|afc_|AFC_|mmu|ercf|happy_hare|ace|filament_hub|cfs|box|tradrack|mixing_extruder|toolchanger|mmu_|belay|openams|oams|ams)/i;
 function detectHw(list){const o={mm:[],tools:[],fans:[],fsens:[],leds:[],heaters:[],sensors:[],chamber:null};
@@ -346,12 +482,14 @@ function detectHw(list){const o={mm:[],tools:[],fans:[],fsens:[],leds:[],heaters
  o.has=!!(o.mm.length||o.tools.length||o.fans.length||o.fsens.length||o.heaters.length);return o}
 async function loadHw(p){if(S.hw&&S.hw[p.id]&&S.hw[p.id].t&&Date.now()-S.hw[p.id].t<2500)return;
  try{if(!S.hw)S.hw={};let h=S.hw[p.id];if(!h||!h.list){const l=await rpc(p,'printer.objects.list');h=S.hw[p.id]={list:l.objects||[],hw:detectHw(l.objects||[]),data:{}}}
-  const ks=[...h.hw.mm.slice(0,12),...h.hw.tools,...h.hw.fans,...h.hw.fsens,...h.hw.heaters,...h.hw.leds.slice(0,0)];
+  const ks=[...h.hw.mm.slice(0,48),...h.hw.tools,...h.hw.fans,...h.hw.fsens,...h.hw.heaters,...h.hw.leds.slice(0,0)];
   if(ks.length){const q={};ks.forEach(k=>q[k]=null);const r=await rpc(p,'printer.objects.query',{objects:q});h.data=r.status||{}}
+  const M=mmuModel(h.data);if(M){if(M.err&&!h.mmErr)raiseErr(errCode(M.err,M.sys==='afc'?'MM-107':'MM-101'),M.err);h.mmErr=M.err}
   h.t=Date.now();paint()}catch(e){}}
 const hwVal=v=>typeof v==='number'?(Number.isInteger(v)?v:Math.round(v*100)/100):typeof v==='boolean'?(v?'yes':'no'):typeof v==='string'?v:null;
 function hwCard(id){const h=S.hw&&S.hw[id];if(!h||!h.hw.has)return '';const H=h.hw,D=h.data||{},nm=k=>esc(k.split(' ').slice(1).join(' ')||k);let out='';
- if(H.mm.length){const kind=H.mm.some(k=>/^(AFC|afc)/i.test(k))?'AFC multi-colour':H.mm.some(k=>/^(mmu|ercf|happy)/i.test(k))?'MMU / ERCF multi-material':H.mm.some(k=>/^(cfs|box)/i.test(k))?'CFS multi-colour box':H.mm.some(k=>/toolchanger|^tool /i.test(k))?'Tool changer':H.mm.some(k=>/^(ace|filament_hub)/i.test(k))?'ACE filament hub':'Multi-material system';
+ const MB=mmuBlock(id);if(MB)out+=MB;
+ if(H.mm.length&&!MB){const kind=H.mm.some(k=>/^(AFC|afc)/i.test(k))?'AFC multi-colour':H.mm.some(k=>/^(mmu|ercf|happy)/i.test(k))?'MMU / ERCF multi-material':H.mm.some(k=>/^(cfs|box)/i.test(k))?'CFS multi-colour box':H.mm.some(k=>/toolchanger|^tool /i.test(k))?'Tool changer':H.mm.some(k=>/^(ace|filament_hub)/i.test(k))?'ACE filament hub':'Multi-material system';
   out+=`<div class="card"><div class="row sp"><b>${esc(kind)}</b><span class="pill ok">detected</span></div>${H.mm.slice(0,8).map(k=>{const d=D[k]||{};const f=Object.entries(d).map(([a,b])=>[a,hwVal(b)]).filter(x=>x[1]!==null&&x[1]!==''&&!/^(version|name)$/.test(x[0])).slice(0,6);const bad=f.some(([a,b])=>/error|fault|jam|clog|tangle|runout/i.test(a)&&b&&b!=='no'&&b!==0&&b!=='none');
    return `<div style="margin-top:10px"><div class="row sp"><span class="mono">${esc(k)}</span>${bad?'<span class="pill err">problem</span>':''}</div><div class="stats" style="margin-top:6px">${f.map(([a,b])=>`<div><span class="lbl">${esc(a.replace(/_/g,' '))}</span><b${/error|fault|jam|clog|runout/i.test(a)&&b&&b!=='no'&&b!==0&&b!=='none'?' style="color:var(--er)"':''}>${esc(String(b))}</b></div>`).join('')||'<span class="lbl">no live data</span>'}</div></div>`}).join('')}</div>`}
  if(H.tools.length){const act=String(st(id,'toolhead','extruder')||'extruder');out+=`<div class="card"><div class="row sp"><b>Extra nozzles / tools</b><span class="lbl">${H.tools.length+1} total</span></div><div class="stats" style="margin-top:8px">${['extruder',...H.tools].map(k=>{const d=k==='extruder'?(S.status[id]||{}).extruder||{}:D[k]||{};return `<div><span class="lbl">${esc(k)}${act===k?' · active':''}</span><b>${d.temperature!=null?Math.round(d.temperature)+'°':'–'}${d.target?' → '+Math.round(d.target)+'°':''}</b></div>`}).join('')}</div></div>`}
@@ -359,7 +497,7 @@ function hwCard(id){const h=S.hw&&S.hw[id];if(!h||!h.hw.has)return '';const H=h.
  if(H.fsens.length){out+=`<div class="card"><b>Filament sensors</b><div class="stats" style="margin-top:8px">${H.fsens.map(k=>{const d=D[k]||{};return `<div><span class="lbl">${nm(k)}</span><b style="color:${d.filament_detected?'var(--ok)':'var(--wa)'}">${d.filament_detected?'filament':'empty'}</b></div>`}).join('')}</div></div>`}
  if(H.heaters.length){out+=`<div class="card"><b>Extra heaters</b><div class="stats" style="margin-top:8px">${H.heaters.map(k=>{const d=D[k]||{};return `<div><span class="lbl">${nm(k)}</span><b>${d.temperature!=null?Math.round(d.temperature)+'°':'–'}${d.target?' → '+Math.round(d.target)+'°':''}</b></div>`}).join('')}</div></div>`}
  return out}
-setInterval(()=>{const p=cur();if(!p||S.view!=='printer'||document.hidden)return;if(S.tab==='live'&&!off(p.id))loadHw(p);else if(off(p.id))paint()},4000);
+setInterval(()=>{const p=cur();if(!p||S.view!=='printer'||document.hidden)return;if((S.tab==='live'||S.tab==='ctrl')&&!off(p.id))loadHw(p);else if(off(p.id))paint()},4000);
 
 function pImg(id){return (S.snap[id]&&S.snap[id]!=='none'?S.snap[id]:'')||(S.photo[id]&&S.photo[id]!=='busy'?S.photo[id]:'')||store.get('photo.'+id,'')}
 function otaBanner(p){const u=S.upd[p.id];if(!u||!u.list.length)return '';return `<div class="card ota"><div class="row sp"><b>OTA Update available (${u.list.length})</b><button class="pri" style="min-height:34px;padding:0 12px;font-size:13px" data-otap="${esc(p.id)}">Update now</button></div><div class="lbl" style="margin-top:4px">${esc(p.n||p.id)}: ${u.list.map(([k,v])=>`${k} ${v.version}→${v.remote_version}`).join(', ')}</div></div>`}
@@ -502,7 +640,7 @@ function ctrlTab(p){const id=p.id;if(S.role[id]==='viewer')return `<div class="c
   ${(exO.sensors||[]).length?`<div class="stats">${exO.sensors.map(k=>`<div><span class="lbl">${esc(k.split(' ').slice(1).join(' '))}</span><b>${exD[k]?.temperature!=null?Math.round(exD[k].temperature)+'°C':'–'}</b></div>`).join('')}</div>`:''}
   ${(exO.fans||[]).map(k=>{const nm=k.split(' ').slice(1).join(' '),v=Math.round((exD[k]?.speed||0)*100);return `<div class="sld"><span class="lbl">${esc(nm)}</span><input type="range" min="0" max="100" step="5" value="${v}" data-fgen="${esc(nm)}"><b>${v}%</b></div>`}).join('')}</div>`:'';
  const pwrCard=pwrs.length?`<div class="card"><b>Smart Power Plugs</b><div class="col" style="margin-top:8px">${pwrs.map(d=>`<div class="row sp"><span>${esc(d.device)} <span class="pill ${d.status==='on'?'ok':''}">${esc(d.status)}</span></span><div class="row"><button data-pwr="${esc(d.device)}:on">On</button><button class="danger" data-pwr="${esc(d.device)}:off">Off</button></div></div>`).join('')}</div></div>`:'';
- return `<div class="card"><div class="row sp"><b>Temperature</b><span class="lbl">${(st(id,'extruder','target')||0)>0||(st(id,'heater_bed','target')||0)>0?'<span class="pill warn">Heating</span>':'Idle'}</span></div><div class="grid2" style="margin-top:10px"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
+ return `${mmuBlock(id)}<div class="card"><div class="row sp"><b>Temperature</b><span class="lbl">${(st(id,'extruder','target')||0)>0||(st(id,'heater_bed','target')||0)>0?'<span class="pill warn">Heating</span>':'Idle'}</span></div><div class="grid2" style="margin-top:10px"><div class="row" style="flex-wrap:nowrap"><input type="number" id="tn" placeholder="Nozzle °C" inputmode="numeric"><button data-heat="extruder">Set</button></div><div class="row" style="flex-wrap:nowrap"><input type="number" id="tb" placeholder="Bed °C" inputmode="numeric"><button data-heat="heater_bed">Set</button></div></div>
   <div class="chips" style="margin-top:10px">${[['PLA',210,60],['PETG',240,80],['ABS',250,100],['TPU',225,50]].map(([n,a,b])=>`<button data-g="SET_HEATER_TEMPERATURE HEATER=extruder TARGET=${a}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${b}">${n} ${a}/${b}</button>`).join('')}<button data-g="TURN_OFF_HEATERS\nM107">Cooldown</button></div></div>
  ${motionCard(id)}
  <div class="card"><div class="row sp"><b>Movement &amp; Homing</b><span class="pill ${ha==='XYZ'?'ok':'warn'}">${ha?'Homed: '+esc(ha):'Not homed'}</span></div>
@@ -608,7 +746,7 @@ function render(){$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer
  $('#view').innerHTML=S.view==='printer'?printerView():home();const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  let upAndPrint=false;const ub=$('#upbtn'),up=$('#upprint'),uf=$('#upfile');
  if(ub&&uf)ub.onclick=()=>{upAndPrint=false;uf.click()};if(up&&uf)up.onclick=()=>{upAndPrint=true;uf.click()};
- if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return toast('Max 12 MB via remote upload',1);toast('Uploading '+f.name+'…');try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot})}if(upAndPrint){await rpc(p,'printer.print.start',{filename:f.name});toast('Uploaded & printing');S.tab='live';render()}else{toast('Uploaded');loadFiles(p,true)}}catch(e){toast(e.message,1)}};
+ if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');toast('Uploading '+f.name+'…');try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot})}if(upAndPrint){await rpc(p,'printer.print.start',{filename:f.name});toast('Uploaded & printing');S.tab='live';render()}else{toast('Uploaded');loadFiles(p,true)}}catch(e){toast(e.message,1)}};
  const pb=$('#pphotobtn'),pi=$('#pphotoin');if(pb&&pi){pb.onclick=()=>pi.click();pi.onchange=()=>{const f=pi.files[0],p=cur();if(!f||!p)return;const im=new Image();im.onload=async()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.82),b64=url.split(',')[1];try{await rpc(p,'printer.photo.set',{jpeg:b64});S.photo[p.id]=url;store.set('photo.'+p.id,url);toast('Printer photo synced');render()}catch(e){toast(e.message,1)}URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}}}
 let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&/^(text|number|url|range)$/.test(ae.type))return;render()})};
 async function snapLoop(){clearTimeout(S.snT);const p=cur();if(!p||S.view!=='printer'||document.hidden||S.tab!=='live'||off(p.id))return;

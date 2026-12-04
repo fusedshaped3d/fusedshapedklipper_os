@@ -10,6 +10,7 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 - [What Fused OS does](#what-fused-os-does)
 - [New printer: install step by step](#new-printer-install-step-by-step)
 - [Phone app: install, pair, use](#phone-app-install-pair-use)
+- [Multi-colour units (MMU / AFC)](#multi-colour-units-mmu--afc)
 - [Slicer setup](#slicer-setup)
 - [Troubleshooting](#troubleshooting)
 - [Technical details and changelog](#dashboard-v02-mainsail--fluidd-style)
@@ -25,7 +26,7 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 | **Fused Revive** | Automatic recovery: firmware restart, Klipper and Moonraker restart after a shutdown or crash, no SSH needed |
 | **Power-loss recovery** | Saves every layer in one atomic write; resumes at the exact layer with the saved Z, E, offsets, tool, mesh and excluded objects |
 | **Calibration** | Input shaper, belt tension with animated results, motor noise tuning (TMC), PID, bed mesh, screws tilt, Z offset, mandatory first-time setup wizard |
-| **Multi-tool / multi-colour** | Toolchanger (up to 8 tools), spools, backup spool on runout; the app auto-detects AFC, MMU/ERCF, CFS, ACE, extra nozzles, fans, filament sensors and heaters |
+| **Multi-tool / multi-colour** | Toolchanger (up to 8 tools), spools, backup spool on runout; full Happy Hare and AFC support (ERCF, Box Turtle, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS); auto-detects CFS, ACE, extra nozzles, fans, filament sensors and heaters |
 | **Updates** | Printer: OTA from the Updates page. Phone: one-tap "Update now" inside the app |
 
 ## New printer: install step by step
@@ -95,6 +96,17 @@ No accounts, keys, router settings or port forwarding are needed: the app connec
 **Notifications**: print started / finished / failed / paused, AI Guard alerts and hardware faults arrive even with the app closed (Android). Change them in the app's notification settings.
 
 **App updates**: when a new version is out, the app shows **Update now** on the home screen. Tap it, then tap *Install* in Android's screen. Printers and settings are kept. (If you installed a test build from before v0.17, uninstall it once; after that every update installs in place.)
+
+## Multi-colour units (MMU / AFC)
+
+Fused OS recognises the unit by itself and shows it in the dashboard (**Filament & colours**) and in the app (**Control** and **Live**):
+
+| Software | Units | What you can do |
+|---|---|---|
+| **Happy Hare** (`[mmu]`) | ERCF, Tradrack, EMU, BTT ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS, Box Turtle and other Happy Hare units (name read from `mmu_machine`) | Gate grid with colour, material and tool, load / select / eject / check / preload a gate, edit material, colour, name, temperature, Spoolman ID, availability, tool → gate map, home, unload, check all gates, unlock / recover / resume after an MMU pause |
+| **AFC** (`[AFC]`) | Box Turtle, Night Owl, QuattroBox, ViViD and other AFC units | Lane grid with colour, material, weight and tool, load (CHANGE_TOOL) / eject (LANE_UNLOAD) a lane, edit material, colour, weight, Spoolman ID, tool map, prep lanes, unload tool, resume after an AFC error |
+
+Errors from the unit pop up with their own codes (MM-101 … MM-108). From the phone, MMU commands go through the same encrypted link and owner-only permissions as every other control.
 
 ## Slicer setup
 
@@ -266,6 +278,8 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 - **Power-loss recovery**: every layer is saved in one single write (`plr_snap`), so a power cut can never leave values from two layers; the Z lift before homing is clamped so it never goes out of range; the step-check reference is renewed after resuming (no false "skipped steps"). Old saves are still resumed.
 - **One-tap app update** (Android): the app checks the `app-latest` release, shows "Update now", downloads the APK inside the app and opens Android's installer. For updates to install over the old app, the APK must always be signed with the same key: add the repository secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS` once (steps in `app/android/README.md`), then uninstall the old test app one last time.
 - **App**: new bottom navigation and design layer, QR scanner without the play-button overlay, filament type picker (preheats), power-loss recovery and timelapse cards, offline detection (printer switched off shows Offline, controls lock, unlock automatically when it is back), accurate status tag (Printing, Heating, Hot, Busy, Idle, Paused, Error, Offline), automatic detection of multi-material systems (AFC, MMU/ERCF, CFS, ACE, toolchanger), extra nozzles, extra fans, filament sensors and extra heaters.
+- **MMU / AFC**: Happy Hare and AFC units with a gate/lane grid, load, eject and filament editing in the dashboard and the app.
+- **Error codes**: about 50 unique codes with short descriptions (APP, UPD, LK, UP, KL, RV, PLR, MM); the app's startup self-check now runs silently and only shows a coded pop-up when something fails.
 - **Faster remote view**: status is sent every 0.6 s and only when it changed; camera frames are resized and recompressed on the printer, two frames travel at once, and quality adapts to the connection.
 
 ## v0.16.0 - Motor noise tuning, belt and shaper result pop-ups, mandatory first-time setup

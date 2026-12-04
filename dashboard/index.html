@@ -939,7 +939,7 @@ async function init(){
  if(info&&info.klippy_state&&info.klippy_state!=='ready'){S.status.webhooks={state:info.klippy_state,state_message:info.klippy_state_message||'Klipper is not ready'};S.conn=true;render();return}
  S.objects=(await api.rpc('printer.objects.list')).objects||[];
  const subs={};for(const n of S.objects){const t=n.split(' ')[0];
-  if(['webhooks','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
+  if(['webhooks','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','mmu_machine','mmu_encoder mmu_encoder','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^AFC/.test(t)||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
  if(S.objects.includes('configfile'))subs.configfile=['settings','save_config_pending','save_config_pending_items'];
  const r=await api.rpc('printer.objects.subscribe',{objects:subs});S.status={};merge(r.status||{});classify();
  try{const ts=await api.rpc('server.temperature_store',{include_monitors:false});const n=Math.min(600,...Object.values(ts).map(v=>(v.temperatures||[]).length));if(n>1&&isFinite(n)){const t1=Date.now();S.tt=[...Array(n)].map((_,i)=>t1-(n-1-i)*1000);S.th={};for(const k in ts)S.th[k]={t:ts[k].temperatures.slice(-n),g:(ts[k].targets||[]).slice(-n)}}}catch(e){}
@@ -1840,6 +1840,96 @@ new ResizeObserver(()=>drawCharts()).observe(document.body);
 const legend=items=>`<div class="row" style="margin-top:6px">${items.map(([c,l,dash])=>`<span class="chip"><span class="dot" style="background:${c};${dash?'border-radius:2px;height:3px;width:14px':''}"></span>${esc(l)}</span>`).join('')}</div>`;
 
 /* ---- Filament & multi-colour unit ---- */
+/* ---- Fused MMU: one model for Happy Hare (ERCF, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS, Box Turtle ...) and AFC (Box Turtle, Night Owl, QuattroBox, ViViD ...) ---- */
+const mmuHex=c=>{c=mmuCol(c)||'#ffffff';return c[0]==='#'?c.slice(1):c};
+const mmuCol=c=>{c=String(c||'').trim();if(/^#?[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c))return '#'+c.replace('#','').slice(0,6).toLowerCase();if(/^#?[0-9a-f]{3}$/i.test(c)){c=c.replace('#','');return '#'+c[0]+c[0]+c[1]+c[1]+c[2]+c[2]}return /^[a-z]+$/i.test(c)?c.toLowerCase():''};
+const mmuSafe=v=>String(v==null?'':v).trim().replace(/[^\w.+#-]/g,'_').slice(0,40);
+function mmuModel(O){O=O||{};const mm=O.mmu;
+ if(mm&&(mm.gate_status||mm.num_gates)){const n=(mm.gate_status||[]).length||mm.num_gates||0,mach=O.mmu_machine||{};let vendor='';
+  for(const v of Object.values(mach))if(v&&typeof v==='object'&&(v.vendor||v.name)){vendor=v.vendor||v.name;break}vendor=vendor||mach.vendor||'';
+  const ttg=mm.ttg_map||[],L=(k,i)=>(mm[k]||[])[i];
+  const gates=Array.from({length:n},(_,i)=>({i,id:String(i),label:'Gate '+i,material:L('gate_material',i)||'',color:mmuCol(L('gate_color',i)),name:L('gate_filament_name',i)||'',temp:L('gate_temperature',i)||'',spool:L('gate_spool_id',i)??'',
+   status:({0:'empty',1:'ready',2:'buffer'})[L('gate_status',i)]||'unknown',tools:ttg.map((g,t)=>g===i?'T'+t:null).filter(Boolean),active:mm.gate===i&&mm.filament==='Loaded',selected:mm.gate===i}));
+  const pj=String(mm.print_job_state||mm.print_state||''),err=mm.is_locked||/error|pause_locked|locked/.test(pj);
+  return {sys:'hh',name:'Happy Hare',vendor:vendor||'MMU',gates,tool:mm.tool,gate:mm.gate,action:mm.action||'Idle',filament:mm.filament||'Unknown',
+   err:err?(mm.reason_for_pause||mm.last_toolchange||'MMU paused: needs attention'):'',enabled:mm.enabled!==false,homed:mm.is_homed!==false,bypass:!!mm.has_bypass,endless:!!mm.endless_spool,sync:mm.sync_feedback_state||'',
+   maxTools:Math.max(n,ttg.length)}}
+ const afc=O.AFC;
+ if(afc){let lanes=Object.keys(O).filter(k=>/^AFC_(stepper|lane) /.test(k));const order=(afc.lanes||[]).map(String);
+  if(order.length)lanes.sort((a,b)=>{const x=order.indexOf(a.split(' ')[1]),y=order.indexOf(b.split(' ')[1]);return (x<0?99:x)-(y<0?99:y)});
+  const units=[...new Set([...Object.keys(O).filter(k=>/^AFC_[A-Za-z]+ /.test(k)&&!/^AFC_(stepper|lane|hub|buffer|extruder|led|screen|spool|button|prep|form_tip|toolchanger) /i.test(k)).map(k=>k.split(' ')[0].slice(4)),...(afc.units||[]).map(String)])];
+  const cur=afc.current_load||afc.current_lane||'';
+  const gates=lanes.map((k,i)=>{const d=O[k]||{},nm=k.split(' ')[1];return {i,id:nm,label:nm,material:d.material||'',color:mmuCol(d.color),spool:d.spool_id??'',weight:d.weight!=null?Math.round(d.weight):'',unit:d.unit||'',
+   status:d.tool_loaded||cur===nm?'loaded':(d.load||d.prep)?'ready':'empty',tools:d.map?[String(d.map)]:[],active:!!(d.tool_loaded||cur===nm),selected:cur===nm,runout:d.runout_lane||'',fstat:d.filament_status||d.status||''}});
+  const msg=afc.message&&typeof afc.message==='object'?afc.message.message:afc.message;
+  return {sys:'afc',name:'AFC',vendor:units.join(' + ')||'Box Turtle',gates,tool:-1,gate:cur,action:afc.current_state||afc.status||(cur?'Loaded':'Idle'),filament:cur?'Loaded':'Unloaded',
+   err:afc.error_state?(msg||'AFC error: fix it, then Resume'):'',enabled:true,homed:true,bypass:!!afc.bypass_state,maxTools:Math.max(lanes.length,(afc.extruders||[]).length)}}
+ return null}
+function mmuCmd(M,act,g,f){const G=g?g.i:0,Ln=g?mmuSafe(g.id):'';
+ if(M.sys==='hh')return ({load:`MMU_SELECT GATE=${G}\nMMU_LOAD`,select:`MMU_SELECT GATE=${G}`,tool:`MMU_CHANGE_TOOL TOOL=${(g&&g.tools[0]||'T'+G).slice(1)}`,unload:'MMU_UNLOAD',eject:`MMU_EJECT GATE=${G}`,check:`MMU_CHECK_GATE GATE=${G}`,checkall:'MMU_CHECK_GATE ALL=1',preload:`MMU_PRELOAD GATE=${G}`,home:'MMU_HOME',recover:'MMU_RECOVER',unlock:'MMU_UNLOCK',resume:'RESUME',status:'MMU_STATUS',motorsoff:'MMU_MOTORS_OFF',
+  save:f?`MMU_GATE_MAP GATE=${G} MATERIAL=${mmuSafe(f.material)||'PLA'} COLOR=${mmuHex(f.color)}${f.name?' NAME='+mmuSafe(f.name):''}${f.temp?' TEMP='+(parseInt(f.temp)||0):''}${f.spool!==''&&f.spool!=null?' SPOOLID='+(parseInt(f.spool)||-1):''}${f.avail!=null?' AVAILABLE='+(f.avail?1:0):''}${f.map&&f.map!==(g.tools[0]||'')?`\nMMU_TTG_MAP TOOL=${parseInt(f.map.slice(1))} GATE=${G}`:''}`:''})[act];
+ return ({load:`CHANGE_TOOL LANE=${Ln}`,select:`CHANGE_TOOL LANE=${Ln}`,tool:`CHANGE_TOOL LANE=${Ln}`,unload:'TOOL_UNLOAD',eject:`LANE_UNLOAD LANE=${Ln}`,home:'BT_PREP',recover:'AFC_RESUME',resume:'AFC_RESUME',status:'AFC_STATUS',checkall:'BT_PREP',
+  save:f?[`SET_MATERIAL LANE=${Ln} MATERIAL=${mmuSafe(f.material)||'PLA'}`,`SET_COLOR LANE=${Ln} COLOR=${mmuHex(f.color)}`,f.weight!==''&&f.weight!=null?`SET_WEIGHT LANE=${Ln} WEIGHT=${parseInt(f.weight)||0}`:'',f.spool!==''&&f.spool!=null?`SET_SPOOL_ID LANE=${Ln} SPOOL_ID=${parseInt(f.spool)||0}`:'',f.map&&f.map!==(g.tools[0]||'')?`SET_MAP LANE=${Ln} MAP=${mmuSafe(f.map)}`:''].filter(Boolean).join('\n'):''})[act]}
+const MMU_MATS=['PLA','PLA+','PETG','ABS','ASA','TPU','PA','PA-CF','PC','PVA','HIPS','Support'];
+/* ---- UI shared by the dashboard and the phone app ---- */
+const MMU_CSS=`.mmu{display:grid;gap:12px}.mmu-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.mmu-t{font-weight:800;font-size:16px}.mmu-sub{opacity:.7;font-size:12.5px}
+.mmu-err{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:rgba(255,77,109,.12);border:1px solid rgba(255,77,109,.45)}
+.mmu-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.mmu-c{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 6px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(140,170,255,.14);cursor:pointer;text-align:center;color:inherit;font:inherit;min-height:0}
+.mmu-c.on{border-color:var(--ac,#ff4f00);box-shadow:0 0 0 1px var(--ac,#ff4f00),0 0 18px color-mix(in srgb,var(--ac,#ff4f00) 40%,transparent)}
+.mmu-c.mmu-e{opacity:.55}.mmu-sp{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--sc,#444);box-shadow:inset 0 0 0 6px rgba(0,0,0,.28),inset 0 0 0 14px color-mix(in srgb,var(--sc,#444) 80%,#000),0 2px 8px rgba(0,0,0,.4)}
+.mmu-sp i{width:12px;height:12px;border-radius:50%;background:#0b0f19;box-shadow:0 0 0 2px rgba(255,255,255,.25)}.mmu-sp.none{background:repeating-linear-gradient(45deg,#2a2f3d 0 6px,#1b1f2a 6px 12px)}
+.mmu-n{font-weight:700;font-size:12.5px}.mmu-m{font-size:12px;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmu-tag{position:absolute;top:6px;left:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.1)}.mmu-st{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
+.mmu-st.s-ready{background:#2ee59d}.mmu-st.s-loaded{background:var(--ac,#ff4f00);box-shadow:0 0 8px var(--ac,#ff4f00)}.mmu-st.s-buffer{background:#3cc8ff}.mmu-st.s-empty{background:#59617a}.mmu-st.s-unknown{background:#ffbe3d}
+.mmu-b{display:flex;gap:8px;flex-wrap:wrap}.mmu-b button{flex:1 1 auto}
+.mmu-ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.mmu-sh{width:min(560px,100%);max-height:92vh;overflow:auto;background:#0f1422;border:1px solid rgba(140,170,255,.18);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;color:#eef3ff}
+@media(min-width:700px){.mmu-ov{align-items:center}.mmu-sh{border-radius:22px}}
+.mmu-sh label{display:grid;gap:4px;font-size:12px;opacity:.9}.mmu-sh input,.mmu-sh select{width:100%;box-sizing:border-box;min-height:42px;padding:0 12px;border-radius:12px;border:1px solid rgba(140,170,255,.2);background:rgba(4,8,18,.75);color:inherit;font:inherit}.mmu-sh input[type=color]{padding:4px}.mmu-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mmu-chips{display:flex;gap:6px;flex-wrap:wrap}.mmu-chips button{min-height:32px;padding:0 10px;font-size:12px}.mmu-chips button.on{outline:2px solid var(--ac,#ff4f00)}
+.mmu-sw{display:flex;gap:6px;flex-wrap:wrap}.mmu-sw button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.25)}`;
+const MMU_SW=['#ffffff','#000000','#7f7f7f','#ff0000','#ff7a00','#ffd400','#2ecc40','#0074d9','#6f42c1','#ff4fa3','#8b5a2b','#00c2c7'];
+let MMU_CTX=null;
+function mmuStatusTxt(M){return M.err?'Needs attention':M.action&&M.action!=='Idle'?M.action:M.filament==='Loaded'?'Loaded':'Idle'}
+function mmuHtml(M,viewer){if(!M)return '';const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const tool=M.sys==='hh'?(M.tool>=0?'T'+M.tool:M.tool===-2?'Bypass':'–'):(M.gates.find(g=>g.active)?.tools[0]||'–');
+ return `<div class="mmu"><div class="mmu-h"><div><div class="mmu-t">${esc(M.vendor)} <span class="mmu-sub">· ${esc(M.name)}</span></div><div class="mmu-sub">${M.gates.length} ${M.sys==='afc'?'lanes':'gates'} · active ${esc(tool)} · filament ${esc(M.filament)}${M.bypass?' · bypass':''}</div></div><span class="pill ${M.err?'err':M.action&&M.action!=='Idle'?'warn':'ok'}">${esc(mmuStatusTxt(M))}</span></div>
+ ${M.err?`<div class="mmu-err"><div><b>${M.sys==='afc'?'MM-107':'MM-101'}</b> ${esc(M.err)}</div>${viewer?'':`<div class="mmu-b">${M.sys==='hh'?'<button data-mmua="unlock">Unlock</button><button data-mmua="recover" class="pri">Recover</button>':'<button data-mmua="recover" class="pri">Resume</button>'}</div>`}</div>`:''}
+ <div class="mmu-g">${M.gates.map(g=>`<button class="mmu-c ${g.active?'on':''} ${g.status==='empty'?'mmu-e':''}" data-mmug="${g.i}" aria-label="${esc(g.label)}"><span class="mmu-tag">${esc(g.tools[0]||'–')}</span><span class="mmu-st s-${g.status}"></span>
+  <span class="mmu-sp ${g.color?'':'none'}" style="--sc:${esc(g.color||'#444')}"><i></i></span><span class="mmu-n">${esc(g.label)}</span><span class="mmu-m">${esc(g.material||'—')}${g.weight!==''&&g.weight!=null?' · '+esc(g.weight)+'g':''}</span></button>`).join('')}</div>
+ ${viewer?'':`<div class="mmu-b"><button data-mmua="unload">Unload tool</button>${M.sys==='hh'?'<button data-mmua="home">Home MMU</button><button data-mmua="checkall">Check all gates</button>':'<button data-mmua="home">Prep lanes</button>'}<button data-mmua="status">Status to console</button></div>`}
+ <div class="mmu-sub">Tap a ${M.sys==='afc'?'lane':'gate'} to load it or edit its filament (type, colour${M.sys==='afc'?', weight':', name, temperature'}, spool and tool map).</div></div>`}
+function mmuSheet(gi){const C=MMU_CTX;if(!C)return;const M=C.M,g=M.gates.find(x=>String(x.i)===String(gi));if(!g)return;const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const hex=/^#[0-9a-f]{6}$/.test(g.color)?g.color:'#ffffff',nT=Math.max(M.maxTools||M.gates.length,M.gates.length);
+ const ov=document.createElement('div');ov.className='mmu-ov';ov.innerHTML=`<div class="mmu-sh" role="dialog" aria-label="${esc(g.label)}">
+  <div class="mmu-h"><div class="row" style="display:flex;gap:10px;align-items:center"><span class="mmu-sp ${g.color?'':'none'}" style="--sc:${esc(g.color||'#444')};width:38px;height:38px"><i></i></span><div><div class="mmu-t">${esc(g.label)}</div><div class="mmu-sub">${esc(g.status)}${g.tools.length?' · '+esc(g.tools.join(', ')):''}${g.unit?' · '+esc(g.unit):''}</div></div></div><button data-mmux aria-label="Close">✕</button></div>
+  ${C.viewer?'':`<div class="mmu-b"><button class="pri" data-mmua="load" data-gi="${g.i}">Load ${M.sys==='afc'?'lane':'gate'}</button><button data-mmua="eject" data-gi="${g.i}">Eject</button>${M.sys==='hh'?`<button data-mmua="check" data-gi="${g.i}">Check</button><button data-mmua="preload" data-gi="${g.i}">Preload</button>`:''}</div>`}
+  <label>Material<input id="mmu-mat" value="${esc(g.material)}" list="mmu-mats" placeholder="PLA"></label><div class="mmu-chips">${MMU_MATS.map(m=>`<button data-mmumat="${m}" class="${g.material===m?'on':''}">${m}</button>`).join('')}</div>
+  <div class="mmu-row"><label>Colour<input type="color" id="mmu-col" value="${hex}"></label><label>Tool map<select id="mmu-map">${Array.from({length:nT},(_,t)=>`<option ${g.tools[0]==='T'+t?'selected':''}>T${t}</option>`).join('')}</select></label></div>
+  <div class="mmu-sw">${MMU_SW.map(c=>`<button data-mmusw="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+  <div class="mmu-row">${M.sys==='hh'?`<label>Name<input id="mmu-name" value="${esc(g.name)}" placeholder="Brand / colour"></label><label>Temperature °C<input id="mmu-temp" type="number" inputmode="numeric" value="${esc(g.temp)}" placeholder="auto"></label>`:`<label>Weight g<input id="mmu-w" type="number" inputmode="numeric" value="${esc(g.weight)}" placeholder="1000"></label>`}<label>Spoolman ID<input id="mmu-spool" type="number" inputmode="numeric" value="${esc(g.spool===-1?'':g.spool)}" placeholder="none"></label></div>
+  ${M.sys==='hh'?`<label style="display:flex;grid-template-columns:none;align-items:center;gap:8px"><input type="checkbox" id="mmu-av" style="width:auto" ${g.status!=='empty'?'checked':''}> Filament available in this gate</label>`:''}
+  ${C.viewer?'<div class="mmu-sub">This phone can watch only.</div>':`<button class="pri" data-mmusave="${g.i}">Save filament</button>`}</div>`;
+ document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()})}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-mmug],[data-mmua],[data-mmux],[data-mmumat],[data-mmusw],[data-mmusave]');if(!t||!MMU_CTX)return;e.stopPropagation();const C=MMU_CTX,M=C.M;
+ if(t.dataset.mmug!=null){mmuSheet(t.dataset.mmug);return}
+ if(t.dataset.mmux!=null){t.closest('.mmu-ov')?.remove();return}
+ if(t.dataset.mmumat){const i=document.getElementById('mmu-mat');if(i)i.value=t.dataset.mmumat;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
+ if(t.dataset.mmusw){const i=document.getElementById('mmu-col');if(i)i.value=t.dataset.mmusw;return}
+ if(C.viewer)return;
+ const g=t.dataset.gi!=null||t.dataset.mmusave!=null?M.gates.find(x=>String(x.i)===String(t.dataset.gi??t.dataset.mmusave)):null;
+ let cmd;const v=id=>{const x=document.getElementById(id);return x?(x.type==='checkbox'?x.checked:x.value):undefined};
+ if(t.dataset.mmusave!=null){cmd=mmuCmd(M,'save',g,{material:v('mmu-mat'),color:v('mmu-col'),name:v('mmu-name'),temp:v('mmu-temp'),spool:v('mmu-spool'),weight:v('mmu-w'),map:v('mmu-map'),avail:M.sys==='hh'?v('mmu-av'):null})}
+ else cmd=mmuCmd(M,t.dataset.mmua,g);
+ if(!cmd)return;if(['eject','unload'].includes(t.dataset.mmua)&&C.confirm&&!(await C.confirm(t.dataset.mmua==='eject'?`Eject the filament from ${g?g.label:'this gate'}?`:'Unload the filament from the toolhead?')))return;
+ t.disabled=true;try{await C.run(cmd);t.closest('.mmu-ov')?.remove();C.done&&C.done(t.dataset.mmusave!=null?'Filament saved':'Sent: '+cmd.split('\n')[0])}catch(x){C.fail&&C.fail(x)}finally{t.disabled=false}},true);
+
+document.head.insertAdjacentHTML('beforeend','<style>'+MMU_CSS+'.mmu .pill.err{background:rgba(239,83,80,.15);color:#ef5350}.mmu button{min-height:40px}</style>');
+const mmuNow=afc=>mmuModel(afc?Object.assign({},S.status,{mmu:null}):S.status);
+function mmuCtx(afc){const M=mmuNow(afc);if(!M)return null;MMU_CTX={M,viewer:false,run:async g=>{addLog(g,'out');await api.rpc('printer.gcode.script',{script:g})},confirm:t=>ask('Please confirm',t,'Continue',false),done:m=>toast(m,'ok'),fail:e=>{addLog('!! '+e.message,'err');toast(e.message,'err')}};return M}
+RES.afcunit=()=>{const M=mmuCtx(true);return M?mmuHtml(M,false):''};
+RES.mmuvendor=()=>{const M=mmuCtx();if(!M)return '';return `${M.err?`<div class="mmu-err" style="margin-bottom:10px"><div><b>MM-101</b> ${esc(M.err)}</div><div class="btns"><button data-act="g" data-g="MMU_UNLOCK">Unlock</button><button class="pri" data-act="g" data-g="MMU_RECOVER">Recover</button><button data-act="g" data-g="RESUME">Resume print</button></div></div>`:''}<div class="lbl">Unit: <b>${esc(M.vendor)}</b> · Happy Hare · ${M.gates.length} gates${M.sync?' · sync '+esc(M.sync):''}</div>`};
 const MMU=()=>S.status.mmu;
 const gcol=v=>{v=String(v??'');if(!v)return '#555';if(/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v))return '#'+v.slice(0,6);if(/^#[0-9a-f]{6}/i.test(v))return v.slice(0,7);return v};
 const gates=()=>{const m=MMU();if(!m)return[];const n=(m.gate_status||[]).length;return [...Array(n)].map((_,i)=>({i,status:m.gate_status[i],mat:(m.gate_material||[])[i]||'',col:gcol((m.gate_color||[])[i]),spool:(m.gate_spool_id||[])[i]??-1,tools:(m.ttg_map||[]).map((g,t)=>g===i?t:-1).filter(t=>t>=0)}))};
@@ -1864,11 +1954,12 @@ RES.ttg=()=>{const m=MMU();if(!m)return'';const G=gates();return `<table><thead>
 RES.spoolman=()=>{const sp=S.spool;if(!sp)return '<p class="lbl">No active Spoolman spool. Connect Spoolman in moonraker.conf to track remaining filament.</p>';const f=sp.filament||{};const pct=sp.initial_weight?sp.remaining_weight/sp.initial_weight:0;
  return `<div class="row" style="flex-wrap:nowrap;gap:14px"><div style="width:84px">${spoolSvg(gcol(f.color_hex),pct,false,false)}</div><div><b>${esc((f.vendor?.name?f.vendor.name+' ':'')+(f.name||'Spool '+sp.id))}</b><div class="lbl">${esc(f.material||'')} · ${Math.round(sp.remaining_weight||0)} g left of ${Math.round(sp.initial_weight||0)} g</div><span class="bar2" style="margin-top:8px;width:180px"><b style="width:${(pct*100).toFixed(0)}%"></b></span></div></div>`};
 PAGES.filament={html:()=>{const m=MMU();
- if(!m)return `<h1>Filament &amp; colours</h1><p class="note">No multi-colour unit found. Your toolchanger's tools act as colour lanes; Happy Hare (ERCF, Tradrack, Box Turtle-style units) appears here automatically when installed.</p>
+ if(!m&&S.status.AFC)return `<h1>Filament &amp; colours</h1><p class="note">AFC unit detected (Box Turtle, Night Owl, QuattroBox, ViViD and other AFC units). Tap a lane to load, eject or edit its filament.</p><div class="card" style="margin-top:12px"><div data-res="afcunit"></div></div><div class="card" style="margin-top:12px"><h3>Spoolman</h3><div data-res="spoolman" style="margin-top:8px"></div></div>`;
+ if(!m)return `<h1>Filament &amp; colours</h1><p class="note">No multi-colour unit found. Your toolchanger's tools act as colour lanes; Happy Hare (ERCF, Tradrack, Box Turtle-style units) appears here automatically when installed (ERCF, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS), and so does AFC (Box Turtle, Night Owl, QuattroBox).</p>
   <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))">${C.tools.map(t=>`<div class="card tchip" data-on="${t.i}" style="display:grid;gap:6px;text-align:center">${spoolSvg(meta[t.i]?.c||'#999',.75,false,false)}<b>${esc(t.name)} · ${esc(meta[t.i]?.m||'')}</b><span class="lbl" data-v="t0:${esc(t.ext)}"></span><div class="btns" style="justify-content:center">${C.macros.includes('LOAD_FILAMENT')?`<button data-act="g" data-g="T${t.i}\nLOAD_FILAMENT">Load</button>`:''}${C.macros.includes('UNLOAD_FILAMENT')?`<button data-act="g" data-g="T${t.i}\nUNLOAD_FILAMENT">Unload</button>`:''}</div></div>`).join('')}</div>
   <div class="card" style="margin-top:12px"><h3>Spoolman</h3><div data-res="spoolman" style="margin-top:8px"></div></div>`;
  return `<div class="row sp"><h1>Filament &amp; colours</h1><div class="btns"><button data-act="g" data-g="MMU_HOME">${icon('home')} Home unit</button><button data-act="g" data-g="MMU_CHECK_GATE ALL=1">Check all gates</button><button data-act="g" data-g="MMU_UNLOAD">Unload</button><button data-act="g" data-g="MMU_RECOVER">Recover</button></div></div>
- <div class="cols" style="margin-top:12px"><div class="col"><div class="card"><div data-res="mmuhead"></div></div><div class="card"><div class="row sp"><h3>${(m.gate_status||[]).length}-lane unit</h3><span class="lbl">Tap a lane to edit or load it</span></div><div data-res="unit" style="margin-top:10px"></div></div></div>
+ <div class="cols" style="margin-top:12px"><div class="col"><div class="card"><div data-res="mmuvendor" style="margin-bottom:10px"></div><div data-res="mmuhead"></div></div><div class="card"><div class="row sp"><h3>${(m.gate_status||[]).length}-lane unit</h3><span class="lbl">Tap a lane to edit or load it</span></div><div data-res="unit" style="margin-top:10px"></div></div></div>
  <div class="col"><div class="card"><h3>Tool → lane map</h3><p class="note">Which lane feeds each tool used in your G-code. Fused can also match lanes to a file's colours when you print.</p><div data-res="ttg" style="margin-top:8px"></div>
   <label class="toggle" style="margin-top:8px"><input type="checkbox" data-chg="endless" ${m.endless_spool?'checked':''}>Endless spool: switch to a matching lane when one runs out</label></div>
   <div class="card"><h3>Spoolman</h3><div data-res="spoolman" style="margin-top:8px"></div></div></div></div>`},
