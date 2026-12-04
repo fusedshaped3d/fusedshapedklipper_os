@@ -36,7 +36,7 @@ class FakeMoonraker:
             },
         }
 
-    def gcode(self, script):
+    def gcode(self, script, timeout=60):
         self.gcodes.append(script)
         return {"ok": True, "gcode": script}
 
