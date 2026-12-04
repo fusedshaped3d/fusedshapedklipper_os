@@ -61,7 +61,7 @@ RPC = {
     "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
-    "printer.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
+    "printer.photo": "r", "guard.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
     "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
@@ -101,10 +101,12 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
           "gcode_macro _FUSED_HEALTH": ["state", "score", "alerts", "components", "due"],
           "gcode_macro _FUSED_TOOLS": ["spools", "backup", "toolmap", "cal_state"],
           "exclude_object": ["objects", "excluded_objects", "current_object"],
-          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"]}
+          "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"],
+          "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
-              "klipper_error": "Printer error", "watch": "Printer warning"}
+              "klipper_error": "Printer error", "watch": "Printer warning",
+              "maint_due": "Maintenance due", "first_layer": "First layer checked"}
 
 
 class Store:
@@ -354,6 +356,15 @@ class Link(threading.Thread):
             return self.mr._req("/server/history/list?limit=%d" % min(int(p.get("limit", 20)), 50))
         if meth == "server.history.totals":
             return self.mr._req("/server/history/totals")
+        if meth == "guard.photo":                    # picture saved when AI Guard raised an alert / checked layer 1
+            name = {"alert": "guard_alert.jpg", "first_layer": "guard_first_layer.jpg"}.get(str(p.get("which", "alert")))
+            if not name:
+                raise ValueError("unknown photo")
+            pp = os.path.join(self.dir, name)
+            if not os.path.exists(pp):
+                return {"jpeg": "", "t": 0}
+            with open(pp, "rb") as f:
+                return {"jpeg": base64.b64encode(f.read(600_000)).decode(), "t": int(os.path.getmtime(pp))}
         if meth == "printer.photo":
             pp = os.path.join(self.dir, "printer_photo.jpg")
             if os.path.exists(pp):
@@ -670,6 +681,19 @@ class Link(threading.Thread):
                 out.append({"event": "watch", "sev": e.get("sev", "warn"),
                             "detail": ("%s: %s - %s" % (e.get("part", ""), e.get("title", ""), e.get("detail", "")))[:200]})
         self.watch_t = max([e.get("time", 0) for e in evs if isinstance(e, dict)] + [last or 0])
+        due = list((st.get("gcode_macro _FUSED_MAINT") or {}).get("due") or [])
+        prev_due = getattr(self, "prev_due", None)
+        if prev_due is not None:
+            new_due = [d for d in due if d not in prev_due]
+            if new_due:
+                names = {r[0]: r[1] for r in ((st.get("gcode_macro _FUSED_MAINT") or {}).get("tasks") or []) if isinstance(r, (list, tuple)) and len(r) > 1}
+                out.append({"event": "maint_due", "detail": ", ".join(names.get(d, d) for d in new_due)[:200]})
+        self.prev_due = due
+        fl = ((g.get("checks") or {}).get("first_layer") or {}) if isinstance(g.get("checks"), dict) else {}
+        fl_t = fl.get("t") or fl.get("ts")
+        if hasattr(self, "prev_fl") and fl.get("verdict") and fl_t and fl_t != self.prev_fl:
+            out.append({"event": "first_layer", "detail": str(fl.get("verdict"))[:200]})
+        self.prev_fl = fl_t
         self.prev_state, self.prev_guard, self.prev_ks = ps, g.get("state"), ks
         return out
 
@@ -691,6 +715,8 @@ class Link(threading.Thread):
                 # link_push_preview = false keeps pushes fully encrypted: the phone then shows "Printer update".
                 m["title"] = "%s: %s" % (ev.get("printer", "Printer"), EVENT_TEXT.get(ev["event"], "Update"))
                 m["body"] = (ev.get("detail") or ev.get("file") or "")[:160]
+                if ev["event"] in ("guard_alert", "first_layer"):
+                    m["body"] = (m["body"] + " · Photo in the app")[:200]
             await self.relay_send(m)
 
     # ------------------------------------------------------------------ main

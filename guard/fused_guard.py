@@ -334,6 +334,7 @@ class Guard:
                     v = self.H @ np.array([x + dx / l * m, y + dy / l * m, 1.0])
                     pts.append((v[0] / v[2], v[1] / v[2]))
                 foot |= self.img.poly_mask(g.shape, pts)
+            self.foot0 = foot.copy()                    # layer-1 footprint (before the rise below)
             # extend the footprint upwards in the image: tall parts cover more pixels
             rise = int(self.cfg.getfloat("footprint_rise_px", 40))
             for k in range(1, rise, 4):
@@ -439,6 +440,67 @@ class Guard:
             log.warning("could not save %s: %s", self.learnf, e)
         self.mr.set_var("learned", self.learned)
 
+    # ---- AI first-layer check (runs once, when layer 2 starts)
+    def first_layer(self, g, jpeg, ccfg, masks):
+        """Compare the plate before the print with the plate after layer 1.
+        With bed corners set (homography) the slicer's object outlines say where plastic must be:
+          coverage  share of the outlines that changed      low  -> gaps, under-extrusion, not sticking
+          stray     changed area outside the outlines        high -> blobs, strings, part dragged / lifted
+          fill      how solid the changed area is inside its bounding box (holes = gaps between lines)
+        Without bed corners only 'nothing printed' and the fill can be judged."""
+        np = self.img.np
+        pre = self.pre
+        dy, dx, _ = self.img.shift(self.img.roi(pre, self.r_bed), self.img.roi(g, self.r_bed))
+        pre = np.roll(pre, (dy, dx), axis=(0, 1))
+        diff = np.abs(g - pre) > self.cfg.getfloat("first_layer_thr", 28)
+        bed = masks[0] if masks and masks[0] is not None else None
+        foot = getattr(self, "foot0", None) if masks and masks[1] is not None else None
+        if bed is None:
+            r = self.r_bed; h, w = g.shape; bed = np.zeros(g.shape, dtype=bool)
+            bed[int(r[1] * h):int(r[3] * h), int(r[0] * w):int(r[2] * w)] = True
+        ch = diff & bed
+        frac = float(ch.sum()) / max(int(bed.sum()), 1)
+        box = None
+        if ch.any():
+            ys, xs = np.nonzero(ch); H, W = ch.shape
+            y1, y2, x1, x2 = ys.min(), ys.max(), xs.min(), xs.max()
+            box = [round(x1 / W, 3), round(y1 / H, 3), round(x2 / W, 3), round(y2 / H, 3)]
+            fill = float(ch[y1:y2 + 1, x1:x2 + 1].mean())
+        else:
+            fill = 0.0
+        cov = stray = None
+        if foot is not None and foot.any():
+            fa = max(int(foot.sum()), 1)
+            cov = float((ch & foot).sum()) / fa
+            stray = float((ch & ~foot).sum()) / fa
+        # quality 0..100: coverage most, then little stray material, then solid fill
+        q = (min(1.0, cov / 0.8) * 60 if cov is not None else min(1.0, fill / 0.5) * 60) \
+            + (max(0.0, 1 - stray / 0.6) * 25 if stray is not None else 25 * (frac > 0)) + min(1.0, fill / 0.5) * 15
+        q = int(round(max(0, min(100, q))))
+        if frac < self.cfg.getfloat("first_layer_min", 0.004):
+            bad = "Nothing visible on the plate after the first layer (not sticking or nozzle blocked)"
+        elif cov is not None and cov < self.cfg.getfloat("first_layer_cov", 0.35):
+            bad = "First layer incomplete: only %d%% of the part area printed (gaps, under-extrusion or poor adhesion)" % (cov * 100)
+        elif stray is not None and stray > self.cfg.getfloat("first_layer_stray", 0.8):
+            bad = "Plastic outside the part after layer 1 (blobs, strings, or the part lifted / dragged)"
+        else:
+            bad = ""
+        verdict = bad or "First layer looks good (quality %d/100)" % q
+        try:
+            self._save("guard_first_layer.jpg", annotate(jpeg, box, ("Layer 1: %d/100" % q) if not bad else "Layer 1 problem", ok=not bad))
+        except Exception:
+            self._save("guard_first_layer.jpg", jpeg)
+        extra = dict(frac=round(frac, 4), fill=round(fill, 3), quality=q, verdict=verdict, t=int(time.time()))
+        if cov is not None:
+            extra.update(coverage=round(cov, 3), stray=round(stray, 3))
+        if bad:
+            self._save("guard_alert.jpg", annotate(jpeg, box, "First layer problem"))
+            self.trigger("first_layer", bad, {}, ccfg, 1 - q / 100.0)
+            self.res["first_layer"].update(extra)
+        else:
+            self.set("first_layer", "ok", **extra)
+        log.info("first layer: %s %s", verdict, extra)
+
     def camera_check(self, g, st, masks):
         q = self.quality.check(g)
         self.res["camera"] = {"state": "ok" if q["ok"] else "warn", "msg": ("Camera: " + "; ".join(q["issues"])) if q["issues"] else "",
@@ -520,12 +582,7 @@ class Guard:
                 self.trigger("plate", "Build plate moved during the print (%d,%d px)" % (dx, dy), {}, ccfg)
         if on("first_layer") and not self.fl_done and layer >= 2 and self.pre is not None:
             self.fl_done = True
-            frac, _ = self.img.changed(self.img.roi(self.pre, self.r_bed), self.img.roi(g, self.r_bed))
-            if frac < self.cfg.getfloat("first_layer_min", 0.004):
-                self._save("guard_alert.jpg", jpeg)
-                self.trigger("first_layer", "Nothing visible on the plate after the first layer", {}, ccfg)
-            else:
-                self.set("first_layer", "ok", frac=round(frac, 4))
+            self.first_layer(g, jpeg, ccfg, masks)
         step = self.cfg.getint("detach_layers", 10)
         if layer > 0 and layer % step == 0 and layer not in self.hist:
             self.hist[layer] = g
@@ -716,6 +773,11 @@ class Guard:
             Tools(self.cfg, self.mr, self.dir).start()
         except Exception as e:
             log.warning("tools thread not started: %s", e)
+        try:
+            from fused_maint import Maint
+            Maint(self.cfg, self.mr, self.dir).start()
+        except Exception as e:
+            log.warning("maint thread not started: %s", e)
         try:
             from fused_revive import Revive
             Revive(self.cfg, self.mr, self.dir).start()
