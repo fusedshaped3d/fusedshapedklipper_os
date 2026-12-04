@@ -55,9 +55,9 @@ main{padding:clamp(10px,3vw,16px) clamp(10px,3vw,16px) calc(92px + env(safe-area
 .scan video{width:100%;height:100%;object-fit:cover}.scan .frame{position:absolute;left:50%;top:42%;width:min(70vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 3px var(--ac),0 0 30px var(--ac)}
 .scan .frame::after{content:"";position:absolute;left:8%;right:8%;height:3px;background:var(--ac);box-shadow:0 0 14px var(--ac);animation:sl 2.2s ease-in-out infinite}@keyframes sl{0%,100%{top:8%}50%{top:92%}}
 .scan .foot{padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#05070d;display:grid;gap:10px}
-.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:92vw;padding:12px 16px;border-radius:14px;background:rgba(18,24,40,.96);box-shadow:0 10px 30px #000,inset 0 0 0 1px var(--ln);animation:tin .25s}
-.toast.err{box-shadow:0 10px 30px #000,inset 0 0 0 1px var(--er)}@keyframes tin{from{opacity:0;transform:translate(-50%,10px)}}
-.dlg{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:16px}.dlg .card{width:min(100%,520px);margin:0 0 env(safe-area-inset-bottom)}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:92vw;padding:12px 16px;border-radius:14px;background:rgba(18,24,40,.96);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 1px var(--ln);animation:tin .28s var(--e-out) both}
+.toast.err{box-shadow:0 10px 30px #000,inset 0 0 0 1px var(--er)}@keyframes tin{from{opacity:0;transform:translate(-50%,10px) scale(.98)}}
+.dlg{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:16px}.dlg{animation:crf .2s var(--e-std) both}.dlg .card{width:min(100%,520px);margin:0 0 env(safe-area-inset-bottom);animation:min .32s var(--e-out) both}
 .ev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln2)}.ev:last-child{border:0}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mu);margin-top:5px;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
 
@@ -71,7 +71,7 @@ main{padding:clamp(10px,3vw,16px) clamp(10px,3vw,16px) calc(92px + env(safe-area
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ota{border-color:var(--ac2);background:linear-gradient(rgba(10,32,52,.88),rgba(8,22,38,.88)) padding-box,linear-gradient(140deg,var(--ac2),transparent) border-box}
 .epops{position:fixed;top:calc(68px + env(safe-area-inset-top));right:12px;left:12px;z-index:40;display:grid;gap:8px;max-width:420px;margin:0 auto;pointer-events:none}
-.epop{pointer-events:auto;border-radius:14px;padding:12px 14px;background:rgba(14,18,30,.96);backdrop-filter:blur(16px);border:1px solid rgba(255,77,109,.45);box-shadow:0 12px 32px rgba(0,0,0,.65);animation:tin .22s}
+.epop{pointer-events:auto;border-radius:16px;padding:12px 14px;background:rgba(14,18,30,.96);backdrop-filter:blur(16px);border:1px solid rgba(255,77,109,.45);box-shadow:0 16px 40px rgba(0,0,0,.55);animation:min .32s var(--e-out) both}
 .epop.warn{border-color:rgba(255,190,61,.45)}.epop.ok{border-color:rgba(46,229,157,.45)}
 .epop .xbtn{min-height:28px;width:28px;padding:0;border-radius:8px;background:rgba(255,255,255,.08);font-size:14px;flex:none}
 .ecode{font:700 11px/1 ui-monospace,Menlo,monospace;padding:3px 7px;border-radius:6px;background:rgba(255,77,109,.18);color:var(--er);letter-spacing:.04em}
@@ -105,13 +105,22 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:8;width:min(560px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:6px;border-radius:22px;background:rgba(12,16,28,.86);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--ln);box-shadow:0 10px 34px rgba(0,0,0,.55)}
 .bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;border-radius:16px;background:transparent;border:0;color:var(--mu);font-size:10.5px;font-weight:600;letter-spacing:.01em;transition:background .2s,color .2s,transform .15s}
 .bnav button .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.bnav button.on{color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 85%,#000),color-mix(in srgb,var(--ac) 55%,#000));box-shadow:var(--glow)}
+.bnav button{position:relative;z-index:1}.bnav button.on{color:#fff}.bn-ind{position:absolute;z-index:0;top:6px;bottom:6px;left:calc(6px + var(--i) * (100% - 12px + 2px) / 6);width:calc((100% - 12px - 10px) / 6);border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 85%,#000),color-mix(in srgb,var(--ac) 55%,#000));box-shadow:var(--glow);transition:left var(--d3) var(--e-out)}
 .bnav button:active{transform:scale(.94)}
 .card{border-radius:20px}.card b{letter-spacing:.01em}
 button{min-height:44px}
 button,input,select,.card{scroll-margin:96px 0 110px}
 @media(max-width:380px){.bnav button span{font-size:9.5px}}
 .offl{border-color:rgba(255,77,109,.45);background:linear-gradient(135deg,rgba(255,77,109,.12),transparent)}.locked{pointer-events:none;opacity:.4;filter:grayscale(.6)}
+
+/* ===== Fused motion system: one set of easings and durations everywhere ===== */
+:root{--e-out:cubic-bezier(.16,1,.3,1);--e-std:cubic-bezier(.2,0,0,1);--e-io:cubic-bezier(.65,0,.35,1);--d1:140ms;--d2:220ms;--d3:360ms}
+button,a,[role=button],input,select,textarea{transition:background-color var(--d1) var(--e-std),border-color var(--d1) var(--e-std),color var(--d1) var(--e-std),box-shadow var(--d2) var(--e-std),transform var(--d1) var(--e-std),opacity var(--d1) var(--e-std)}
+button:active:not(:disabled){transform:scale(.97)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.leaving{animation:mleave .18s var(--e-std) forwards!important;pointer-events:none}@keyframes mleave{to{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes min{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -241,66 +250,78 @@ const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VI
  [/^SCREWS_TILT_CALCULATE/i,'screws','Bed screws','Probing next to each bed screw',40],
  [/^G28\b/i,'home','Homing','Moving each axis to its endstop',25]];
 const CR_ART={
- shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><path class="cr-wave" d="M10 34 Q22 4 34 34 T58 34 T82 34 T106 34 T130 34 T154 34 T178 34 T202 34" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="3" stroke-linecap="round"/></svg>`,
- belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><path class="cr-belt a" d="M24 28 Q110 28 196 28" fill="none" stroke="var(--ac)" stroke-width="4"/><path class="cr-belt b" d="M24 74 Q110 74 196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4"/><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
- pid:`<svg viewBox="0 0 220 120"><line x1="10" y1="40" x2="210" y2="40" stroke="var(--mu)" stroke-dasharray="5 5"/><path class="cr-wave" d="M10 108 C40 10 60 10 80 44 S110 72 128 40 S158 30 172 41 S196 42 210 40" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"/><g class="cr-pulse"><path d="M196 74v26a10 10 0 1 0 8 0V74a4 4 0 0 0-8 0z" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg>`,
+ shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><clipPath id="crcl"><rect x="10" y="6" width="200" height="56"/></clipPath><g clip-path="url(#crcl)"><path class="cr-scope" d="${(()=>{let d='M10 34';for(let x=10;x<=420;x+=2){const f=.05+(x-10)*.00045;d+=' L'+x+' '+(34-22*Math.sin((x-10)*f)*Math.min(1,(x-10)/60)).toFixed(1)}return d})()}" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="2.4" stroke-linejoin="round"/></g></svg>`,
+ belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><g class="cr-belt a"><path d="M24 28 L196 28" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round"/></g><g class="cr-belt b"><path d="M24 74 L196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4" stroke-linecap="round"/></g><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
+ pid:`<svg viewBox="0 0 220 120"><line x1="10" y1="40" x2="210" y2="40" stroke="var(--mu)" stroke-dasharray="5 5"/><path class="cr-wave" pathLength="1" d="M10 108 C40 10 60 10 80 44 S110 72 128 40 S158 30 172 41 S196 42 210 40" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"/><g class="cr-pulse"><path d="M196 74v26a10 10 0 1 0 8 0V74a4 4 0 0 0-8 0z" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg>`,
  mesh:`<svg viewBox="0 0 220 120">${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<circle class="cr-dot" cx="${30+c*40}" cy="${14+r*23}" r="5" style="animation-delay:${(r*5+(r%2?4-c:c))*0.22}s"/>`).join('')).join('')}</svg>`,
  level:`<svg viewBox="0 0 220 120"><rect x="14" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><rect x="198" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><g class="cr-tilt"><rect x="18" y="52" width="184" height="12" rx="6" fill="var(--ac)"/></g><line x1="18" y1="58" x2="202" y2="58" stroke="var(--ok,#2ee59d)" stroke-dasharray="4 6"/></svg>`,
  screws:`<svg viewBox="0 0 220 120"><rect x="30" y="12" width="160" height="96" rx="10" fill="none" stroke="var(--ln)" stroke-width="3"/>${[[46,28],[174,28],[174,92],[46,92]].map(([x,y],i)=>`<g class="cr-screw" style="transform-origin:${x}px ${y}px;animation-delay:${i*.5}s"><circle cx="${x}" cy="${y}" r="10" fill="var(--pn2,#1b2030)" stroke="var(--ac)" stroke-width="3"/><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}" stroke="var(--ac)" stroke-width="3"/></g>`).join('')}</svg>`,
  home:`<svg viewBox="0 0 220 120"><path d="M20 100H200M20 100V12" stroke="var(--ln)" stroke-width="4" fill="none"/><g class="cr-home"><rect x="0" y="0" width="30" height="22" rx="5" fill="var(--ac)"/></g></svg>`};
-const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);animation:crf .2s}
-.cr.min{inset:auto 16px 16px auto;background:none;backdrop-filter:none}.cr.min .cr-c{width:290px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
-.cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:22px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:crz .38s cubic-bezier(.2,1.3,.4,1)}
-@keyframes crz{from{transform:scale(.6);opacity:0}}@keyframes crf{from{opacity:0}}
-.cr-a{margin:12px 0 6px;border-radius:16px;background:rgba(0,0,0,.25);padding:10px}.cr-a svg{width:100%;height:auto;display:block}
-.cr-bar{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}.cr-bar b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--ac2,#3cc8ff));transition:width .6s}
+const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:crf .22s var(--e-std,ease) both}
+.cr.min{inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}.cr.min .cr-c{width:300px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
+.cr.out{animation:crfo .18s var(--e-std,ease) forwards}.cr.out .cr-c{animation:crzo .18s var(--e-std,ease) forwards}
+.cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:20px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 30px 70px rgba(0,0,0,.55);animation:crz .32s var(--e-out,cubic-bezier(.16,1,.3,1)) both;transition:width .32s var(--e-out,ease),padding .32s var(--e-out,ease)}
+@keyframes crz{from{transform:translateY(10px) scale(.96);opacity:0}}@keyframes crf{from{opacity:0}}@keyframes crfo{to{opacity:0}}@keyframes crzo{to{transform:scale(.97);opacity:0}}
+.cr-a{margin:14px 0 6px;border-radius:14px;background:rgba(0,0,0,.22);padding:12px;border:1px solid rgba(255,255,255,.04)}.cr-a svg{width:100%;height:auto;display:block;overflow:visible}
+.cr-bar{position:relative;height:8px;border-radius:8px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px}.cr-bar b{position:relative;display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--ac2,#3cc8ff));transition:width .8s var(--e-std,ease)}
+.cr-bar b:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:crsh 1.6s var(--e-io,ease-in-out) infinite}.cr:not(.run) .cr-bar b:after{display:none}@keyframes crsh{to{transform:translateX(100%)}}
 .cr.done .cr-bar b{background:var(--ok,#2ee59d)}.cr.fail .cr-bar b{background:var(--er,#ef5350)}
-.cr-st{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mu)}.cr-ln{font-family:ui-monospace,monospace;font-size:12px;color:var(--mu);margin-top:6px;min-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cr-shake{animation:crs .09s linear infinite alternate}@keyframes crs{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
-.cr-wave{stroke-dasharray:420;stroke-dashoffset:420;animation:crw 2.4s linear infinite}@keyframes crw{to{stroke-dashoffset:0}}
-.cr-belt.a{animation:crb1 .12s ease-in-out infinite alternate}.cr-belt.b{animation:crb2 .1s ease-in-out infinite alternate}@keyframes crb1{to{d:path("M24 28 Q110 40 196 28")}}@keyframes crb2{to{d:path("M24 74 Q110 84 196 74")}}
-.cr-pulse{animation:crp 1.2s ease-in-out infinite}@keyframes crp{50%{opacity:.4}}
-.cr-dot{fill:var(--ln);animation:crd 5.5s steps(1) infinite}@keyframes crd{0%{fill:var(--ac)}8%,100%{fill:var(--ok,#2ee59d)}}
-.cr-tilt{transform-origin:110px 58px;animation:crt 3s ease-in-out infinite}@keyframes crt{0%{transform:rotate(-6deg)}60%,100%{transform:rotate(0)}}
-.cr-screw{animation:crsc 2s ease-in-out infinite}@keyframes crsc{50%{transform:rotate(180deg)}}
-.cr-home{animation:crh 2.4s ease-in-out infinite}@keyframes crh{0%{transform:translate(150px,40px)}45%{transform:translate(24px,40px)}75%,100%{transform:translate(24px,74px)}}
-.cr-ok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok,#2ee59d);color:#000;font-weight:900;animation:crz .4s}
-@media (prefers-reduced-motion:reduce){.cr *{animation:none!important}}`;
+.cr-st{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mu);font-variant-numeric:tabular-nums}.cr-ln{font-family:ui-monospace,monospace;font-size:12px;color:var(--mu);margin-top:6px;min-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cr-shake{animation:crs .16s ease-in-out infinite alternate}@keyframes crs{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+.cr-scope{animation:crsc2 3.2s linear infinite}@keyframes crsc2{to{transform:translateX(-200px)}}
+.cr-wave{stroke-dasharray:1;stroke-dashoffset:1;animation:crw 3.2s var(--e-io,ease-in-out) infinite}@keyframes crw{70%,100%{stroke-dashoffset:0}}
+.cr-belt{transform-box:fill-box;transform-origin:center}.cr-belt.a{animation:crb .11s ease-in-out infinite alternate}.cr-belt.b{animation:crb .09s ease-in-out infinite alternate}@keyframes crb{from{transform:translateY(-1.6px)}to{transform:translateY(1.6px)}}
+.cr-pulse{animation:crp 1.6s ease-in-out infinite}@keyframes crp{50%{opacity:.45}}
+.cr-dot{fill:var(--ln);transform-box:fill-box;transform-origin:center;animation:crd 5.5s linear infinite}@keyframes crd{0%{fill:var(--ac);transform:scale(1.5)}6%{fill:var(--ok,#2ee59d);transform:scale(1)}100%{fill:var(--ok,#2ee59d)}}
+.cr-tilt{transform-origin:110px 58px;animation:crt 3.2s var(--e-io,ease-in-out) infinite}@keyframes crt{0%{transform:rotate(-5deg)}55%,100%{transform:rotate(0)}}
+.cr-screw{animation:crscr 2.4s var(--e-io,ease-in-out) infinite}@keyframes crscr{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(180deg)}}
+.cr-home{animation:crh 2.6s var(--e-io,ease-in-out) infinite}@keyframes crh{0%{transform:translate(150px,40px)}45%{transform:translate(24px,40px)}75%,100%{transform:translate(24px,74px)}}
+.cr-ok{display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:4px}.cr-ok circle{fill:var(--ok,#2ee59d)}.cr-ok path{fill:none;stroke:#04130c;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;animation:crck .42s .08s var(--e-out,ease) forwards}@keyframes crck{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.cr *,.cr{animation:none!important;transition:none!important}}`;
 let CR=null;
 function crKind(script){const s=String(script||'').trim();if(/^(FUSED_SELFTEST|FUSED_MOTOR_NOISE|FUSED_SETUP)/i.test(s))return null;const lines=s.split('\n').map(x=>x.trim());
  for(const k of CALRUN)for(const l of lines)if(k[0].test(l))return k;return null}
 function crPaint(){if(!CR)return;let el=document.getElementById('crun');if(!el){el=document.createElement('div');el.id='crun';document.body.appendChild(el);
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;el.remove();if(CR.st!=='run')CR=null}});}
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;crOut();if(CR.st!=='run')CR=null}});}
  const k=CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
- el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'');
+ el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'run');
  const mm=s=>s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s';
- el2.innerHTML=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<span class="cr-ok">✓</span> ':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
+ const html=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<svg class="cr-ok" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="M6.5 11.5l3 3 6-6.5"/></svg>':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
   <span style="display:flex;gap:6px"><button class="mini" data-cr="min" style="min-height:30px">${CR.min?'Expand':'Minimise'}</button><button class="mini" data-cr="close" aria-label="Close" style="min-height:30px">✕</button></span></div>
   <div class="cr-h lbl" style="margin-top:4px">${CR.st==='fail'?(CR.err||'The printer stopped this test. See the console.'):k[3]}</div>
   ${CR.st==='run'?`<div class="cr-a">${CR_ART[k[1]]||''}</div>`:''}
   <div class="cr-bar"><b style="width:${pct}%"></b></div><div class="cr-st"><span>${CR.st==='run'?pct+'% · about '+mm(Math.max(0,est-sec))+' left':CR.st==='done'?'Finished in '+mm(sec):'Stopped after '+mm(sec)}</span><span>${mm(sec)}</span></div>
-  ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`}
+  ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`;
+ if(!el2.firstChild)el2.innerHTML=html;else morph(el2,html)}
 async function crRun(k,promise,lastLine,errCheck){if(CR&&CR.st==='run'){return promise}
  if(!document.getElementById('crcss'))document.head.insertAdjacentHTML('beforeend','<style id="crcss">'+CR_CSS+'</style>');
  CR={k,t0:Date.now(),st:'run',min:false,line:''};const me=CR;crPaint();
  const tick=setInterval(()=>{if(CR!==me||me.st!=='run'||me.closed)return clearInterval(tick);me.line=lastLine()||me.line;crPaint()},1000);
  try{await promise;const e=errCheck();me.st=e?'fail':'done';me.err=e}catch(x){me.st='fail';me.err=x.message}
  clearInterval(tick);if(me.closed){if(CR===me)CR=null;return}crPaint();
- setTimeout(()=>{if(CR===me&&me.st!=='run'){document.getElementById('crun')?.remove();CR=null}},me.st==='done'?3500:9000)}
+ setTimeout(()=>{if(CR===me&&me.st!=='run'){crOut();CR=null}},me.st==='done'?3500:9000)}
+function crOut(){const e=document.getElementById('crun');if(!e)return;e.id='';e.classList.add('out');setTimeout(()=>e.remove(),200)}
 /* ---- flicker-free refresh: patch the DOM instead of replacing it (images do not reload, focus and scroll stay) ---- */
 function morph(el,html){const t=document.createElement('template');t.innerHTML=html;morphKids(el,t.content)}
 function morphKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
+ const keyed=bn.length>0&&bn.every(n=>n.nodeType!==1||n.dataset&&n.dataset.k!=null)&&bn.some(n=>n.nodeType===1);
+ if(keyed){const old=new Map();an.forEach(n=>{if(n.nodeType===1&&n.dataset&&n.dataset.k!=null&&!n.classList.contains('leaving'))old.set(n.dataset.k,n);else if(!(n.classList&&n.classList.contains('leaving')))n.remove()});
+  let ref=a.firstChild;for(const y of bn){if(y.nodeType!==1)continue;const x=old.get(y.dataset.k);let node;
+   if(x&&x.nodeName===y.nodeName){old.delete(y.dataset.k);morphAttrs(x,y);morphKids(x,y);node=x}else node=y;
+   while(ref&&ref.classList&&ref.classList.contains('leaving'))ref=ref.nextSibling;
+   if(node!==ref)a.insertBefore(node,ref);else ref=ref.nextSibling}
+  for(const x of old.values()){x.classList.add('leaving');setTimeout(()=>x.remove(),200)}return}
  for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
   if(!x){a.appendChild(y);continue}
   if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&x.id!==y.id)){a.replaceChild(y,x);continue}
   if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
-  if(x.nodeName==='svg'||x.nodeName==='CANVAS'&&x.dataset.keep!=null){if(x.outerHTML!==y.outerHTML)a.replaceChild(y,x);continue}
-  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
-  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}
+  morphAttrs(x,y);
   if((x.nodeName==='INPUT'||x.nodeName==='SELECT'||x.nodeName==='TEXTAREA')&&x!==document.activeElement){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else if(y.hasAttribute('value')&&x.value!==y.getAttribute('value'))x.value=y.getAttribute('value')}
   if(x.nodeName==='SELECT'&&x!==document.activeElement){morphKids(x,y);const sel=y.querySelector('option[selected]');if(sel)x.value=sel.value||sel.textContent;continue}
   morphKids(x,y)}
  for(let i=an.length-1;i>=bn.length;i--)an[i].remove()}
+function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+ for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}}
 const mutedErrs=()=>store.get('errMuted',[]);
 function raiseErr(code,detail='',sev='err'){
  const info=ERR_MAP[code]||['System notice',detail||'An unexpected issue occurred.'];
@@ -315,12 +336,12 @@ function raiseErr(code,detail='',sev='err'){
 async function attachPhoto(p,which,id){try{const r=await rpc(p,'guard.photo',{which});if(!r||!r.jpeg)return;const src='data:image/jpeg;base64,'+r.jpeg;(S.gphoto=S.gphoto||{})[p.id+':'+which]={src,t:r.t};const x=S.epops.find(y=>y.id===id);if(x){x.img=src;renderEpops()}paint()}catch(e){}}
 function renderEpops(){
  const el=$('#epops');if(!el)return;
- const stB=S.startup&&S.startup.show?`<div class="epop ${S.startup.fail?'':'ok'}"><div class="row sp" style="flex-wrap:nowrap"><div class="row" style="gap:6px"><span class="ecode">${S.startup.fail?'TEST WARN':'STARTUP OK'}</span><b>Startup Self-Check (${S.startup.pass}/${S.startup.total})</b></div><button class="xbtn" id="sclose" aria-label="Close">✕</button></div>
+ const stB=S.startup&&S.startup.show&&S.startup.items?`<div class="epop ${S.startup.fail?'':'ok'}" data-k="startup"><div class="row sp" style="flex-wrap:nowrap"><div class="row" style="gap:6px"><span class="ecode">${S.startup.fail?'TEST WARN':'STARTUP OK'}</span><b>Startup Self-Check (${S.startup.pass}/${S.startup.total})</b></div><button class="xbtn" id="sclose" aria-label="Close">✕</button></div>
   <div style="margin-top:6px;display:grid;gap:3px">${S.startup.items.map(i=>`<div class="row sp lbl" style="font-size:12px"><span>${esc(i.name)}</span><b style="color:${i.ok==='pass'?'var(--ok)':i.ok==='warn'?'var(--wa)':'var(--er)'}">${i.ok.toUpperCase()} · ${i.ms}ms</b></div>`).join('')}</div>
   <div class="row sp" style="margin-top:8px"><button style="min-height:28px;padding:0 10px;font-size:12px" id="sonce">Don't show on startup</button><span class="lbl" style="font-size:11px">Auto-test</span></div></div>`:'';
- el.innerHTML=stB+S.epops.map(p=>`<div class="epop ${p.sev==='warn'?'warn':p.sev==='ok'?'ok':''}"><div class="row sp" style="flex-wrap:nowrap"><div class="row" style="gap:6px"><span class="ecode">${esc(p.code)}</span><b>${esc(p.title)}</b></div><button class="xbtn" data-xpop="${p.id}" aria-label="Close">✕</button></div>
+ morph(el,stB+S.epops.map(p=>`<div class="epop ${p.sev==='warn'?'warn':p.sev==='ok'?'ok':''}" data-k="${p.id}"><div class="row sp" style="flex-wrap:nowrap"><div class="row" style="gap:6px"><span class="ecode">${esc(p.code)}</span><b>${esc(p.title)}</b></div><button class="xbtn" data-xpop="${p.id}" aria-label="Close">✕</button></div>
   <p class="lbl" style="margin:5px 0 8px;color:var(--ink2)">${esc(p.msg)}</p>${p.img?`<img src="${p.img}" alt="Photo from the printer camera" data-zoom style="width:100%;border-radius:12px;margin-bottom:8px;display:block">`:''}
-  <div class="row sp"><button style="min-height:28px;padding:0 10px;font-size:12px" data-oncepop="${esc(p.code)}">Show once (mute)</button><span class="lbl" style="font-size:11px">${new Date(p.t).toLocaleTimeString()}</span></div></div>`).join('');
+  <div class="row sp"><button style="min-height:28px;padding:0 10px;font-size:12px" data-oncepop="${esc(p.code)}">Show once (mute)</button><span class="lbl" style="font-size:11px">${new Date(p.t).toLocaleTimeString()}</span></div></div>`).join(''));
 }
 async function runStartupTest(manual=false){
  // runs in the background; nothing is shown unless a check fails (each failure has its own code)
@@ -595,7 +616,7 @@ function home(){const swB=S.swUpd?`<div class="card ota"><div class="row sp"><b>
   +(events.length?`<div class="card"><div class="row sp"><b>${ic('bell')} Alerts</b><span class="lbl">${events.length}</span></div>${events.slice(0,6).map(e=>`<div class="ev"><i class="dot ${e.kind==='ok'?'on':''}" style="${e.kind==='err'?'background:var(--er);box-shadow:0 0 10px var(--er)':''}"></i><div><b>${esc(e.title)}</b> · ${esc(e.name)}<div class="lbl">${esc(e.detail)} · ${new Date(e.t).toLocaleString()}</div></div></div>`).join('')}</div>`:'')}
 const fanPct=id=>Math.round((st(id,'fan','speed')||0)*100);
 const layer=id=>{const i=st(id,'print_stats','info')||{};return i.current_layer!=null?`${i.current_layer}${i.total_layer?' / '+i.total_layer:''}`:'–'};
-function tabs(){return `<nav class="bnav">${[['live','Live','live'],['files','Files','files'],['ctrl','Control','ctrl'],['calib','AI & Calib','ai'],['history','History','hist'],['sys','System','sys']].map(([k,t,i])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${ic(i)}<span>${t}</span></button>`).join('')}</nav>`}
+function tabs(){const T=[['live','Live','live'],['files','Files','files'],['ctrl','Control','ctrl'],['calib','AI & Calib','ai'],['history','History','hist'],['sys','System','sys']],i=Math.max(0,T.findIndex(t=>t[0]===S.tab));return `<nav class="bnav" style="--i:${i}"><i class="bn-ind" aria-hidden="true"></i>${T.map(([k,t,ic_])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''}>${ic(ic_)}<span>${t}</span></button>`).join('')}</nav>`}
 function guardCard(id){const g=st(id,'gcode_macro _FUSED_GUARD','state');if(g!=='alert')return '';const la=String(st(id,'gcode_macro _FUSED_GUARD','last_alert')||'AI Guard stopped the print');const viewer=S.role[id]==='viewer';
  return `<div class="card galert"><div class="row" style="flex-wrap:nowrap">${ic('bell')}<b>AI Guard alert</b></div><p style="margin:8px 0">${esc(la)}</p><p class="lbl" style="margin:0 0 10px">Check the camera before you continue.</p>
  ${viewer?'':`<div class="grid2"><button data-galert="false">False alarm, resume</button><button class="danger" data-rpc="printer.print.cancel">${ic('x')} Cancel print</button></div><button style="width:100%;margin-top:10px" data-galert="dismiss">Keep paused, dismiss alert</button>`}</div>`}
@@ -831,7 +852,7 @@ function printerView(){const p=cur();if(!p)return home();const body={live:liveTa
  const ep=endpoint(p);
  const o=off(p.id);return tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}${S.tab==='live'&&!o?hwCard(p.id):''}</div>`+`<div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(p.id)}</b> · ${ep.mode==='relay'?'Worldwide Relay':'LAN'}</span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
 function render(){$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
- {const V=$('#view'),h=S.view==='printer'?printerView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){V._k=key;V.innerHTML=h}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
+ {const V=$('#view'),h=S.view==='printer'?printerView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  let upAndPrint=false;const ub=$('#upbtn'),up=$('#upprint'),uf=$('#upfile');
  if(ub&&uf)ub.onclick=()=>{upAndPrint=false;uf.click()};if(up&&uf)up.onclick=()=>{upAndPrint=true;uf.click()};
  if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');toast('Uploading '+f.name+'…');try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot})}if(upAndPrint){await rpc(p,'printer.print.start',{filename:f.name});toast('Uploaded & printing');S.tab='live';render()}else{toast('Uploaded');loadFiles(p,true)}}catch(e){toast(e.message,1)}};
