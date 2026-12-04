@@ -364,7 +364,9 @@ const ERR_MAP={
  'FG-204':['Command failed','Printer rejected or failed to execute the command.'],
  'FG-301':['Command blocked','This command is not permitted over the remote link.'],
  'FG-302':['View-only phone','Owner permission is required to control this printer.'],
- 'FG-303':['Connection timeout','Printer did not respond in time.'],
+ 'FG-303':['Printer error','The printer could not do that.'],
+ 'FG-305':['Printer busy','Moonraker or Klipper is restarting. Try again in a moment.'],
+ 'FG-306':['Not available','This printer does not have that feature.'],
  'APP-101':['Encryption unavailable','Secure crypto failed to start. Reinstall or update the app.'],
  'APP-102':['Storage blocked','App storage is full or blocked. Printers may not be remembered.'],
  'APP-103':['Error catalog missing','Error codes failed to load. Update the app.'],
@@ -692,7 +694,11 @@ function demoOp(p,o){const D=DEMO;
 function demoAdd(open){if(!printers.some(x=>x.demo)){printers.unshift({id:'DEMO-PRINTER',n:'Demo Trident 430',demo:true});try{savePrinters()}catch(e){}}S.online['DEMO-PRINTER']=true;S.role['DEMO-PRINTER']='owner';if(open)go('printer','DEMO-PRINTER');else render()}
 setInterval(()=>{if(printers.some(x=>x.demo))demoTick()},1000);
 
-function rpc(p,method,params,tmo){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});const ms=tmo?tmo:method==='machine.update.full'?120000:method==='printer.gcode.script'?60000:15000;return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},ms)})}
+/* reads the app does by itself (lists, status, thumbnails…): retried once when the printer is busy and never shown as a pop-up;
+   the screen that asked shows its own message. Errors from things you tap still pop up. */
+const RPC_BG=/^(printer\.objects\.(list|query)|printer\.(info|about|boards|photo)|server\.(files\.(list|metadata|read|get_directory)|history\.|info|database\.get)|machine\.(system_info|proc_stats|update\.status|device_power\.devices|timelapse\.(settings|lastframeinfo))|camera\.|guard\.photo|server\.webcams)/;
+async function rpc(p,method,params,tmo){try{return await rpc1(p,method,params,tmo)}catch(e){if(RPC_BG.test(method)&&/restarting|busy|not ready|did not answer|No answer/i.test(e.message)){await new Promise(r=>setTimeout(r,1500));return rpc1(p,method,params,tmo)}throw e}}
+function rpc1(p,method,params,tmo){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});const ms=tmo?tmo:method==='machine.update.full'?120000:method==='printer.gcode.script'?60000:15000;return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej,method};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},ms)})}
 function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline'){S.online[pid]=false;paint();return}
  if(code==='not_paired'&&p){toast(`${p.n||p.id} removed this phone.`,1);printers=printers.filter(x=>x!==p);savePrinters();go('home')}}
 function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)return;
@@ -716,7 +722,7 @@ function onMsg(p,pid,m){
   if(evs.length>prevW.length){const nw=evs[evs.length-1];raiseErr(CHK_CODE[nw.kind]||'FG-116',nw.msg||nw.kind,nw.sev==='crit'?'err':'warn')}
   if(S.view==='home'||pid===S.cur)paint()
  }
- else if(m.op==='result'||m.op==='error'){const w=waits[pid+':'+m.id];if(w){delete waits[pid+':'+m.id];if(m.op==='error'){if(m.code==='viewer'){S.role[pid]='viewer';paint()}const ec=m.err_code||(m.code==='not_allowed'?'FG-301':m.code==='viewer'?'FG-302':errCode(m.msg,'FG-204'));raiseErr(ec,m.msg||m.code,m.code==='viewer'?'warn':'err');w.rej(new Error(m.msg||m.code))}else w.res(m.result)}}
+ else if(m.op==='result'||m.op==='error'){const w=waits[pid+':'+m.id];if(w){delete waits[pid+':'+m.id];if(m.op==='error'){if(m.code==='viewer'){S.role[pid]='viewer';paint()}const ec=m.err_code||(m.code==='not_allowed'?'FG-301':m.code==='viewer'?'FG-302':errCode(m.msg,'FG-204'));if(!RPC_BG.test(w.method||''))raiseErr(ec,m.msg||m.code,m.code==='viewer'||ec==='FG-305'||ec==='FG-306'?'warn':'err');w.rej(new Error(m.msg||m.code))}else w.res(m.result)}}
  else if(m.op==='event')onEvent(p,m)
  else if(m.op==='unpaired')onErr(pid,'not_paired');
  else if(m.op==='welcome'){S.role[pid]=m.role;p.n=m.name||p.n;savePrinters()}}

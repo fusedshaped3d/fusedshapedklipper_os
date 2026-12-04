@@ -73,6 +73,12 @@ def setvar(mr, macro, k, v):
     mr.gcode("SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE='%s'" % (macro, k, klit(v)))
 
 
+class MoonrakerError(RuntimeError):
+    def __init__(self, msg, status):
+        super().__init__(msg)
+        self.status = status
+
+
 class Moonraker:
     def __init__(self, url):
         self.url = url.rstrip("/")
@@ -83,12 +89,12 @@ class Moonraker:
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read().decode())["result"]
-        except urllib.error.HTTPError as e:            # surface Klipper's own message
+        except urllib.error.HTTPError as e:            # surface Klipper's own message, keep the HTTP status
             try:
                 msg = json.loads(e.read().decode())["error"]["message"]
             except Exception:
                 msg = str(e)
-            raise RuntimeError(msg) from None
+            raise MoonrakerError(msg, e.code) from None
 
     def objects(self):
         return self._req("/printer/objects/list")["objects"]

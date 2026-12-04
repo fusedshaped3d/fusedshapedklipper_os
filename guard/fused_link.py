@@ -455,7 +455,8 @@ class Link(threading.Thread):
             res = await asyncio.get_running_loop().run_in_executor(None, self.call, meth, params)
             return {"op": "result", "id": rid, "result": res}
         except Exception as e:
-            return {"op": "error", "id": rid, "code": "failed", "err_code": "FG-303", "msg": str(e)[:300]}
+            code, msg = explain_error(e, meth)
+            return {"op": "error", "id": rid, "code": "failed", "err_code": code, "msg": msg}
 
     def call(self, meth, p):
         q = urllib.parse.quote
@@ -1063,3 +1064,28 @@ def boards_info(mr):
         pass
     return {"klipper": {"state": (st.get("webhooks") or {}).get("state"), "message": (st.get("webhooks") or {}).get("state_message", ""), "version": host_ver},
             "boards": out, "host": host}
+
+
+def explain_error(e, meth):
+    """Turn a Moonraker/HTTP failure into a clear message and a stable error code for the app."""
+    import re as _re
+    import urllib.error
+    msg = str(e)
+    status = getattr(e, "status", None) or getattr(e, "code", None)
+    if not isinstance(status, int):
+        m = _re.search(r"HTTP Error (\d{3})", msg)
+        status = int(m.group(1)) if m else None
+    raw = _re.fullmatch(r"HTTP Error \d{3}:.*", msg) is not None          # no explanation from Moonraker
+    if status in (502, 503, 504):
+        if _re.search(r"klipp", msg, _re.I) or status == 503:
+            return "FG-305", "Klipper is not ready (restarting or stopped). Try again in a moment." + ("" if raw else " (" + msg[:160] + ")")
+        return "FG-305", "The printer's Moonraker service is restarting or busy (HTTP %d). Try again in a moment." % status
+    if status == 404:
+        return "FG-306", "Not available on this printer (%s)%s" % (meth, "" if raw else ": " + msg[:160])
+    if status == 400 and not raw:
+        return "FG-204", msg[:300]
+    if status:
+        return "FG-303", "Printer answered HTTP %d for %s%s" % (status, meth, "" if raw else ": " + msg[:160])
+    if isinstance(e, (urllib.error.URLError, ConnectionError, TimeoutError)) or "timed out" in msg.lower() or "refused" in msg.lower():
+        return "FG-305", "Moonraker did not answer (%s). It may be restarting." % meth
+    return "FG-204", msg[:300]
