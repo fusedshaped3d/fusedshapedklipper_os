@@ -204,7 +204,55 @@ header.top{background:var(--hdr)!important}.sh,.qsh{background:var(--bg2)}
 .themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.thm{display:grid;gap:6px;justify-items:start;padding:10px;border-radius:14px;min-height:72px;border:2px solid transparent;text-align:left}.thm.on{border-color:var(--ac)}
 .thm i{display:flex;gap:4px}.thm i b{width:16px;height:16px;border-radius:50%;display:block}
 .qt-l em{font-style:normal;opacity:.8;margin-left:2px}
-</style>
+
+.exsh{max-height:88vh;overflow:auto}.exl{max-height:34vh;overflow:auto;gap:6px!important}
+.plate{position:relative;margin:0 0 10px;border-radius:14px;overflow:hidden;background:#0a0f1b;border:1px solid var(--ln)}.plate svg{display:block;width:100%;height:auto;max-height:42vh}
+.pbed{fill:#0d1424}.pgrid line{stroke:rgba(140,170,255,.12);stroke-width:.6}.pfront{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.po{cursor:pointer}.po polygon{fill:color-mix(in srgb,var(--ac2) 22%,transparent);stroke:var(--ac2);stroke-width:1.2;transition:fill .2s}.po circle{fill:#0a0f1b;stroke:var(--ac2);stroke-width:.8}.po text{fill:#fff;text-anchor:middle;dominant-baseline:central;font-weight:700}
+.po.cu polygon{fill:color-mix(in srgb,var(--ok) 25%,transparent);stroke:var(--ok)}.po.cu circle{stroke:var(--ok)}
+.po.sel polygon{fill:color-mix(in srgb,var(--er) 35%,transparent);stroke:var(--er);stroke-width:2}.po.sel circle{stroke:var(--er);fill:var(--er)}
+.po.ex polygon{fill:rgba(128,128,128,.12);stroke:rgba(160,160,160,.5);stroke-dasharray:3 2}.po.ex circle{stroke:rgba(160,160,160,.5)}.po.ex text{fill:#888}
+.pnoz{fill:var(--ac);stroke:#fff;stroke-width:.8}
+.exr{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:12px;border:1px solid transparent}.exr.sel{border-color:var(--er);background:color-mix(in srgb,var(--er) 8%,transparent)}.exr.ex{opacity:.55}
+.exn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.08);flex:none}.exr.sel .exn{background:var(--er);color:#fff}
+.exnm{flex:1;min-width:0;overflow-wrap:anywhere}.exnm small{display:block;color:var(--mu);font-size:11.5px}
+.exth{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:12px;margin-bottom:10px;background:#0a0f1b}
+/* tiles: label, value, target stacked so nothing wraps */
+.qt{grid-template-columns:1fr;grid-template-rows:auto;row-gap:2px;align-items:start;padding:10px 12px;min-height:84px;position:relative}
+.qt-ic{grid-row:auto;position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:9px}.qt-ic .ic{width:14px;height:14px}
+.qt-l{padding-right:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qt-s{font-style:normal;font-size:11px;color:var(--mu)}.qt-v{font-size:18px;margin-top:auto}
+
+.qtiles.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.qtiles.n5 .qt:nth-child(n+4){grid-column:span 1}.qtiles.n5{grid-template-columns:repeat(6,minmax(0,1fr))}.qtiles.n5 .qt{grid-column:span 2}.qtiles.n5 .qt:nth-child(n+4){grid-column:span 3}
+.spc{padding:16px}.spv{display:flex;align-items:baseline;gap:4px;margin-top:2px}.spv b{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}.spv>span{font-size:16px;color:var(--mu);font-weight:700}.spv em{font-style:normal;font-size:12px;color:var(--mu);margin-left:8px}
+.spmode{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.07);white-space:nowrap}
+.spmode.silent{color:#7dd3fc;background:rgba(125,211,252,.12)}.spmode.std{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.spmode.sport{color:var(--wa);background:color-mix(in srgb,var(--wa) 14%,transparent)}.spmode.ludi{color:var(--er);background:color-mix(in srgb,var(--er) 14%,transparent)}
+.spmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.spm{display:grid;justify-items:center;gap:2px;padding:10px 4px;min-height:70px;border-radius:14px;border:1.5px solid transparent;transition:background var(--d2) var(--e-std),border-color var(--d2) var(--e-std),transform .1s}
+.spm b{font-size:12.5px}.spm small{font-size:11px;color:var(--mu);font-weight:600}
+.spbars{display:flex;align-items:flex-end;gap:2px;height:14px;margin-bottom:2px}.spbars i{width:4px;border-radius:2px;background:rgba(255,255,255,.15)}.spbars i:nth-child(1){height:5px}.spbars i:nth-child(2){height:8px}.spbars i:nth-child(3){height:11px}.spbars i:nth-child(4){height:14px}
+.spm.silent{--c:#7dd3fc}.spm.std{--c:var(--ok)}.spm.sport{--c:var(--wa)}.spm.ludi{--c:var(--er)}.spbars i.f{background:var(--c)}
+.spm.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}.spm.on small{color:var(--c)}
+.spsl{margin-top:10px}.spsl input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+.spsl input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,#7dd3fc,var(--ok) 33%,var(--wa) 50%,var(--er)) 0 0/100% 100%;box-shadow:inset 0 0 0 100vmax rgba(0,0,0,0);-webkit-mask:none}
+.spsl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#fff;border:4px solid var(--ac);box-shadow:0 2px 10px rgba(0,0,0,.5);transition:transform .12s}
+.spsl input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+.spsl input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,#7dd3fc,var(--ok) 33%,var(--wa) 50%,var(--er))}.spsl input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--ac)}
+.spticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);padding:0 2px}.spticks span:nth-child(2){margin-left:-12%}
+.spdesc{margin:8px 0 0;font-size:12px}
+
+.zoc .zrow{display:flex;align-items:center;gap:14px;margin:12px 0}
+.zviz{width:84px;height:62px;flex:none;border-radius:14px;background:rgba(255,255,255,.04);display:grid;place-items:center}.zviz svg{width:80px;height:60px}
+.zn{fill:var(--ac);transition:transform var(--d3) var(--e-out)}.zb{stroke:var(--ac2);stroke-width:3;stroke-linecap:round}.zt{fill:var(--mu);font-size:7px;text-anchor:middle}
+.zval{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:4px}.zval b{font-size:30px;font-weight:800;letter-spacing:-.02em}.zval span{color:var(--mu);font-weight:700}.zval small{grid-column:1/3;color:var(--mu);font-size:12px}
+.zsteps{margin:0 0 8px}.zsteps button{font-variant-numeric:tabular-nums}
+.zbtns button{min-height:64px;justify-content:flex-start;text-align:left;gap:10px}.zbtns small{display:block;font-size:11px;color:var(--mu);font-weight:600}
+.zarr{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);flex:none}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tool{justify-content:flex-start;text-align:left;gap:10px;padding:10px 12px;min-height:62px;border-radius:14px}
+.tool-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac2) 14%,transparent);color:var(--ac2);flex:none}.tool-ic .ic{width:17px;height:17px}
+.t-cool .tool-ic{background:rgba(125,211,252,.14);color:#7dd3fc}.t-motors .tool-ic,.t-fil .tool-ic{background:color-mix(in srgb,var(--wa) 14%,transparent);color:var(--wa)}
+.tool-t{min-width:0}.tool-t b{display:block;font-size:13.5px}.tool-t small{display:block;font-size:11px;color:var(--mu);font-weight:500;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pthumb{position:absolute;top:8px;left:8px;width:72px;height:72px;object-fit:contain;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid var(--ln)}.pzoom{position:absolute;top:8px;right:8px;min-height:30px;padding:0 10px;font-size:11.5px;border-radius:9px;background:rgba(0,0,0,.5)}</style>
 </head>
 <body>
 <header class="top"><img class="logo" src="icon.svg" alt=""><h1 id="title">FUSED</h1><button class="ib" id="gear" hidden aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib" id="back" hidden aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button></header>
@@ -495,8 +543,8 @@ function demoStatus(){const D=DEMO,pr=D.prog,dur=5400*pr,lay=pr>0?Math.max(1,Mat
  return {webhooks:{state:'ready'},idle_timeout:{state:D.state==='printing'?'Printing':'Ready'},print_stats:{state:D.state,filename:D.state==='standby'?'':D.file,print_duration:dur,filament_used:dur*7.5,info:{current_layer:lay,total_layer:180}},
   virtual_sdcard:{progress:pr,is_active:D.state==='printing'},extruder:{temperature:D.ext[0],target:D.ext[1],power:.27},heater_bed:{temperature:D.bed[0],target:D.bed[1],power:.22},
   toolhead:{extruder:'extruder',position:[150+Math.sin(Date.now()/600)*60,150+Math.cos(Date.now()/700)*60,D.z,0],homed_axes:D.homed===false?'':'xyz',axis_maximum:[300,300,300]},
-  gcode_move:{speed_factor:D.speed,extrude_factor:D.flow,gcode_position:[0,0,D.z,0],homing_origin:[0,0,0,0]},fan:{speed:D.fan},motion_report:{live_velocity:D.state==='printing'?180:0},
-  exclude_object:{objects:[{name:'benchy_1'},{name:'benchy_2'},{name:'calibration_tower'}],excluded_objects:D.excl,current_object:'benchy_1'},
+  gcode_move:{speed_factor:D.speed,extrude_factor:D.flow,gcode_position:[0,0,D.z,0],homing_origin:[0,0,D.zo||0,0]},fan:{speed:D.fan},motion_report:{live_velocity:D.state==='printing'?180:0},
+  exclude_object:{objects:[{name:'benchy_1',center:[110,150],polygon:[[92,138],[128,138],[132,150],[128,162],[92,162],[88,150]]},{name:'benchy_2',center:[190,150],polygon:[[172,138],[208,138],[212,150],[208,162],[172,162],[168,150]]},{name:'calibration_tower',center:[150,215],polygon:[[140,205],[160,205],[160,225],[140,225]]}],excluded_objects:D.excl,current_object:'benchy_1'},
   'gcode_macro _FUSED_GUARD':{enabled:true,state:D.state==='printing'?'watching':'idle',score:.08+.04*Math.sin(Date.now()/4000),checks:{first_layer:{state:'ok',quality:88,verdict:'First layer looks good (quality 88/100)',coverage:.92,stray:.05}},checks_cfg:{}},
   'gcode_macro _FUSED_LED':{brightness:D.light,lights_off:D.light===0},
   'gcode_macro _FUSED_MAINT':{usage:{h:412.3,km:96.4,m:3120},tasks:[['rails','Clean and lubricate the linear rails',1.04,'4 km over'],['nozzle','Inspect / replace the nozzle',.86,'in 350 m filament'],['plate','Clean the build plate (IPA or soap)',.4,'in 9 prints'],['belts','Check belt tension',.31,'in 103 km']],due:['rails']},
@@ -505,6 +553,8 @@ function demoTick(){const D=DEMO;const ready=D.ext[1]>0&&D.ext[0]>=D.ext[1]-3&&D
  for(const h of [D.ext,D.bed]){h[0]+=Math.max(-2,Math.min(h===D.ext?9:3,(h[1]-h[0])*.12))+(Math.random()-.5)*.25;if(h[1]===0)h[0]=Math.max(24,h[0]-1.2)}
  const p=printers.find(x=>x.demo);if(p&&D.watch)onMsg(p,p.id,{op:'status',data:demoStatus()})}
 function demoGcode(s){const D=DEMO;for(const l of String(s).split('\n')){const L=l.trim(),U=L.toUpperCase(),num=(k,d)=>{const m=new RegExp(k+'=?(-?[\\d.]+)','i').exec(L);return m?+m[1]:d};
+  if(U.startsWith('SET_GCODE_OFFSET')){if(/Z_ADJUST/.test(U))D.zo=+((D.zo||0)+num('Z_ADJUST',0)).toFixed(3);else if(/ Z=/.test(U))D.zo=num(' Z',0);continue}
+  if(/^Z_OFFSET_APPLY|^SAVE_CONFIG/.test(U)){D.zo=0;continue}
  if(/^M220/.test(U))D.speed=num('S',100)/100;else if(/^M221/.test(U))D.flow=num('S',100)/100;else if(/^M106/.test(U))D.fan=num('S',255)/255;else if(/^M107/.test(U))D.fan=0;
  else if(/^M104|^SET_HEATER_TEMPERATURE HEATER=EXTRUDER/.test(U))D.ext[1]=num(/^M104/.test(U)?'S':'TARGET',0);else if(/^M140|^SET_HEATER_TEMPERATURE HEATER=HEATER_BED/.test(U))D.bed[1]=num(/^M140/.test(U)?'S':'TARGET',0);
  else if(/^TURN_OFF_HEATERS/.test(U)){D.ext[1]=0;D.bed[1]=0}else if(/^FUSED_LED_BRIGHTNESS/.test(U))D.light=num('VALUE',100)/100;else if(/^FUSED_LIGHTS_OFF/.test(U))D.light=0;else if(/^FUSED_LIGHTS_ON/.test(U))D.light=D.light||1;
@@ -553,8 +603,9 @@ function onMsg(p,pid,m){
  S.online[pid]=true;(S.seen=S.seen||{})[pid]=Date.now();
  if(m.op==='frame'){onFrame(p,m);return}
  if(m.op==='status'){
+  if(S.zPending&&S.zPending[pid]!=null){const ps=m.data&&m.data.print_stats&&m.data.print_stats.state;if(ps&&['complete','cancelled','standby'].includes(ps)){const q=printers.find(x=>x.id===pid);delete S.zPending[pid];store.set('zPending',S.zPending);if(q&&ps==='complete')zSave(q).then(()=>toast('Saved the Z offset from the last print')).catch(e=>raiseErr('FG-204',e.message))}}
   if(S.stale)delete S.stale[pid];
-  if(!S.lastSave||Date.now()-S.lastSave>8000){S.lastSave=Date.now();try{const c=store.get('statusCache',{});c[pid]={t:Date.now(),d:m.data};store.set('statusCache',c)}catch(e){}}
+  if(!S.lastSave||Date.now()-S.lastSave>8000){S.lastSave=Date.now();S.zstep=store.get('zstep',0.01);S.zPending=store.get('zPending',{});try{const c=store.get('statusCache',{});c[pid]={t:Date.now(),d:m.data};store.set('statusCache',c)}catch(e){}}
   const prevW=(S.status[pid]||{})['gcode_macro _FUSED_WATCH']?.events||[],prevKs=(S.status[pid]||{})['webhooks']?.state;
   S.status[pid]=m.data;
   const th=S.tempHist[pid]=S.tempHist[pid]||[];th.push({n:m.data?.extruder?.temperature||0,b:m.data?.heater_bed?.temperature||0});if(th.length>60)th.shift();
@@ -701,6 +752,7 @@ function mmuSheet(gi){const C=MMU_CTX;if(!C)return;const M=C.M,g=M.gates.find(x=
   ${M.sys==='hh'?`<label style="display:flex;grid-template-columns:none;align-items:center;gap:8px"><input type="checkbox" id="mmu-av" style="width:auto" ${g.status!=='empty'?'checked':''}> Filament available in this gate</label>`:''}
   ${C.viewer?'<div class="mmu-sub">This phone can watch only.</div>':`<button class="pri" data-mmusave="${g.i}">Save filament</button>`}</div>`;
  document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()})}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('.spsl input')){const v=+t.value,c=t.closest('.spc');t.style.setProperty('--p',((v-50)/150*100)+'%');const b=c&&c.querySelector('.spv b');if(b)b.textContent=v}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-mmug],[data-mmua],[data-mmux],[data-mmumat],[data-mmusw],[data-mmusave]');if(!t||!MMU_CTX)return;e.stopPropagation();const C=MMU_CTX,M=C.M;
  if(t.dataset.mmug!=null){mmuSheet(t.dataset.mmug);return}
  if(t.dataset.mmux!=null){t.closest('.mmu-ov')?.remove();return}
@@ -853,17 +905,36 @@ function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='v
  const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
  const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
 return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'&&camList(id).length>1&&store.get('camGrid.'+id,false)?camGridH(id):''}${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam ${camList(id).length>1&&store.get('camGrid.'+id,false)?'gridhide':''}" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${camBadge(id)}</span><button id="savecam" class="camsave">Save photo</button>${camStrip(id)}`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${progressCard(p)}${plrCard}${guardCard(id)}${healthCard(id)}
- ${quickTiles(p)}
+ ${speedCard(p)}${quickTiles(p)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
  ${(printing||paused)&&!viewer?`<div class="card"><div class="row sp" style="gap:10px;flex-wrap:nowrap"><label class="sw" style="padding:0;flex:1"><span><b>AI detection</b> <span class="lbl">${gOn?esc(gSt):'Off'}</span></span><input type="checkbox" id="aitog" ${gOn?'checked':''}></label></div>${(st(id,'exclude_object','objects')||[]).length?`<button id="exbtn" style="width:100%;margin-top:10px">${ic('x')} Exclude an object (${(st(id,'exclude_object','excluded_objects')||[]).length}/${(st(id,'exclude_object','objects')||[]).length} excluded)</button>`:''}</div>`:''}
  ${viewer?`<div class="card lbl">This phone can watch only. The printer owner can give it control on the printer's Connect phone page.</div>`:''}
  <div class="card"><div class="seg seg-in">${[['temp','Temperature'],['motion','Motion']].map(([k,t])=>`<button data-chart="${k}" class="${(S.chart||'temp')===k?'on':''}">${t}</button>`).join('')}</div>${(S.chart||'temp')==='temp'?tempChartSvg(id).replace(/^<div class="card">/,'<div>'):motionCard(id).replace(/^<div class="card">/,'<div>')}</div>
  ${hwLine(id)}`}
-function excludeSheet(p){const eo=st(p.id,'exclude_object','objects')||[],ex=new Set(st(p.id,'exclude_object','excluded_objects')||[]),cu=st(p.id,'exclude_object','current_object');
- $('#ovl').innerHTML=`<div class="dlg"><div class="card"><h3 style="margin:0 0 8px">Exclude object</h3><p class="lbl" style="margin:0 0 10px">Stop printing a failed part while continuing the rest.</p>
-  <div class="col" style="max-height:45vh;overflow:auto">${eo.map(o=>{const name=o.name||o,isEx=ex.has(name);return `<div class="row sp"><span>${esc(name)}${cu===name?' <span class="pill ok">Current</span>':''}</span><button class="${isEx?'':'danger'}" data-exobj="${esc(name)}" ${isEx?'disabled':''}>${isEx?'Excluded':'Exclude'}</button></div>`}).join('')}</div>
+function plateMap(p,sel){const id=p.id,th=S.thumbs&&S.thumbs[id+'/'+(st(id,'print_stats','filename')||'')],eo=st(id,'exclude_object','objects')||[],ex=new Set(st(id,'exclude_object','excluded_objects')||[]),cu=st(id,'exclude_object','current_object'),
+ mx=st(id,'toolhead','axis_maximum')||[],mn=st(id,'toolhead','axis_minimum')||[];
+ let x0=Math.max(0,mn[0]||0),y0=Math.max(0,mn[1]||0),x1=mx[0]||0,y1=mx[1]||0;
+ const pts=eo.flatMap(o=>o.polygon||(o.center?[o.center]:[]));
+ if(!(x1>x0&&y1>y0)){if(!pts.length)return '';x0=Math.min(...pts.map(q=>q[0]))-20;y0=Math.min(...pts.map(q=>q[1]))-20;x1=Math.max(...pts.map(q=>q[0]))+20;y1=Math.max(...pts.map(q=>q[1]))+20}
+ if(pts.length&&!S.exFull){const bx0=Math.min(...pts.map(q=>q[0])),by0=Math.min(...pts.map(q=>q[1])),bx1=Math.max(...pts.map(q=>q[0])),by1=Math.max(...pts.map(q=>q[1]));let side=Math.max(bx1-bx0,by1-by0)*1.35+30,cx=(bx0+bx1)/2,cy=(by0+by1)/2;
+  if(side<x1-x0||side<y1-y0){side=Math.min(side,x1-x0,y1-y0);const nx0=Math.min(Math.max(x0,cx-side/2),x1-side),ny0=Math.min(Math.max(y0,cy-side/2),y1-side);x0=nx0;y0=ny0;x1=nx0+side;y1=ny0+side}}
+ const W=x1-x0,H=y1-y0,Y=v=>y1-v+y0; /* printer Y goes up, screen Y goes down */
+ const grid=[];const st_=W>250?50:25;for(let g=Math.ceil(x0/st_)*st_;g<x1;g+=st_)grid.push(`<line x1="${g}" y1="${y0}" x2="${g}" y2="${y1}"/>`);for(let g=Math.ceil(y0/st_)*st_;g<y1;g+=st_)grid.push(`<line x1="${x0}" y1="${Y(g)}" x2="${x1}" y2="${Y(g)}"/>`);
+ const sh=eo.map((o,i)=>{const n=o.name||o,c=ex.has(n)?'ex':n===sel?'sel':n===cu?'cu':'',poly=o.polygon&&o.polygon.length>2?o.polygon:o.center?[[o.center[0]-6,o.center[1]-6],[o.center[0]+6,o.center[1]-6],[o.center[0]+6,o.center[1]+6],[o.center[0]-6,o.center[1]+6]]:null;if(!poly)return '';
+  const ce=o.center||[poly.reduce((a,q)=>a+q[0],0)/poly.length,poly.reduce((a,q)=>a+q[1],0)/poly.length];
+  return `<g class="po ${c}" data-exsel="${esc(n)}"><polygon points="${poly.map(q=>q[0]+','+Y(q[1])).join(' ')}"/><circle cx="${ce[0]}" cy="${Y(ce[1])}" r="${Math.max(W,H)/34}"/><text x="${ce[0]}" y="${Y(ce[1])}" font-size="${Math.max(W,H)/30}">${i+1}</text></g>`}).join('');
+ if(!sh)return '';
+ const pos=st(id,'toolhead','position')||[],noz=pos.length>1&&pos[0]>=x0&&pos[0]<=x1?`<circle class="pnoz" cx="${pos[0]}" cy="${Y(pos[1])}" r="${Math.max(W,H)/70}"/>`:'';
+ return `<div class="plate"><svg viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="xMidYMid meet"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" class="pbed"/><g class="pgrid">${grid.join('')}</g>${sh}${noz}</svg><span class="pfront">Front</span>${th?`<img class="pthumb" src="${th}" alt="Model preview">`:''}<button class="pzoom" data-exzoom>${S.exFull?'Zoom to parts':'Whole bed'}</button></div>`}
+function excludeSheet(p,sel){const fn_=st(p.id,'print_stats','filename');if(fn_&&!(S.thumbs&&(p.id+'/'+fn_) in S.thumbs))thumb(p,fn_).then(()=>{if($('#ovl .exsh'))excludeSheet(p,sel)});const eo=st(p.id,'exclude_object','objects')||[],ex=new Set(st(p.id,'exclude_object','excluded_objects')||[]),cu=st(p.id,'exclude_object','current_object');
+ const k=p.id+'/'+(st(p.id,'print_stats','filename')||''),th=S.thumbs&&S.thumbs[k];
+ $('#ovl').innerHTML=`<div class="dlg"><div class="card exsh"><h3 style="margin:0 0 4px">Exclude object</h3><p class="lbl" style="margin:0 0 10px">Tap a part on the plate or in the list. The plate is seen from above, front edge at the bottom.</p>
+  ${plateMap(p,sel)||`${th?`<img class="exth" src="${th}" alt="">`:''}<p class="lbl" style="font-size:12px">No part outlines in this file. Turn on <b>Label objects</b> in your slicer to see each part on the plate.</p>`}
+  <div class="col exl">${eo.map((o,i)=>{const name=o.name||o,isEx=ex.has(name);return `<div class="exr ${name===sel?'sel':''} ${isEx?'ex':''}" data-exsel="${esc(name)}"><span class="exn">${i+1}</span><span class="exnm">${esc(name)}${cu===name?' <span class="pill ok">Printing now</span>':''}${o.center?`<small>X ${Math.round(o.center[0])} · Y ${Math.round(o.center[1])}</small>`:''}</span><button class="${isEx?'':'danger'}" data-exobj="${esc(name)}" ${isEx?'disabled':''}>${isEx?'Excluded':'Exclude'}</button></div>`}).join('')}</div>
   <button style="width:100%;margin-top:12px" id="dno">Close</button></div></div>`;
- $('#dno').onclick=()=>$('#ovl').innerHTML=''}
+ $('#dno').onclick=()=>$('#ovl').innerHTML='';
+ const zb=$('#ovl').querySelector('[data-exzoom]');if(zb)zb.onclick=()=>{S.exFull=!S.exFull;excludeSheet(p,sel)};
+ for(const el of $('#ovl').querySelectorAll('[data-exsel]'))el.onclick=e=>{if(e.target.closest('[data-exobj]'))return;excludeSheet(p,el.dataset.exsel);const r=$('#ovl').querySelector('.exr.sel');r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 async function loadFiles(p,force){if(S.files[p.id]&&!force)return;if(!S.files[p.id])S.files[p.id]={loading:true};paint();try{const [r,q]=await Promise.all([rpc(p,'server.files.list'),rpc(p,'server.job_queue.status').catch(()=>({}))]);S.files[p.id]={list:(Array.isArray(r)?r:[]).filter(f=>/\.(gcode|g|gco)$/i.test(f.path)).sort((a,b)=>b.modified-a.modified)};S.queue[p.id]=q}catch(e){if(!S.files[p.id]?.list)S.files[p.id]={err:e.message}}paint()}
 const tQ=[];let tAct=0;
 function qThumb(p,f){const k=p.id+'/'+f;if(k in S.thumbs||tQ.some(x=>x[2]===k))return;tQ.push([p,f,k]);pumpThumbs()}
@@ -923,10 +994,17 @@ function ctrlTab(p){const id=p.id;if(S.role[id]==='viewer')return `<div class="c
    <button data-jog="X-${step}">-X</button><button data-g="G28 X Y">XY ⌂</button><button data-jog="X${step}">+X</button><button data-g="G28 Z">Z ⌂</button>
    <span></span><button data-jog="Y-${step}">-Y</button><span></span><button data-jog="Z-${step}">-Z</button>
   </div></div>
- <div class="card"><div class="row sp"><b>Z-Offset (Babystep)</b><b class="mono">${zo>=0?'+':''}${zo.toFixed(3)} mm</b></div>
-  <div class="chips" style="margin-top:10px">${[-0.05,-0.02,-0.01,0.01,0.02,0.05].map(v=>`<button data-g="SET_GCODE_OFFSET Z_ADJUST=${v} MOVE=1">${v>0?'+':''}${v}</button>`).join('')}<button data-g="SET_GCODE_OFFSET Z=0">Reset 0</button><button id="savecfg" class="pri">Save Config</button></div></div>
- <div class="card"><b>Quick Park &amp; Filament Tools</b>
-  <div class="chips" style="margin-top:8px"><button data-g="G91\nG1 Z10 F600\nG90\nG1 X150 Y280 F4800">Present Print</button><button data-g="M600">Filament Change (M600)</button><button data-g="M220 S100\nM221 S100">Reset 100% Speed/Flow</button></div></div>
+ ${zOffsetCard(p,zo)}
+ <div class="card"><b>Quick tools</b>
+  <div class="tools">${[
+   ['present','Present print','Lift Z 10 mm and bring the bed forward','G91\nG1 Z10 F600\nG90\nG1 X{cx} Y{ymax} F4800','',true],
+   ['center','Park centre','Move the head to the middle of the bed','G90\nG1 X{cx} Y{cy} F4800','',true],
+   ['fil','Change filament','Pause and unload (M600)','M600','Pause the print and unload filament for a change?',false],
+   ['reset','Reset speed & flow','Back to 100% / 100%','M220 S100\nM221 S100','',false],
+   ['cool','Cool down','Turn off all heaters','TURN_OFF_HEATERS','Turn off the nozzle and bed heaters?',false],
+   ['motors','Motors off','Free the axes to move by hand','M84','Turn off the motors? Position is lost and you need to home again.',false]
+  ].map(([k,t,d,g,c,needHome])=>{const mx=st(id,'toolhead','axis_maximum')||[300,300],cg=g.replace(/\{cx\}/g,Math.round((mx[0]||300)/2)).replace(/\{cy\}/g,Math.round((mx[1]||300)/2)).replace(/\{ymax\}/g,Math.round((mx[1]||300)-10));const busy=['printing','paused'].includes(st(id,'print_stats','state')),homed=/X/.test(ha)&&/Y/.test(ha),dis=(needHome&&!homed)||(['present','center','motors'].includes(k)&&busy)||(k==='fil'&&!busy);
+   return `<button class="tool t-${k}" data-g="${esc(cg)}" ${c?`data-confirm="${esc(c)}"`:''} ${dis?'disabled':''}><span class="tool-ic">${TOOL_IC[k]}</span><span class="tool-t"><b>${t}</b><small>${needHome&&!homed?'Home X and Y first':k==='fil'&&!busy?'Available while printing':d}</small></span></button>`}).join('')}</div></div>
 ${filCard(id,canEx)}
  <div class="card"><div class="row sp"><b>Power-loss Recovery</b><span class="pill ${st(id,'gcode_macro _FUSED_PLR','active')?'warn':'ok'}">${st(id,'gcode_macro _FUSED_PLR','active')?'Saved print found':'Ready'}</span></div>
   <p class="lbl" style="margin:6px 0 0">If power dropped mid-print, resume from the last saved layer, or clear the saved point.</p>
@@ -1027,7 +1105,7 @@ function notifCard(){const mu=mutes();return `<div class="card"><div class="row 
  ${NOTE_KINDS.map(([k,t])=>`<label class="sw"><span>${t}</span><input type="checkbox" data-mute="${k}" ${mu.includes(k)?'':'checked'}></label>`).join('')}</div>`}
 /* ===== App structure: bottom tabs for daily use, Settings sheet (gear in the top bar) for machine & app settings ===== */
 function splitCards(html){const t=document.createElement('template');t.innerHTML=html;return [...t.content.children].map(el=>{const b=el.querySelector('b,h3');return {t:(b?b.textContent:'').trim(),el,h:el.outerHTML,mmu:!!el.querySelector('.mmu')}})}
-const CTRL_GROUPS=[['temp','Temp & fans',/Temperature|Speed|Fan|Chamber|Auxiliary|Dryer|Power Plug|Light/i],['move','Movement',/Movement|Homing|Z-Offset|Babystep|Park|Emergency|Jog/i],['fil','Filament',/Extruder|Filament|Toolchanger|Spool|lane|gate|AFC|MMU|Turtle|ERCF|Tradrack/i],['more','More',/./]];
+const CTRL_GROUPS=[['temp','Temp & fans',/Temperature|Speed|Fan|Chamber|Auxiliary|Dryer|Power Plug|Light/i],['move','Movement',/Movement|Homing|Z offset|Z-Offset|Babystep|Quick tools|Park|Emergency|Jog/i],['fil','Filament',/Extruder|Filament|Toolchanger|Spool|lane|gate|AFC|MMU|Turtle|ERCF|Tradrack/i],['more','More',/./]];
 function ctrlPaged(p){const id=p.id,cards=splitCards(ctrlTab(p)+(()=>{const h=S.hw&&S.hw[id];if(!h)return '';const sv=h.hw.mm;h.hw.mm=[];const r=hwCard(id).replace(/<div class="card">\s*<div class="mmu">[\s\S]*?<\/div>\s*<\/div>/,'');h.hw.mm=sv;return splitCards(r).filter(c=>!c.mmu).map(c=>c.h).join('')})());if(cards.length<4)return ctrlTab(p);const g=S.ctrlG||'temp',by={};
  for(const c of cards){const k=c.mmu?'fil':(CTRL_GROUPS.find(([k,,r])=>k!=='more'&&r.test(c.t))||['more'])[0];(by[k]=by[k]||[]).push(c.h)}
  return `<div class="seg" role="tablist">${CTRL_GROUPS.filter(([k])=>by[k]).map(([k,t])=>`<button role="tab" data-ctrlg="${k}" class="${g===k?'on':''}" aria-selected="${g===k}">${t}</button>`).join('')}</div>${(by[g]||by[Object.keys(by)[0]]).join('')}`}
@@ -1075,11 +1153,34 @@ function upPaint(){let el=document.getElementById('upsh');const u=S.up;if(!u){if
   <div class="pbar ${u.done||u.err?'':'run'}" style="margin-top:10px"><b style="width:${u.pct}%;${u.err?'background:var(--er)':u.done?'background:var(--ok)':''}"></b></div>${u.err?`<div class="lbl" style="margin-top:6px;color:var(--er)">${esc(u.err)}</div>`:''}</div>`;
  if(!el){el=document.createElement('div');el.id='upsh';document.body.appendChild(el);el.innerHTML=h}else morph(el,h)}
 
+const TOOL_IC={present:'<svg viewBox="0 0 24 24" class="ic"><path d="M4 18h16M7 14h10l-1-6H8z"/><path d="M12 4v4"/></svg>',center:'<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',fil:'<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M20 12h2"/></svg>',reset:'<svg viewBox="0 0 24 24" class="ic"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',cool:'<svg viewBox="0 0 24 24" class="ic"><path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11"/></svg>',motors:'<svg viewBox="0 0 24 24" class="ic"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6"/></svg>'};
+function zOffsetCard(p,zo){const id=p.id,stp=S.zstep||0.01,state=st(id,'print_stats','state'),pr=['printing','paused'].includes(state),viewer=S.role[id]==='viewer',gap=Math.max(4,Math.min(26,14+zo*80));
+ return `<div class="card zoc"><div class="row sp" style="flex-wrap:nowrap;gap:10px"><div><b>Z offset</b><div class="lbl" style="font-size:12px">${pr?'Live adjust while printing (babystep)':'Fine-tune the first-layer squish'}</div></div>${Math.abs(zo)>0.0004?`<span class="pill warn">Not saved</span>`:`<span class="pill ok">Saved</span>`}</div>
+ <div class="zrow"><div class="zviz" aria-hidden="true"><svg viewBox="0 0 80 60"><path class="zn" d="M28 ${8+gap-26+18} h24 l-6 14 h-12 z" style="transform:translateY(${gap-14}px)"/><line x1="6" y1="50" x2="74" y2="50" class="zb"/><text x="40" y="58" class="zt">bed</text></svg></div>
+  <div class="zval"><b class="mono">${zo>=0?'+':''}${zo.toFixed(3)}</b><span>mm</span><small>${zo<-0.0004?'Nozzle closer to the bed':zo>0.0004?'Nozzle further from the bed':'No change from saved'}</small></div></div>
+ <div class="seg seg-in zsteps" role="radiogroup" aria-label="Step size">${[0.005,0.01,0.025,0.05].map(v=>`<button role="radio" aria-checked="${stp===v}" data-zstep="${v}" class="${stp===v?'on':''}">${v}</button>`).join('')}</div>
+ <div class="grid2 zbtns"><button data-g="SET_GCODE_OFFSET Z_ADJUST=-${stp} MOVE=1" ${viewer?'disabled':''}><span class="zarr">↓</span><span><b>Closer</b><small>−${stp} mm · more squish</small></span></button><button data-g="SET_GCODE_OFFSET Z_ADJUST=${stp} MOVE=1" ${viewer?'disabled':''}><span class="zarr">↑</span><span><b>Further</b><small>+${stp} mm · less squish</small></span></button></div>
+ <div class="grid2" style="margin-top:8px"><button data-g="SET_GCODE_OFFSET Z=0 MOVE=1" ${Math.abs(zo)<0.0004||viewer?'disabled':''} data-confirm="Undo the unsaved Z offset change and go back to the saved value?">Undo change</button><button id="savecfg" class="pri" ${Math.abs(zo)<0.0004||viewer?'disabled':''}>${pr?'Save after print':'Save offset'}</button></div>
+ ${S.zPending&&S.zPending[id]?`<p class="lbl" style="margin:8px 0 0;font-size:12px">${ic('info')} Will be saved when this print finishes (${S.zPending[id]>0?'+':''}${(+S.zPending[id]).toFixed(3)} mm).</p>`:''}</div>`}
+async function zSave(p){const id=p.id;let objs=[];try{const r=await rpc(p,'printer.objects.list');objs=(r&&r.objects)||[]}catch(e){objs=Object.keys(S.status[id]||{})}
+ const probe=objs.some(o=>/^(probe|bltouch|smart_effector|probe_eddy_current|beacon|cartographer|scanner)/.test(o));
+ const apply=probe?'Z_OFFSET_APPLY_PROBE':'Z_OFFSET_APPLY_ENDSTOP';
+ await rpc(p,'printer.gcode.script',{script:apply});await rpc(p,'printer.gcode.script',{script:'SAVE_CONFIG'});return probe}
+
+const SPD=[['silent','Silent',50,'Quiet, cooler parts'],['std','Standard',100,'As sliced'],['sport','Sport',125,'Faster, slight quality cost'],['ludi','Ludicrous',166,'Fastest, check cooling']];
+function speedCard(p){const id=p.id,sp=Math.round((st(id,'gcode_move','speed_factor')||1)*100),viewer=S.role[id]==='viewer',mode=SPD.find(m=>m[2]===sp),v=st(id,'motion_report','live_velocity'),
+ pr=['printing','paused'].includes(st(id,'print_stats','state')),eta=pr&&sp!==100?'':'';
+ const pos=Math.min(100,Math.max(0,(sp-50)/150*100));
+ return `<div class="card spc"><div class="row sp" style="flex-wrap:nowrap;gap:10px"><div><span class="lbl">Print speed</span><div class="spv"><b>${sp}</b><span>%</span>${v!=null?`<em>${Math.round(v)} mm/s now</em>`:''}</div></div><span class="spmode ${mode?mode[0]:'custom'}">${mode?mode[1]:'Custom'}</span></div>
+ <div class="spmodes" role="radiogroup" aria-label="Speed mode">${SPD.map(([k,t,val,d])=>`<button role="radio" aria-checked="${sp===val}" class="spm ${k} ${sp===val?'on':''}" data-g="M220 S${val}" ${viewer?'disabled':''}><span class="spbars">${[1,2,3,4].map(i=>`<i class="${i<=SPD.findIndex(m=>m[0]===k)+1?'f':''}"></i>`).join('')}</span><b>${t}</b><small>${val}%</small></button>`).join('')}</div>
+ <div class="spsl"><input type="range" min="50" max="200" step="5" value="${sp}" data-sl="M220 S{v}" aria-label="Custom speed" ${viewer?'disabled':''} style="--p:${pos}%"><div class="spticks"><span>50%</span><span>100%</span><span>150%</span><span>200%</span></div></div>
+ <p class="lbl spdesc">${mode?mode[3]:'Custom speed'} · changes apply to the moves that follow</p></div>`}
+
 /* ---- Live: quick tiles that open an adjust panel (like Bambu Handy) ---- */
 function quickTiles(p){const id=p.id,ch=Object.keys(S.status[id]||{}).find(k=>/^temperature_sensor .*chamber|^heater_generic .*chamber/i.test(k)),lb=st(id,'gcode_macro _FUSED_LED','brightness'),lo=st(id,'gcode_macro _FUSED_LED','lights_off');
  const tv=(h)=>{const c=Math.round(st(id,h,'temperature')||0),g=Math.round(st(id,h,'target')||0);return [c+'°',g?'→ '+g+'°':'off']};const n_=tv(st(id,'toolhead','extruder')||'extruder'),b_=tv('heater_bed');
- const T=[['noz','Nozzle',n_[0],'temp',n_[1]],['bed','Bed',b_[0],'temp',b_[1]],ch?['cham','Chamber',Math.round(st(id,ch,'temperature')||0)+'°','temp']:null,['fan','Part fan',fanPct(id)+'%','fan'],['speed','Speed',Math.round((st(id,'gcode_move','speed_factor')||1)*100)+'%','live'],lb!=null?['light','Lights',lo?'Off':Math.round(lb*100)+'%','bell']:['flow','Flow',Math.round((st(id,'gcode_move','extrude_factor')||1)*100)+'%','ctrl']].filter(Boolean);
- return `<div class="qtiles">${T.map(([k,t,v,i,sub])=>`<button class="qt" data-qs="${k}" ${S.role[id]==='viewer'?'disabled':''}><span class="qt-ic">${ic(i)}</span><span class="qt-l">${t}${sub?` <em>${sub}</em>`:''}</span><b class="qt-v">${v}</b></button>`).join('')}</div>`}
+ const T=[['noz','Nozzle',n_[0],'temp',n_[1]],['bed','Bed',b_[0],'temp',b_[1]],ch?['cham','Chamber',Math.round(st(id,ch,'temperature')||0)+'°','temp']:null,['fan','Part fan',fanPct(id)+'%','fan'],['flow','Flow',Math.round((st(id,'gcode_move','extrude_factor')||1)*100)+'%','ctrl'],lb!=null?['light','Lights',lo?'Off':Math.round(lb*100)+'%','bell']:null].filter(Boolean);
+ return `<div class="qtiles n${T.length}">${T.map(([k,t,v,i,sub])=>`<button class="qt" data-qs="${k}" ${S.role[id]==='viewer'?'disabled':''}><span class="qt-ic">${ic(i)}</span><span class="qt-l">${t}</span><b class="qt-v">${v}</b>${sub?`<em class="qt-s">${sub==='off'?'Off':'Target '+sub.replace('→ ','')}</em>`:''}</button>`).join('')}</div>`}
 function qsBody(p,k){const id=p.id,ex=st(id,'toolhead','extruder')||'extruder',num=(lbl,cmd,ph)=>`<div class="row" style="gap:8px;flex-wrap:nowrap;margin-top:12px"><input id="qsin" type="number" inputmode="numeric" placeholder="${ph}" style="flex:1"><button class="pri" data-qset="${cmd}">Set</button></div>`;
  switch(k){
   case 'noz':return `<div class="qbig">${temp(id,ex)}</div><div class="chips">${[['PLA',210],['PETG',240],['ABS',255],['ASA',260],['TPU',225],['Off',0]].map(([n,v])=>`<button data-g="SET_HEATER_TEMPERATURE HEATER=${ex} TARGET=${v}">${n}${v?' '+v+'°':''}</button>`).join('')}</div>${num('Target','SET_HEATER_TEMPERATURE HEATER='+ex+' TARGET={v}','Target °C')}`;
@@ -1168,8 +1269,11 @@ function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(m.cam!=null&&
  if(store.get('camQ','auto')==='auto'&&c.got%20===0&&c.fps){S.camAutoW=c.fps<6?Math.max(480,(S.camAutoW||960)-160):c.fps>12?Math.min(1280,(S.camAutoW||960)+160):(S.camAutoW||960);if(S.camAutoW!==c.w)snapLoop()}
  const b=$('#cambadge');if(b)b.textContent=camBadge(p.id)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.cam)for(const k in S.cam)camStop(k);if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-theme],[data-qs],[data-qsx],[data-qset],[data-chart],[data-calg],[data-shk],[data-shx],[data-ctrlg],[data-appchk],[data-demorm],[data-demo],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
- if(t.id==='savecfg'&&p){if(await confirmDlg('Save Config & Restart?','Runs SAVE_CONFIG to save Z-offset/PID/mesh to printer.cfg and restarts Klipper.','Save & Restart',true)){await rpc(p,'printer.gcode.script',{script:'SAVE_CONFIG'});toast('Saving config…')}return}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-zstep],[data-theme],[data-qs],[data-qsx],[data-qset],[data-chart],[data-calg],[data-shk],[data-shx],[data-ctrlg],[data-appchk],[data-demorm],[data-demo],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
+ if(t.id==='savecfg'&&p){const zo=Number((st(p.id,'gcode_move','homing_origin')||[0,0,0])[2]||0),pr=['printing','paused'].includes(st(p.id,'print_stats','state'));
+  if(pr){S.zPending=S.zPending||{};S.zPending[p.id]=zo;store.set('zPending',S.zPending);toast('Z offset will be saved after this print');render();return}
+  if(await confirmDlg('Save Z offset?',`Stores ${zo>=0?'+':''}${zo.toFixed(3)} mm in printer.cfg so every print uses it. Klipper restarts for a few seconds.`,'Save & restart',false,'check')){try{const pb=await zSave(p);toast('Z offset saved ('+(pb?'probe':'endstop')+')')}catch(x){raiseErr(errCode(x.message,'FG-204'),x.message)}}return}
+ if(t.dataset.zstep){S.zstep=+t.dataset.zstep;store.set('zstep',S.zstep);render();return}
  if(t.id==='farmtog'){S.farmGrid=!S.farmGrid;store.set('farmGrid',S.farmGrid);render();return}
  if(t.id==='savecam'&&p&&S.snap[p.id]&&S.snap[p.id]!=='none'){const a=document.createElement('a'),cc=S.cam[p.id];a.href=cc&&cc.mode==='lan'&&cc.info?'http://'+cc.info.lan_ip+cc.info.snapshot:S.snap[p.id];a.download=(p.n||p.id)+'-snapshot.jpg';a.click();toast('Snapshot saved');return}
  if(t.dataset.pin){const m=t.dataset.pin;S.pins=S.pins.includes(m)?S.pins.filter(x=>x!==m):[...S.pins,m].slice(0,8);store.set('pins',S.pins);render();toast(S.pins.includes(m)?'Pinned to Live':'Unpinned');return}

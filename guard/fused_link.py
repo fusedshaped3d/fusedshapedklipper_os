@@ -94,7 +94,7 @@ GCODE_DENY = {"FIRMWARE_RESTART", "RESTART", "M112", "SHUTDOWN", "RUN_SHELL_COMM
 SERVICES_OK = {"klipper", "moonraker", "fused-guard", "klipper_mcu"}
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
           "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target", "can_extrude"],
-          "toolhead": ["homed_axes", "extruder", "position"],
+          "toolhead": ["homed_axes", "extruder", "position", "axis_minimum", "axis_maximum"],
           "gcode_macro _FUSED_GUARD": ["state", "last_alert", "enabled", "action", "threshold", "score", "checks", "checks_cfg"],
           "gcode_macro _FUSED_DRY": ["heater", "temp", "left"],
           "gcode_macro _FUSED_PLR": ["active", "file", "z", "layer"],
