@@ -71,7 +71,7 @@ RPC = {
     "machine.timelapse.render": "w", "machine.timelapse.set": "w",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
-    "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
+    "guard.set": "w", "tools.set": "w", "machine.device_power.post_device": "w",
     "server.files.delete_file": "w", "server.files.upload": "w",
     "server.job_queue.post_job": "w", "server.job_queue.delete_job": "w",
     "server.job_queue.start": "w", "server.job_queue.pause": "w",

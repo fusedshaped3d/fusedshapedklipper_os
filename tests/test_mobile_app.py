@@ -121,8 +121,10 @@ class TestFusedLinkAndMobileApp(unittest.TestCase):
                     "params": {"jpeg": base64.b64encode(b"\xff\xd8\xff\xe0").decode()},
                 },
             )
-            self.assertEqual(r2["op"], "result")
+            self.assertEqual(r2["op"], "error")      # the photo is set in Fused OS only; the app just shows it
 
+            with open(os.path.join(self.link.dir, "printer_photo.jpg"), "wb") as f:   # what Fused OS saves
+                f.write(b"\xff\xd8\xff\xe0")
             r3 = await self.link.rpc(self.viewer, {"id": 12, "method": "printer.photo"})
             self.assertEqual(r3["result"]["source"], "photo")
 
