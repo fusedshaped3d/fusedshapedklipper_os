@@ -117,6 +117,74 @@ def belt_summary(a, b):
             "peaks_a": ra["peaks"], "peaks_b": rb["peaks"], "pk_a": pka, "pk_b": pkb}
 
 
+def _belt_peak(path):
+    """Main belt peak of one sweep (15-140 Hz), its sharpness and whether it is doubled."""
+    import numpy as np
+    r = resonance_summary(path)
+    f, p = np.array(r["freq"]), np.array(r["psd"]["xyz"])
+    band = (f >= 15) & (f <= 140)
+    if band.sum() < 5:
+        band = f > 0
+    idx = np.nonzero(band)[0]
+    i = idx[int(np.argmax(p[idx]))]
+    pk = float(f[i])
+    if 0 < i < len(p) - 1:
+        y0, y1, y2 = p[i - 1], p[i], p[i + 1]
+        den = y0 - 2 * y1 + y2
+        off = 0.5 * (y0 - y2) / den if den else 0.0
+        pk = float(f[i] + max(-0.5, min(0.5, off)) * (f[1] - f[0]))
+    top = float(p[i])
+    sharp = top / (float(np.median(p[idx])) + 1e-9)
+    # a second strong peak more than 6 Hz away = the belt rings at two frequencies (rubbing or uneven)
+    far = idx[np.abs(f[idx] - pk) > 6]
+    second = float(p[far].max()) if len(far) else 0.0
+    return {"r": r, "freq": r["freq"], "psd": r["psd"]["xyz"], "peak": round(pk, 1), "top": top,
+            "sharp": round(sharp, 1), "double": bool(second > 0.7 * top), "weak": top < 1e2}
+
+
+def belt_cart_summary(px, py, kin="cartesian"):
+    """Bed slinger / cartesian: the X and Y belts have different lengths, so they are judged on their own."""
+    bx, by = _belt_peak(px), _belt_peak(py)
+    belts = []
+    for key, lab, b in (("x", "X belt", bx), ("y", "Y belt (bed)", by)):
+        if b["weak"]:
+            st, msg = "minor", "Very little vibration: check the accelerometer is firmly mounted%s." % (" on the bed (or set accel_chip_y)" if key == "y" else " on the toolhead")
+        elif b["double"]:
+            st, msg = "minor", "Two peaks: the belt may be loose, twisted or rubbing. Check it runs straight, tighten slightly and test again."
+        else:
+            st, msg = "ok", "One clean peak: belt looks fine."
+        belts.append({"key": key, "label": lab, "peak": b["peak"], "sharp": b["sharp"], "status": st, "advice": msg})
+    sev = "ok" if all(b["status"] == "ok" for b in belts) else "minor"
+    advice = "Both belts ring cleanly." if sev == "ok" else " ".join("%s: %s" % (b["label"], b["advice"]) for b in belts if b["status"] != "ok")
+    return {"type": "belts", "kin": "cart", "kinematics": kin, "t": max(bx["r"]["t"], by["r"]["t"]), "freq": bx["freq"],
+            "series": {"x": bx["psd"], "y": [float("%.4g" % v) for v in __import__("numpy").interp(bx["freq"], by["freq"], by["psd"])]},
+            "belts": belts, "severity": sev, "advice": advice}
+
+
+def belt_delta_summary(pa, pb, pc, kin="delta"):
+    """Delta: the three tower belts are the same length, so their peaks should match."""
+    import numpy as np
+    T = [("a", "Tower A", _belt_peak(pa)), ("b", "Tower B", _belt_peak(pb)), ("c", "Tower C", _belt_peak(pc))]
+    peaks = [b["peak"] for _, _, b in T]
+    spread = round(max(peaks) - min(peaks), 1)
+    lo = T[int(np.argmin(peaks))]
+    weak = any(b["weak"] for _, _, b in T)
+    sev = "ok" if spread < 3 else "minor" if spread <= 6 else "major"
+    turns = "" if sev == "ok" else "1/4" if spread <= 6 else "1/2" if spread <= 12 else "1"
+    if weak:
+        sev, advice = "minor", "Very little vibration recorded: check the accelerometer is firmly mounted on the effector, then test again."
+    elif sev == "ok":
+        advice = "Tower belts look evenly tensioned."
+    else:
+        advice = "%s rings %.1f Hz lower than the others: tighten it about %s turn and test again." % (lo[1], spread, turns)
+    f0 = T[0][2]["freq"]
+    return {"type": "belts", "kin": "delta", "kinematics": kin, "t": max(b["r"]["t"] for _, _, b in T), "freq": f0,
+            "series": {k: [float("%.4g" % v) for v in np.interp(f0, b["freq"], b["psd"])] for k, _, b in T},
+            "belts": [{"key": k, "label": lab, "peak": b["peak"], "sharp": b["sharp"]} for k, lab, b in T],
+            "looser": lo[0], "spread": spread, "delta": spread, "severity": sev, "turns": turns, "action": "" if sev == "ok" else "tighten",
+            "advice": advice}
+
+
 def sweep_summary(files, axis):
     import numpy as np
     pts = []
@@ -174,17 +242,25 @@ class Analyzer(threading.Thread):
                 self._write("shaper_%s.json" % s["axis"], s)
         belts = {}
         for p in glob.glob(os.path.join(self.tmp, "resonances_*.csv")):
-            m = re.search(r"_(belt_[ab])\.csv$", p)
+            m = re.search(r"_(belt_(?:a|b|x|y|ta|tb|tc))\.csv$", p)
             if m:
                 belts[m.group(1)] = p
             if self._changed(p) and not m:
                 s = resonance_summary(p)
                 self._write("resonance_%s.json" % re.sub(r"\W", "_", os.path.basename(p)[11:-4]), s)
-        if "belt_a" in belts and "belt_b" in belts:
-            key = (os.path.getmtime(belts["belt_a"]), os.path.getmtime(belts["belt_b"]))
+        # newest complete set wins: CoreXY (a, b), bed slinger (x, y) or delta (ta, tb, tc)
+        sets = [(n, ks) for n, ks in (("corexy", ("belt_a", "belt_b")), ("cart", ("belt_x", "belt_y")),
+                                      ("delta", ("belt_ta", "belt_tb", "belt_tc"))) if all(k in belts for k in ks)]
+        if sets:
+            n, ks = max(sets, key=lambda x: min(os.path.getmtime(belts[k]) for k in x[1]))
+            key = tuple(os.path.getmtime(belts[k]) for k in ks)
             if self.seen.get("belts") != key and time.time() - max(key) > 2:
                 self.seen["belts"] = key
-                self._write("belts.json", belt_summary(belts["belt_a"], belts["belt_b"]))
+                fs = [belts[k] for k in ks]
+                r = belt_summary(*fs) if n == "corexy" else belt_cart_summary(*fs) if n == "cart" else belt_delta_summary(*fs)
+                if n == "corexy":
+                    r["kin"] = "corexy"
+                self._write("belts.json", r)
         for axis in "xy":
             files = glob.glob(os.path.join(self.tmp, "*-fsweep_%s_*.csv" % axis))
             if files:

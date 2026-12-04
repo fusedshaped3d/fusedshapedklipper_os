@@ -389,6 +389,52 @@ const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VI
  [/^(QUAD_GANTRY_LEVEL|Z_TILT_ADJUST)/i,'level','Gantry leveling','Probing each corner and lifting the low side',60],
  [/^SCREWS_TILT_CALCULATE/i,'screws','Bed screws','Probing next to each bed screw',40],
  [/^G28\b/i,'home','Homing','Moving each axis to its endstop',25]];
+/* ---- belt test art that matches the printer's kinematics (from [printer] kinematics: in printer.cfg) ---- */
+const beltFam=k=>{k=String(k||'').toLowerCase();return /delta/.test(k)?'delta':/corexy/.test(k)?'corexy':k?'cart':'corexy'};
+const BELT_TXT={corexy:['Belt tension · CoreXY','Shaking along belt A, then belt B, and comparing their vibration',60,['Belt A','Belt B']],
+ cart:['Belt tension · bed slinger','Testing the X belt (toolhead), then the Y belt (bed)',60,['X belt','Y belt']],
+ delta:['Belt tension · delta','Testing towers A, B and C and comparing their belts',90,['Tower A','Tower B','Tower C']]};
+function beltSvg(kin,ph,static_){const f=beltFam(kin),A='var(--ac)',B='var(--ac2,#3cc8ff)',C='#b07cff',on=i=>!static_&&ph===i?' on':'',mu='var(--mu)';
+ const vib=(cls,d,col)=>`<g class="bvib${cls}"><path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+ if(f==='corexy'){/* top view: motors at the back corners, idlers at the front, belts cross at the gantry */
+  return `<svg viewBox="0 0 220 130" class="ba ba-xy ph${ph}"><rect x="14" y="8" width="192" height="114" rx="8" fill="none" stroke="var(--ln)"/>
+  <text x="110" y="126" text-anchor="middle" font-size="7" fill="${mu}" letter-spacing="1">FRONT</text>
+  ${vib(on(0),'M28 18 H186 V60 H124 M28 18 V60 H96',A)}${vib(on(1),'M192 26 H34 V66 H96 M192 26 V66 H124',B)}<circle cx="186" cy="18" r="4" fill="none" stroke="${mu}"/><circle cx="34" cy="26" r="4" fill="none" stroke="${mu}"/>
+  <rect x="22" y="58" width="176" height="8" rx="3" fill="rgba(255,255,255,.08)"/>
+  <g class="bhead"><rect x="96" y="54" width="28" height="18" rx="4" fill="${A}"/><text x="110" y="66" text-anchor="middle" font-size="7" fill="#fff">head</text></g>
+  <circle cx="28" cy="20" r="7" fill="${A}"/><circle cx="192" cy="20" r="7" fill="${B}"/>
+  <text x="28" y="44" font-size="8" fill="${A}" text-anchor="middle">A</text><text x="192" y="44" font-size="8" fill="${B}" text-anchor="middle">B</text></svg>`}
+ if(f==='delta'){/* three towers seen from the front, carriages on each belt, arms to the effector */
+  const T=[[40,A,'A'],[180,B,'B'],[110,C,'C']];
+  return `<svg viewBox="0 0 220 130" class="ba ba-d ph${ph}"><ellipse cx="110" cy="114" rx="80" ry="10" fill="rgba(255,255,255,.05)" stroke="var(--ln)"/>
+  ${T.map(([x,c,n],i)=>`<line x1="${x}" y1="8" x2="${x}" y2="112" stroke="rgba(255,255,255,${i===2?.08:.14})" stroke-width="${i===2?4:6}"/>${vib(on(i),`M${x} 10 V110`,c)}
+   <g class="bcar c${i}${on(i)}"><rect x="${x-9}" y="${i===2?30:40}" width="18" height="12" rx="3" fill="${c}"/><line x1="${x}" y1="${i===2?42:52}" x2="110" y2="84" stroke="${c}" stroke-width="1.6" opacity=".8"/></g>
+   <text x="${x}" y="${i===2?6:126}" text-anchor="middle" font-size="8" fill="${c}">${n}</text>`).join('')}
+  <g class="beff"><circle cx="110" cy="86" r="8" fill="#fff" opacity=".9"/><path d="M106 92 L110 100 L114 92z" fill="${A}"/></g></svg>`}
+ /* bed slinger: X belt on the gantry moves the head, Y belt under the bed moves the bed */
+ return `<svg viewBox="0 0 220 130" class="ba ba-c ph${ph}"><rect x="14" y="8" width="192" height="114" rx="8" fill="none" stroke="var(--ln)"/>
+  <rect x="20" y="22" width="180" height="8" rx="3" fill="rgba(255,255,255,.08)"/>${vib(on(0),'M30 26 H190',A)}<circle cx="30" cy="26" r="6" fill="${A}"/><circle cx="190" cy="26" r="4" fill="none" stroke="${mu}"/>
+  <g class="bhead"><rect x="96" y="17" width="28" height="18" rx="4" fill="${A}"/><text x="110" y="29" text-anchor="middle" font-size="7" fill="#fff">head</text></g>
+  ${vib(on(1),'M110 44 V116',B)}<circle cx="110" cy="116" r="6" fill="${B}"/><circle cx="110" cy="44" r="4" fill="none" stroke="${mu}"/>
+  <g class="bbed"><rect x="62" y="56" width="96" height="48" rx="5" fill="rgba(60,200,255,.12)" stroke="${B}"/><text x="110" y="83" text-anchor="middle" font-size="8" fill="${B}">bed</text></g>
+  <text x="200" y="40" text-anchor="end" font-size="8" fill="${A}">X belt</text><text x="118" y="118" font-size="8" fill="${B}">Y belt</text></svg>`}
+const BELT_CSS=`.ba{width:100%;max-height:170px;display:block}.ba .bvib{transform-box:fill-box;transform-origin:center;opacity:.55;transition:opacity .3s}
+.ba .bvib.on{opacity:1;animation:bvb .085s ease-in-out infinite alternate;filter:drop-shadow(0 0 4px currentColor)}@keyframes bvb{from{transform:translate(0,-1.4px)}to{transform:translate(0,1.4px)}}
+.ba-d .bvib.on{animation-name:bvbx}@keyframes bvbx{from{transform:translate(-1.4px,0)}to{transform:translate(1.4px,0)}}
+.ba-xy.ph0 .bhead{animation:bdA .16s ease-in-out infinite alternate}.ba-xy.ph1 .bhead{animation:bdB .16s ease-in-out infinite alternate}
+@keyframes bdA{from{transform:translate(-3px,-3px)}to{transform:translate(3px,3px)}}@keyframes bdB{from{transform:translate(3px,-3px)}to{transform:translate(-3px,3px)}}
+.ba-c.ph0 .bhead{animation:bdX .14s ease-in-out infinite alternate}.ba-c.ph1 .bbed{animation:bdY .16s ease-in-out infinite alternate}
+@keyframes bdX{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@keyframes bdY{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+.ba-d .bcar.on{animation:bdV .13s ease-in-out infinite alternate}.ba-d.ph0 .beff,.ba-d.ph1 .beff,.ba-d.ph2 .beff{animation:bdE .2s ease-in-out infinite alternate}
+@keyframes bdV{from{transform:translateY(-3px)}to{transform:translateY(3px)}}@keyframes bdE{from{transform:translate(-1.5px,-1px)}to{transform:translate(1.5px,1px)}}
+.bsteps{display:flex;gap:6px;justify-content:center;margin-top:6px}.bsteps span{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mu);transition:all .3s}
+.bsteps span.on{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ink,#fff)}.bsteps span.ok{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.ba *{animation:none!important}}`;
+function beltRun(kin,pct){const f=beltFam(kin),n=BELT_TXT[f][3].length,ph=Math.min(n-1,Math.floor(pct/100*n));
+ return beltSvg(kin,ph)+`<div class="bsteps">${BELT_TXT[f][3].map((t,i)=>`<span class="${i===ph?'on':i<ph?'ok':''}">${i<ph?'✓ ':''}${t}</span>`).join('')}</div>`}
+
+document.head.insertAdjacentHTML('beforeend','<style id="beltcss">'+BELT_CSS+'</style>');
+const crKin=()=>{try{return (S.hw&&S.hw[S.cur]&&S.hw[S.cur].kin)||''}catch(e){return ''}};
 const CR_ART={
  shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><clipPath id="crcl"><rect x="10" y="6" width="200" height="56"/></clipPath><g clip-path="url(#crcl)"><path class="cr-scope" d="${(()=>{let d='M10 34';for(let x=10;x<=420;x+=2){const f=.05+(x-10)*.00045;d+=' L'+x+' '+(34-22*Math.sin((x-10)*f)*Math.min(1,(x-10)/60)).toFixed(1)}return d})()}" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="2.4" stroke-linejoin="round"/></g></svg>`,
  belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><g class="cr-belt a"><path d="M24 28 L196 28" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round"/></g><g class="cr-belt b"><path d="M24 74 L196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4" stroke-linecap="round"/></g><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
@@ -397,7 +443,7 @@ const CR_ART={
  level:`<svg viewBox="0 0 220 120"><rect x="14" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><rect x="198" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><g class="cr-tilt"><rect x="18" y="52" width="184" height="12" rx="6" fill="var(--ac)"/></g><line x1="18" y1="58" x2="202" y2="58" stroke="var(--ok,#2ee59d)" stroke-dasharray="4 6"/></svg>`,
  screws:`<svg viewBox="0 0 220 120"><rect x="30" y="12" width="160" height="96" rx="10" fill="none" stroke="var(--ln)" stroke-width="3"/>${[[46,28],[174,28],[174,92],[46,92]].map(([x,y],i)=>`<g class="cr-screw" style="transform-origin:${x}px ${y}px;animation-delay:${i*.5}s"><circle cx="${x}" cy="${y}" r="10" fill="var(--pn2,#1b2030)" stroke="var(--ac)" stroke-width="3"/><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}" stroke="var(--ac)" stroke-width="3"/></g>`).join('')}</svg>`,
  home:`<svg viewBox="0 0 220 120"><path d="M20 100H200M20 100V12" stroke="var(--ln)" stroke-width="4" fill="none"/><g class="cr-home"><rect x="0" y="0" width="30" height="22" rx="5" fill="var(--ac)"/></g></svg>`};
-const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:crf .22s var(--e-std,ease) both}
+const CR_CSS=BELT_CSS+`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:crf .22s var(--e-std,ease) both}
 .cr.min{inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}.cr.min .cr-c{width:300px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
 .cr.out{animation:crfo .18s var(--e-std,ease) forwards}.cr.out .cr-c{animation:crzo .18s var(--e-std,ease) forwards}
 .cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:20px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 30px 70px rgba(0,0,0,.55);animation:crz .32s var(--e-out,cubic-bezier(.16,1,.3,1)) both;transition:width .32s var(--e-out,ease),padding .32s var(--e-out,ease)}
@@ -423,13 +469,13 @@ function crKind(script){const s=String(script||'').trim();if(/^(FUSED_SELFTEST|F
  for(const k of CALRUN)for(const l of lines)if(k[0].test(l))return k;return null}
 function crPaint(){if(!CR)return;let el=document.getElementById('crun');if(!el){el=document.createElement('div');el.id='crun';document.body.appendChild(el);
   el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;crOut();if(CR.st!=='run')CR=null}});}
- const k=CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
+ const k=CR.k[1]==='belts'?(()=>{const t=BELT_TXT[beltFam(crKin())];return [CR.k[0],'belts',t[0],t[1],t[2]]})():CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
  el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'run');
  const mm=s=>s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s';
  const html=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<svg class="cr-ok" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="M6.5 11.5l3 3 6-6.5"/></svg>':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
   <span style="display:flex;gap:6px"><button class="mini" data-cr="min" style="min-height:30px">${CR.min?'Expand':'Minimise'}</button><button class="mini" data-cr="close" aria-label="Close" style="min-height:30px">✕</button></span></div>
   <div class="cr-h lbl" style="margin-top:4px">${CR.st==='fail'?(CR.err||'The printer stopped this test. See the console.'):k[3]}</div>
-  ${CR.st==='run'?`<div class="cr-a">${CR_ART[k[1]]||''}</div>`:''}
+  ${CR.st==='run'?`<div class="cr-a">${k[1]==='belts'?beltRun(crKin(),pct):(CR_ART[k[1]]||'')}</div>`:''}
   <div class="cr-bar"><b style="width:${pct}%"></b></div><div class="cr-st"><span>${CR.st==='run'?pct+'% · about '+mm(Math.max(0,est-sec))+' left':CR.st==='done'?'Finished in '+mm(sec):'Stopped after '+mm(sec)}</span><span>${mm(sec)}</span></div>
   ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`;
  if(!el2.firstChild)el2.innerHTML=html;else morph(el2,html)}
@@ -586,7 +632,7 @@ async function demoRpc(m,a){const D=DEMO,w=ms=>new Promise(r=>setTimeout(r,ms));
  case 'server.history.list':return {jobs:D.files.slice(0,4).map(([f,t,g],i)=>({job_id:'d'+i,filename:f,status:i===2?'cancelled':'completed',start_time:Date.now()/1000-(i+1)*90000,print_duration:t,filament_used:g*330,end_time:Date.now()/1000-(i+1)*90000+t}))};
  case 'server.history.totals':return {job_totals:{total_jobs:128,total_time:1.6e6,total_print_time:1.48e6,total_filament_used:4.2e6,longest_job:41000}};
  case 'printer.objects.list':return {objects:['extruder','extruder1','extruder2','extruder3','heater_bed','fan','fan_generic exhaust','heater_fan hotend_fan','controller_fan mcu_fan','temperature_fan chamber_fan','output_pin nevermore','filament_switch_sensor runout','temperature_sensor chamber','AFC','AFC_BoxTurtle Turtle_1','AFC_stepper lane1','AFC_stepper lane2','AFC_stepper lane3','AFC_stepper lane4']};
- case 'printer.objects.query':return {status:{AFC:{current_load:'lane1',lanes:['lane1','lane2','lane3','lane4'],error_state:false},'AFC_BoxTurtle Turtle_1':{},'AFC_stepper lane1':{material:'PLA',color:'#ff5a14',tool_loaded:true,map:'T0',weight:640},'AFC_stepper lane2':{material:'PETG',color:'#2ecc40',load:true,map:'T1',weight:930},'AFC_stepper lane3':{material:'ABS',color:'#111111',prep:true,map:'T2',weight:410},'AFC_stepper lane4':{map:'T3'},
+ case 'printer.objects.query':return {status:{configfile:{settings:{printer:{kinematics:new URLSearchParams(location.search).get('kin')||'corexy'}}},AFC:{current_load:'lane1',lanes:['lane1','lane2','lane3','lane4'],error_state:false},'AFC_BoxTurtle Turtle_1':{},'AFC_stepper lane1':{material:'PLA',color:'#ff5a14',tool_loaded:true,map:'T0',weight:640},'AFC_stepper lane2':{material:'PETG',color:'#2ecc40',load:true,map:'T1',weight:930},'AFC_stepper lane3':{material:'ABS',color:'#111111',prep:true,map:'T2',weight:410},'AFC_stepper lane4':{map:'T3'},
    extruder1:{temperature:150,target:150},extruder2:{temperature:24,target:0},extruder3:{temperature:24,target:0},'fan_generic exhaust':{speed:(DEMO.fg??.4)},'heater_fan hotend_fan':{speed:1},'controller_fan mcu_fan':{speed:.6},'temperature_fan chamber_fan':{speed:.35,temperature:44,target:(DEMO.tf??45)},'output_pin nevermore':{value:(DEMO.pin??1)},'filament_switch_sensor runout':{filament_detected:true}}};
  case 'guard.photo':return {jpeg:demoFrame(0),t:Math.floor(Date.now()/1000)-600};
  case 'printer.photo':return {jpeg:''};
@@ -800,10 +846,11 @@ function detectHw(list){const o={mm:[],tools:[],fans:[],fsens:[],leds:[],heaters
   else if(/^temperature_sensor /.test(k)){o.sensors.push(k);if(/chamber/i.test(n))o.chamber=k}}
  o.has=!!(o.mm.length||o.tools.length||o.fans.length||o.fsens.length||o.heaters.length);return o}
 async function loadHw(p){if(S.hw&&S.hw[p.id]&&S.hw[p.id].t&&Date.now()-S.hw[p.id].t<2500)return;
- try{if(!S.hw)S.hw={};let h=S.hw[p.id];const ks_=st(p.id,'webhooks','state');if(!h||!h.list||Date.now()-(h.lt||0)>60000||(ks_==='ready'&&h.ks&&h.ks!=='ready')){const l=await rpc(p,'printer.objects.list'),hw=detectHw(l.objects||[]);
-   if(h&&h.hw){const nf=hw.fans.filter(k=>!h.hw.fans.includes(k));if(nf.length)toast('New fan found: '+nf.map(k=>k.split(' ').slice(1).join(' ')).join(', '))}
-   h=S.hw[p.id]={list:l.objects||[],hw,data:h?h.data:{},lt:Date.now(),pwm:h&&h.pwm};
-   const op_=hw.fans.filter(k=>/^output_pin /.test(k));if(op_.length&&!h.pwm){try{const c=await rpc(p,'printer.objects.query',{objects:{configfile:['settings']}}),se=((c.status||{}).configfile||{}).settings||{};h.pwm={};for(const k of op_)h.pwm[k]=!!(se[k]||{}).pwm}catch(e){h.pwm={}}}}
+ try{if(!S.hw)S.hw={};let h=S.hw[p.id];const ks_=st(p.id,'webhooks','state'),restarted=ks_==='ready'&&h&&h.ks&&h.ks!=='ready';if(!h||!h.list||Date.now()-(h.lt||0)>60000||restarted){const l=await rpc(p,'printer.objects.list'),hw=detectHw(l.objects||[]);
+   if(h&&h.list){const ch=hwDiff(h.list,l.objects||[]);if(ch)toast(ch);if(ch||restarted){S.objs[p.id]=null;loadExtras(p)}}
+   const same=h&&h.list&&!restarted&&JSON.stringify(h.list)===JSON.stringify(l.objects||[]);
+   h=S.hw[p.id]={list:l.objects||[],hw,data:h?h.data:{},lt:Date.now(),pwm:same?h.pwm:null,kin:same?h.kin:null};
+   const op_=hw.fans.filter(k=>/^output_pin /.test(k));if(!h.pwm||h.kin==null){try{const c=await rpc(p,'printer.objects.query',{objects:{configfile:['settings']}}),se=((c.status||{}).configfile||{}).settings||{};h.pwm={};for(const k of op_)h.pwm[k]=!!(se[k]||{}).pwm;h.kin=String((se.printer||{}).kinematics||'')}catch(e){h.pwm={};h.kin=''}}}
   h.ks=ks_;
   const ks=[...h.hw.mm.slice(0,48),...h.hw.tools,...h.hw.fans,...h.hw.fsens,...h.hw.heaters,...h.hw.leds.slice(0,0)];
   if(ks.length){const q={};ks.forEach(k=>q[k]=null);const r=await rpc(p,'printer.objects.query',{objects:q});h.data=r.status||{}}
@@ -1199,6 +1246,15 @@ function fansCard(p){const id=p.id,h=S.hw&&S.hw[id];if(!h||!h.hw.fans.length)ret
   return `<div class="fanr ro"><div class="fanh">${icon}<span class="fann">${esc(n)}</span><span class="fant">Auto</span></div><div class="fanbar"><i style="width:${v}%"></i></div><div class="fanst"><span>${why}</span><b>${v}%</b></div></div>`};
  const order=['gen','pin','tfan','heat','ctrl'],ks=[...h.hw.fans].sort((a,b)=>order.indexOf(FAN_KIND(a))-order.indexOf(FAN_KIND(b)));
  return `<div class="card"><div class="row sp"><b>Fans</b><span class="lbl">${ks.length} found</span></div>${ks.map(row).join('')}<p class="lbl" style="font-size:11.5px;margin:10px 0 0">Add a fan in printer.cfg and restart Klipper; it shows up here within a minute.</p></div>`}
+
+/* what changed in the printer's hardware since the last look (after editing printer.cfg and restarting) */
+const HW_KIND=[[/^(fan_generic|heater_fan|controller_fan|temperature_fan|fan)( |$)/,'fan'],[/^output_pin .*(fan|exhaust|vent|blower|filter|nevermore)/i,'fan'],[/^extruder\d*$/,'nozzle'],[/^(heater_bed|heater_generic )/,'heater'],[/^temperature_sensor /,'sensor'],
+ [/^filament_(switch|motion)_sensor /,'filament sensor'],[/^(neopixel|led|dotstar|pca9533|pca9632) /,'light'],[/^(probe|bltouch|beacon|cartographer|smart_effector|probe_eddy_current)/,'probe'],[/^(adxl345|lis2dw|lis3dh|mpu9250|icm20948|bmi160)/,'accelerometer'],
+ [/^(AFC|mmu|ercf|toolchanger|tool )/i,'multi-material'],[/^(tmc\d+) /,'driver'],[/^mcu( |$)/,'board'],[/^(bed_mesh|quad_gantry_level|z_tilt|screws_tilt_adjust)$/,'levelling']];
+function hwDiff(a,b){const kind=k=>(HW_KIND.find(([r])=>r.test(k))||[])[1],nm=k=>k.split(' ').slice(1).join(' ')||k,A=new Set(a),B=new Set(b);
+ const add=b.filter(k=>!A.has(k)&&kind(k)),rem=a.filter(k=>!B.has(k)&&kind(k));if(!add.length&&!rem.length)return '';
+ const f=(l,w)=>l.length?w+' '+l.slice(0,4).map(k=>kind(k)+' '+nm(k)).join(', ')+(l.length>4?' and '+(l.length-4)+' more':''):'';
+ return [f(add,'Found'),f(rem,'Removed')].filter(Boolean).join(' · ')}
 
 const SPD=[['silent','Silent',50,'Quiet, cooler parts'],['std','Standard',100,'As sliced'],['sport','Sport',125,'Faster, slight quality cost'],['ludi','Ludicrous',166,'Fastest, check cooling']];
 function speedCard(p){const id=p.id,sp=Math.round((st(id,'gcode_move','speed_factor')||1)*100),viewer=S.role[id]==='viewer',mode=SPD.find(m=>m[2]===sp),v=st(id,'motion_report','live_velocity'),

@@ -463,7 +463,7 @@ button:active:not(:disabled){transform:scale(.97)}
  main{padding-inline:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  table{font-size:13px}}
 
-.toasts{z-index:360!important}</style>
+.toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}</style>
 </head>
 <body>
 <header class="bar">
@@ -627,7 +627,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  D.screws_tilt_adjust={error:false,max_deviation:null,results:{}};
  Object.assign(D.configfile,{save_config_pending:false,save_config_pending_items:{}});
  const CS=D.configfile.settings;
- Object.assign(CS,{printer:{kinematics:'corexy',max_velocity:500,max_accel:12000,minimum_cruise_ratio:.5,square_corner_velocity:5},
+ Object.assign(CS,{printer:{kinematics:new URLSearchParams(location.search).get('kin')||'corexy',max_velocity:500,max_accel:12000,minimum_cruise_ratio:.5,square_corner_velocity:5},
   stepper_x:{rotation_distance:40,microsteps:32,full_steps_per_rotation:200,position_min:0,position_max:300},stepper_y:{rotation_distance:40,microsteps:32,full_steps_per_rotation:200,position_min:0,position_max:300},
   stepper_z:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200,position_min:-2,position_max:280},stepper_z1:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200},stepper_z2:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200},stepper_z3:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200},
   extruder:{rotation_distance:22.6789511,microsteps:16,full_steps_per_rotation:200},
@@ -711,7 +711,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
     shapers:{zv:{freq:+(f0*1.03).toFixed(1),resp:resp(f0*1.03,9)},mzv:{freq:+(f0*.97).toFixed(1),resp:resp(f0*.97,7)},ei:{freq:+(f0*1.12).toFixed(1),resp:resp(f0*1.12,10)},'2hump_ei':{freq:+(f0*1.31).toFixed(1),resp:resp(f0*1.31,14)}},peaks:[{freq:f0,psd:2.6e4},{freq:+(f0*2.05).toFixed(1),psd:3e3}]}};
   const fa=54+Math.random()*4,fb=fa-1.5-Math.random()*4,a=sum(lor(fa,4,2.4e4),n()),b=sum(lor(fb,4,2.2e4),n());const dot=a.reduce((s,v,i)=>s+v*b[i],0),na=Math.hypot(...a),nb=Math.hypot(...b),sim=+(dot/(na*nb)*100).toFixed(1);
   const sw=ax=>{const sp=[...Array(15)].map((_,i)=>20+i*20),bad=ax==='x'?[140,160]:[100];return{type:'sweep',axis:ax,t:Date.now()/1000,speeds:sp,rms:sp.map(v=>+(90+v*.25+(bad.includes(v)?260+Math.random()*80:Math.random()*25)).toFixed(1)),median:120,resonant_speeds:bad,quiet_speeds:sp.filter(v=>!bad.includes(v)&&v<120)}};
-  return{'shaper_x.json':sh('x',55+Math.random()*4),'shaper_y.json':sh('y',39+Math.random()*4),'belts.json':{type:'belts',t:Date.now()/1000,freq:f,a,b,similarity:sim,peak_a:+fa.toFixed(1),peak_b:+fb.toFixed(1),delta:+(fa-fb).toFixed(1),advice:sim>90&&fa-fb<3?'Belts look evenly tensioned.':`Belt A peaks ${(fa-fb).toFixed(1)} Hz higher: loosen A slightly or tighten B.`},'sweep_x.json':sw('x'),'sweep_y.json':sw('y')}};
+  return{'shaper_x.json':sh('x',55+Math.random()*4),'shaper_y.json':sh('y',39+Math.random()*4),'belts.json':(()=>{const kf=beltFam(cset('printer','kinematics')),pk=(c,h)=>f.map(x=>1e4*Math.exp(-(((x-c)/4)**2))+(h?9e3*Math.exp(-(((x-h)/4)**2)):0)+10);if(kf==='cart')return {type:'belts',kin:'cart',t:Date.now()/1000,freq:f,series:{x:pk(96),y:pk(61,108)},severity:'minor',advice:'Y belt (bed): Two peaks: the belt may be loose, twisted or rubbing.',belts:[{key:'x',label:'X belt',peak:96,sharp:40,status:'ok',advice:'One clean peak: belt looks fine.'},{key:'y',label:'Y belt (bed)',peak:61,sharp:22,status:'minor',advice:'Two peaks: the belt may be loose, twisted or rubbing. Check it runs straight, tighten slightly and test again.'}]};if(kf==='delta')return {type:'belts',kin:'delta',t:Date.now()/1000,freq:f,series:{a:pk(90),b:pk(90.4),c:pk(84)},belts:[{key:'a',label:'Tower A',peak:90},{key:'b',label:'Tower B',peak:90.4},{key:'c',label:'Tower C',peak:84}],looser:'c',spread:6.4,delta:6.4,severity:'major',turns:'1/2',advice:'Tower C rings 6.4 Hz lower than the others: tighten it about 1/2 turn and test again.'};return null})()||{type:'belts',kin:'corexy',t:Date.now()/1000,freq:f,a,b,similarity:sim,peak_a:+fa.toFixed(1),peak_b:+fb.toFixed(1),delta:+(fa-fb).toFixed(1),advice:sim>90&&fa-fb<3?'Belts look evenly tensioned.':`Belt A peaks ${(fa-fb).toFixed(1)} Hz higher: loosen A slightly or tighten B.`},'sweep_x.json':sw('x'),'sweep_y.json':sw('y')}};
  let AN=mkAn();
  const TL={enabled:true,mode:'layermacro',camera:'Chamber cam',hyperlapse_cycle:30,parkhead:true,parkpos:'back_right',park_retract_distance:1,autorender:true,output_framerate:30,constant_rate_factor:23,variable_fps:false,targetlength:10,duplicatelastframe:5,rotation:0,flip_x:false,flip_y:false,previewimage:true,saveframes:false};let TLF=41;
  const TLV=[['timelapse_spotify_keychain_x4_20261126_1412.mp4','spotify_keychain_x4.gcode',86000,6.2e6],['timelapse_benchy_0.2mm_PLA_20261125_0930.mp4','benchy_0.2mm_PLA.gcode',172000,8.9e6],['timelapse_lithophane_family_20261117_2205.mp4','lithophane_family.gcode',890000,14.1e6]].map(([path,src,a,sz])=>({path,src,modified:Date.now()/1000-a,size:sz,permissions:'rw'}));
@@ -962,10 +962,20 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   default:return{}}};
  return self}
 
+/* what changed in the printer's hardware since the last look (after editing printer.cfg and restarting) */
+const HW_KIND=[[/^(fan_generic|heater_fan|controller_fan|temperature_fan|fan)( |$)/,'fan'],[/^output_pin .*(fan|exhaust|vent|blower|filter|nevermore)/i,'fan'],[/^extruder\d*$/,'nozzle'],[/^(heater_bed|heater_generic )/,'heater'],[/^temperature_sensor /,'sensor'],
+ [/^filament_(switch|motion)_sensor /,'filament sensor'],[/^(neopixel|led|dotstar|pca9533|pca9632) /,'light'],[/^(probe|bltouch|beacon|cartographer|smart_effector|probe_eddy_current)/,'probe'],[/^(adxl345|lis2dw|lis3dh|mpu9250|icm20948|bmi160)/,'accelerometer'],
+ [/^(AFC|mmu|ercf|toolchanger|tool )/i,'multi-material'],[/^(tmc\d+) /,'driver'],[/^mcu( |$)/,'board'],[/^(bed_mesh|quad_gantry_level|z_tilt|screws_tilt_adjust)$/,'levelling']];
+function hwDiff(a,b){const kind=k=>(HW_KIND.find(([r])=>r.test(k))||[])[1],nm=k=>k.split(' ').slice(1).join(' ')||k,A=new Set(a),B=new Set(b);
+ const add=b.filter(k=>!A.has(k)&&kind(k)),rem=a.filter(k=>!B.has(k)&&kind(k));if(!add.length&&!rem.length)return '';
+ const f=(l,w)=>l.length?w+' '+l.slice(0,4).map(k=>kind(k)+' '+nm(k)).join(', ')+(l.length>4?' and '+(l.length-4)+' more':''):'';
+ return [f(add,'Found'),f(rem,'Removed')].filter(Boolean).join(' · ')}
+
 async function init(){
  const info=await api.rpc('server.info');
  if(info&&info.klippy_state&&info.klippy_state!=='ready'){S.status.webhooks={state:info.klippy_state,state_message:info.klippy_state_message||'Klipper is not ready'};S.conn=true;render();return}
- S.objects=(await api.rpc('printer.objects.list')).objects||[];
+ const prevObjs=S.objects;S.objects=(await api.rpc('printer.objects.list')).objects||[];
+ if(prevObjs&&prevObjs.length){const ch=hwDiff(prevObjs,S.objects);if(ch)toast(ch,'ok')}
  const subs={};for(const n of S.objects){const t=n.split(' ')[0];
   if(['webhooks','idle_timeout','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','mmu_machine','mmu_encoder mmu_encoder','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^AFC/.test(t)||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
  if(S.objects.includes('configfile'))subs.configfile=['settings','save_config_pending','save_config_pending_items'];
@@ -985,6 +995,52 @@ const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VI
  [/^(QUAD_GANTRY_LEVEL|Z_TILT_ADJUST)/i,'level','Gantry leveling','Probing each corner and lifting the low side',60],
  [/^SCREWS_TILT_CALCULATE/i,'screws','Bed screws','Probing next to each bed screw',40],
  [/^G28\b/i,'home','Homing','Moving each axis to its endstop',25]];
+/* ---- belt test art that matches the printer's kinematics (from [printer] kinematics: in printer.cfg) ---- */
+const beltFam=k=>{k=String(k||'').toLowerCase();return /delta/.test(k)?'delta':/corexy/.test(k)?'corexy':k?'cart':'corexy'};
+const BELT_TXT={corexy:['Belt tension · CoreXY','Shaking along belt A, then belt B, and comparing their vibration',60,['Belt A','Belt B']],
+ cart:['Belt tension · bed slinger','Testing the X belt (toolhead), then the Y belt (bed)',60,['X belt','Y belt']],
+ delta:['Belt tension · delta','Testing towers A, B and C and comparing their belts',90,['Tower A','Tower B','Tower C']]};
+function beltSvg(kin,ph,static_){const f=beltFam(kin),A='var(--ac)',B='var(--ac2,#3cc8ff)',C='#b07cff',on=i=>!static_&&ph===i?' on':'',mu='var(--mu)';
+ const vib=(cls,d,col)=>`<g class="bvib${cls}"><path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+ if(f==='corexy'){/* top view: motors at the back corners, idlers at the front, belts cross at the gantry */
+  return `<svg viewBox="0 0 220 130" class="ba ba-xy ph${ph}"><rect x="14" y="8" width="192" height="114" rx="8" fill="none" stroke="var(--ln)"/>
+  <text x="110" y="126" text-anchor="middle" font-size="7" fill="${mu}" letter-spacing="1">FRONT</text>
+  ${vib(on(0),'M28 18 H186 V60 H124 M28 18 V60 H96',A)}${vib(on(1),'M192 26 H34 V66 H96 M192 26 V66 H124',B)}<circle cx="186" cy="18" r="4" fill="none" stroke="${mu}"/><circle cx="34" cy="26" r="4" fill="none" stroke="${mu}"/>
+  <rect x="22" y="58" width="176" height="8" rx="3" fill="rgba(255,255,255,.08)"/>
+  <g class="bhead"><rect x="96" y="54" width="28" height="18" rx="4" fill="${A}"/><text x="110" y="66" text-anchor="middle" font-size="7" fill="#fff">head</text></g>
+  <circle cx="28" cy="20" r="7" fill="${A}"/><circle cx="192" cy="20" r="7" fill="${B}"/>
+  <text x="28" y="44" font-size="8" fill="${A}" text-anchor="middle">A</text><text x="192" y="44" font-size="8" fill="${B}" text-anchor="middle">B</text></svg>`}
+ if(f==='delta'){/* three towers seen from the front, carriages on each belt, arms to the effector */
+  const T=[[40,A,'A'],[180,B,'B'],[110,C,'C']];
+  return `<svg viewBox="0 0 220 130" class="ba ba-d ph${ph}"><ellipse cx="110" cy="114" rx="80" ry="10" fill="rgba(255,255,255,.05)" stroke="var(--ln)"/>
+  ${T.map(([x,c,n],i)=>`<line x1="${x}" y1="8" x2="${x}" y2="112" stroke="rgba(255,255,255,${i===2?.08:.14})" stroke-width="${i===2?4:6}"/>${vib(on(i),`M${x} 10 V110`,c)}
+   <g class="bcar c${i}${on(i)}"><rect x="${x-9}" y="${i===2?30:40}" width="18" height="12" rx="3" fill="${c}"/><line x1="${x}" y1="${i===2?42:52}" x2="110" y2="84" stroke="${c}" stroke-width="1.6" opacity=".8"/></g>
+   <text x="${x}" y="${i===2?6:126}" text-anchor="middle" font-size="8" fill="${c}">${n}</text>`).join('')}
+  <g class="beff"><circle cx="110" cy="86" r="8" fill="#fff" opacity=".9"/><path d="M106 92 L110 100 L114 92z" fill="${A}"/></g></svg>`}
+ /* bed slinger: X belt on the gantry moves the head, Y belt under the bed moves the bed */
+ return `<svg viewBox="0 0 220 130" class="ba ba-c ph${ph}"><rect x="14" y="8" width="192" height="114" rx="8" fill="none" stroke="var(--ln)"/>
+  <rect x="20" y="22" width="180" height="8" rx="3" fill="rgba(255,255,255,.08)"/>${vib(on(0),'M30 26 H190',A)}<circle cx="30" cy="26" r="6" fill="${A}"/><circle cx="190" cy="26" r="4" fill="none" stroke="${mu}"/>
+  <g class="bhead"><rect x="96" y="17" width="28" height="18" rx="4" fill="${A}"/><text x="110" y="29" text-anchor="middle" font-size="7" fill="#fff">head</text></g>
+  ${vib(on(1),'M110 44 V116',B)}<circle cx="110" cy="116" r="6" fill="${B}"/><circle cx="110" cy="44" r="4" fill="none" stroke="${mu}"/>
+  <g class="bbed"><rect x="62" y="56" width="96" height="48" rx="5" fill="rgba(60,200,255,.12)" stroke="${B}"/><text x="110" y="83" text-anchor="middle" font-size="8" fill="${B}">bed</text></g>
+  <text x="200" y="40" text-anchor="end" font-size="8" fill="${A}">X belt</text><text x="118" y="118" font-size="8" fill="${B}">Y belt</text></svg>`}
+const BELT_CSS=`.ba{width:100%;max-height:170px;display:block}.ba .bvib{transform-box:fill-box;transform-origin:center;opacity:.55;transition:opacity .3s}
+.ba .bvib.on{opacity:1;animation:bvb .085s ease-in-out infinite alternate;filter:drop-shadow(0 0 4px currentColor)}@keyframes bvb{from{transform:translate(0,-1.4px)}to{transform:translate(0,1.4px)}}
+.ba-d .bvib.on{animation-name:bvbx}@keyframes bvbx{from{transform:translate(-1.4px,0)}to{transform:translate(1.4px,0)}}
+.ba-xy.ph0 .bhead{animation:bdA .16s ease-in-out infinite alternate}.ba-xy.ph1 .bhead{animation:bdB .16s ease-in-out infinite alternate}
+@keyframes bdA{from{transform:translate(-3px,-3px)}to{transform:translate(3px,3px)}}@keyframes bdB{from{transform:translate(3px,-3px)}to{transform:translate(-3px,3px)}}
+.ba-c.ph0 .bhead{animation:bdX .14s ease-in-out infinite alternate}.ba-c.ph1 .bbed{animation:bdY .16s ease-in-out infinite alternate}
+@keyframes bdX{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@keyframes bdY{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+.ba-d .bcar.on{animation:bdV .13s ease-in-out infinite alternate}.ba-d.ph0 .beff,.ba-d.ph1 .beff,.ba-d.ph2 .beff{animation:bdE .2s ease-in-out infinite alternate}
+@keyframes bdV{from{transform:translateY(-3px)}to{transform:translateY(3px)}}@keyframes bdE{from{transform:translate(-1.5px,-1px)}to{transform:translate(1.5px,1px)}}
+.bsteps{display:flex;gap:6px;justify-content:center;margin-top:6px}.bsteps span{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mu);transition:all .3s}
+.bsteps span.on{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ink,#fff)}.bsteps span.ok{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.ba *{animation:none!important}}`;
+function beltRun(kin,pct){const f=beltFam(kin),n=BELT_TXT[f][3].length,ph=Math.min(n-1,Math.floor(pct/100*n));
+ return beltSvg(kin,ph)+`<div class="bsteps">${BELT_TXT[f][3].map((t,i)=>`<span class="${i===ph?'on':i<ph?'ok':''}">${i<ph?'✓ ':''}${t}</span>`).join('')}</div>`}
+
+document.head.insertAdjacentHTML('beforeend','<style id="beltcss">'+BELT_CSS+'</style>');
+const crKin=()=>{try{return cset('printer','kinematics')||''}catch(e){return ''}};
 const CR_ART={
  shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><clipPath id="crcl"><rect x="10" y="6" width="200" height="56"/></clipPath><g clip-path="url(#crcl)"><path class="cr-scope" d="${(()=>{let d='M10 34';for(let x=10;x<=420;x+=2){const f=.05+(x-10)*.00045;d+=' L'+x+' '+(34-22*Math.sin((x-10)*f)*Math.min(1,(x-10)/60)).toFixed(1)}return d})()}" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="2.4" stroke-linejoin="round"/></g></svg>`,
  belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><g class="cr-belt a"><path d="M24 28 L196 28" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round"/></g><g class="cr-belt b"><path d="M24 74 L196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4" stroke-linecap="round"/></g><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
@@ -993,7 +1049,7 @@ const CR_ART={
  level:`<svg viewBox="0 0 220 120"><rect x="14" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><rect x="198" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><g class="cr-tilt"><rect x="18" y="52" width="184" height="12" rx="6" fill="var(--ac)"/></g><line x1="18" y1="58" x2="202" y2="58" stroke="var(--ok,#2ee59d)" stroke-dasharray="4 6"/></svg>`,
  screws:`<svg viewBox="0 0 220 120"><rect x="30" y="12" width="160" height="96" rx="10" fill="none" stroke="var(--ln)" stroke-width="3"/>${[[46,28],[174,28],[174,92],[46,92]].map(([x,y],i)=>`<g class="cr-screw" style="transform-origin:${x}px ${y}px;animation-delay:${i*.5}s"><circle cx="${x}" cy="${y}" r="10" fill="var(--pn2,#1b2030)" stroke="var(--ac)" stroke-width="3"/><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}" stroke="var(--ac)" stroke-width="3"/></g>`).join('')}</svg>`,
  home:`<svg viewBox="0 0 220 120"><path d="M20 100H200M20 100V12" stroke="var(--ln)" stroke-width="4" fill="none"/><g class="cr-home"><rect x="0" y="0" width="30" height="22" rx="5" fill="var(--ac)"/></g></svg>`};
-const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:crf .22s var(--e-std,ease) both}
+const CR_CSS=BELT_CSS+`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:crf .22s var(--e-std,ease) both}
 .cr.min{inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}.cr.min .cr-c{width:300px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
 .cr.out{animation:crfo .18s var(--e-std,ease) forwards}.cr.out .cr-c{animation:crzo .18s var(--e-std,ease) forwards}
 .cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:20px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 30px 70px rgba(0,0,0,.55);animation:crz .32s var(--e-out,cubic-bezier(.16,1,.3,1)) both;transition:width .32s var(--e-out,ease),padding .32s var(--e-out,ease)}
@@ -1019,13 +1075,13 @@ function crKind(script){const s=String(script||'').trim();if(/^(FUSED_SELFTEST|F
  for(const k of CALRUN)for(const l of lines)if(k[0].test(l))return k;return null}
 function crPaint(){if(!CR)return;let el=document.getElementById('crun');if(!el){el=document.createElement('div');el.id='crun';document.body.appendChild(el);
   el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;crOut();if(CR.st!=='run')CR=null}});}
- const k=CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
+ const k=CR.k[1]==='belts'?(()=>{const t=BELT_TXT[beltFam(crKin())];return [CR.k[0],'belts',t[0],t[1],t[2]]})():CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
  el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'run');
  const mm=s=>s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s';
  const html=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<svg class="cr-ok" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="M6.5 11.5l3 3 6-6.5"/></svg>':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
   <span style="display:flex;gap:6px"><button class="mini" data-cr="min" style="min-height:30px">${CR.min?'Expand':'Minimise'}</button><button class="mini" data-cr="close" aria-label="Close" style="min-height:30px">✕</button></span></div>
   <div class="cr-h lbl" style="margin-top:4px">${CR.st==='fail'?(CR.err||'The printer stopped this test. See the console.'):k[3]}</div>
-  ${CR.st==='run'?`<div class="cr-a">${CR_ART[k[1]]||''}</div>`:''}
+  ${CR.st==='run'?`<div class="cr-a">${k[1]==='belts'?beltRun(crKin(),pct):(CR_ART[k[1]]||'')}</div>`:''}
   <div class="cr-bar"><b style="width:${pct}%"></b></div><div class="cr-st"><span>${CR.st==='run'?pct+'% · about '+mm(Math.max(0,est-sec))+' left':CR.st==='done'?'Finished in '+mm(sec):'Stopped after '+mm(sec)}</span><span>${mm(sec)}</span></div>
   ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`;
  if(!el2.firstChild)el2.innerHTML=html;else morph(el2,html)}
@@ -2254,7 +2310,14 @@ function shaperCard(a){const d=S.an?.[`shaper_${a}.json`];const rc=S.shp[a]?.rec
  ${legend([[PSDC.xyz,'Total'],[PSDC.x,'X'],[PSDC.y,'Y'],[PSDC.z,'Z'],...Object.keys(d.shapers||{}).map(n=>[SHC[n]||'#bbb',n+' '+d.shapers[n].freq+' Hz',1])])}
  ${rc?`<div class="row sp" style="margin-top:10px"><span>Recommended <b style="color:var(--ac)">${esc(rc.name)} @ ${rc.freq} Hz</b></span><button class="pri" data-act="shuse" data-a="${a}" data-n="${esc(rc.name)}" data-f="${rc.freq}">Apply</button></div>`:''}
  <p class="note">Peaks are where the frame rings. One clean peak is ideal; several peaks or a wide hump point to loose parts, a wobbly toolhead or uneven belts.</p></div>`}
-function beltCard(){const b=S.an?.['belts.json'];if(!b)return `<div class="card"><h3>Belt tension (CoreXY)</h3><p class="lbl" style="margin-top:8px">No data yet. Run "Belt test".</p></div>`;const C2=Math.PI*42,v=clamp(b.similarity/100,0,1),col=b.similarity>90?'var(--ok)':b.similarity>80?'var(--wa)':'var(--er)';
+const BELTCOL={a:'#42a5f5',b:'#ef5350',c:'#b07cff',x:'#42a5f5',y:'#ef5350'};
+function beltCardOther(b){const fam=b.kin,ttl=fam==='delta'?'Belt tension (delta towers)':'Belt tension (bed slinger)',ks=Object.keys(b.series||{});
+ return `<div class="card"><div class="row sp"><h3>${ttl}</h3><span class="lbl">${new Date(b.t*1000).toLocaleString([],{dateStyle:'short',timeStyle:'short'})}</span></div>
+ <div class="bltiles">${(b.belts||[]).map(x=>`<div class="blt ${x.status||(fam==='delta'&&b.looser===x.key&&b.severity!=='ok'?'minor':'ok')}"><span class="lbl">${esc(x.label)}</span><b>${(+x.peak).toFixed(1)} Hz</b>${x.advice?`<small>${esc(x.advice)}</small>`:fam==='delta'&&b.looser===x.key&&b.severity!=='ok'?'<small>Lowest: tighten this one</small>':''}</div>`).join('')}</div>
+ <p style="margin:10px 0 0"><b>${esc(b.advice||'')}</b></p>
+ ${chart('ch_belt',{series:ks.map(k=>({x:b.freq,y:b.series[k],color:BELTCOL[k]||'#bbb',w:2})),xmin:0,xmax:200,xunit:'Hz',label:'Belt response'})}${legend(ks.map(k=>[BELTCOL[k]||'#bbb',(b.belts.find(x=>x.key===k)||{}).label||k]))}
+ <p class="note">${fam==='delta'?'The three tower belts are the same length, so their peaks should line up. Tighten the lowest one in small steps and test again.':'X and Y belts are different lengths, so they are not compared with each other. A single sharp peak means the belt is fine; two peaks or a wide hump means loose, twisted or rubbing. On a bed slinger the Y test needs the sensor on the bed (or accel_chip_y).'}</p></div>`}
+function beltCard(){const b=S.an?.['belts.json'];if(!b)return `<div class="card"><h3>Belt tension</h3><p class="lbl" style="margin-top:8px">No data yet. Run "Belt test".</p></div>`;if(b.kin==='cart'||b.kin==='delta')return beltCardOther(b);const C2=Math.PI*42,v=clamp(b.similarity/100,0,1),col=b.similarity>90?'var(--ok)':b.similarity>80?'var(--wa)':'var(--er)';
  return `<div class="card"><div class="row sp"><h3>Belt tension (CoreXY)</h3><span class="lbl">${new Date(b.t*1000).toLocaleString([],{dateStyle:'short',timeStyle:'short'})}</span></div>
  <div class="row" style="gap:16px;margin-top:6px;flex-wrap:nowrap"><svg viewBox="0 0 100 60" width="120" style="flex:none"><path d="M8 52a42 42 0 0 1 84 0" fill="none" stroke="var(--pn2)" stroke-width="9" stroke-linecap="round"/><path d="M8 52a42 42 0 0 1 84 0" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-v)}"/><text x="50" y="50" text-anchor="middle" font-size="18" font-weight="600" fill="var(--ink)">${b.similarity}%</text></svg>
  <div><b>${esc(b.advice)}</b><div class="lbl">Belt A peak ${b.peak_a} Hz · belt B peak ${b.peak_b} Hz · difference ${b.delta} Hz</div></div></div>
@@ -3190,7 +3253,12 @@ function beltArt(v){const L=v.sev==='ok'?'':v.looser,cls=x=>v.sev==='ok'?'taut':
   <circle cx="42" cy="34" r="9" fill="#3d8bff"/><circle cx="278" cy="34" r="9" fill="#ff8a00"/><circle cx="70" cy="176" r="8" fill="#3d8bff" opacity=".6"/><circle cx="250" cy="176" r="8" fill="#ff8a00" opacity=".6"/>
   <text x="42" y="68" text-anchor="middle" font-size="12" fill="#3d8bff">Belt A</text><text x="278" y="68" text-anchor="middle" font-size="12" fill="#ff8a00">Belt B</text>${tn('A')}${tn('B')}
   ${v.sev==='ok'?'<g class="ok-b"><circle cx="160" cy="70" r="16" fill="#4caf50"/><path d="M152 70l6 6 11-12" stroke="#fff" stroke-width="3" fill="none"/></g>':''}</svg>`}
-function beltPop(b){const v=beltVerdict(b),y=v.looser==='A'?'B':'A',tt={'1/4':'¼','1/2':'½','1':'1'}[v.turns]||v.turns;
+function beltPop(b){if(b.kin==='cart'||b.kin==='delta'){const ok=b.severity==='ok';
+ dlg(`<div class="row sp"><h3>Belt check result</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
+ <div class="bp-hero ${b.severity}"><span class="big">${ok?'✓':'!'}</span><div><b>${esc(ok?(b.kin==='delta'?'Tower belts are matched':'Both belts ring cleanly'):b.kin==='delta'?'Tower '+String(b.looser||'').toUpperCase()+' is looser':'A belt needs a look')}</b><div class="lbl">${esc(b.advice||'')}</div></div></div>
+ <div style="margin-top:10px">${beltSvg(b.kin==='delta'?'delta':'cartesian',-1,true)}</div><p class="lbl" style="text-align:center;margin:6px 0 0">${(b.belts||[]).map(x=>esc(x.label)+' '+(+x.peak).toFixed(1)+' Hz').join(' · ')}</p>
+ <div class="btns" style="justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button data-close>${TX('dismiss')}</button><a href="#resonance"><button data-close>${TX('b_graph')}</button></a><button class="pri" data-act="antest" data-g="FUSED_BELT_TEST" data-close ${busyPrint()?'disabled':''}>${icon('refresh')} ${TX('b_again')}</button></div>`);return}
+ const v=beltVerdict(b),y=v.looser==='A'?'B':'A',tt={'1/4':'¼','1/2':'½','1':'1'}[v.turns]||v.turns;
  dlg(`<div class="row sp"><h3>Belt check result</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
  <div class="bp-hero ${v.sev}"><span class="big">${v.sev==='ok'?'✓':'!'}</span><div><b>${esc(TX('b_'+v.sev,{x:v.looser,y}))}</b><div class="lbl">${esc(v.sev==='ok'?TX('b_okdo'):TX('b_do',{x:v.looser,t:tt}))}</div></div></div>
  ${beltArt(v)}<p class="lbl" style="text-align:center;margin:6px 0 0">Belt A ${(+b.peak_a).toFixed(1)} Hz · Belt B ${(+b.peak_b).toFixed(1)} Hz · ${Math.round(+b.similarity)}% alike</p>
