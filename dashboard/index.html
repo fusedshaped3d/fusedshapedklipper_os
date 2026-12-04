@@ -463,7 +463,8 @@ button:active:not(:disabled){transform:scale(.97)}
  main{padding-inline:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  table{font-size:13px}}
 
-.toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}</style>
+.toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}
+.pback{display:none}@media(max-width:760px) and (orientation:portrait){.pback{display:block;position:sticky;top:calc(var(--hdr-h,56px));z-index:6;margin:-4px 0 6px}.pback button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:999px;background:var(--pn2,rgba(255,255,255,.06));border:1px solid var(--edge,rgba(255,255,255,.1));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600}.pback .ic{width:18px;height:18px}}</style>
 </head>
 <body>
 <header class="bar">
@@ -1597,10 +1598,11 @@ window.__fused={renderModel,loadGcode,getMeta,toolCols,S,store};
 
 /* ---------- routing ---------- */
 let snapT=null;
-function render(){curFile='';const v=PAGES[S.view]?S.view:'dashboard';S.view=v;$$('#nav a,#bnav a[data-i]').forEach(a=>a.classList.toggle('on',a.dataset.i===v));for(const x of VIEWERS.slice())if(!DLGV.includes(x))x.destroy();S.pvV=null;S.stV=null;S.mv=null;S.p3V=null;{const vw=$('#view'),nav=S._rv!==v;S._rv=v;vw.classList.toggle('enter',nav)}$('#view').innerHTML=PAGES[v].html();PAGES[v].mount?.();if(v==='dashboard'){mountStatus3d();mountPrinter3d()}tick();
+const MAINP=['dashboard','preview','files','webcam'];
+function render(){curFile='';const v=PAGES[S.view]?S.view:'dashboard';S.view=v;$$('#nav a,#bnav a[data-i]').forEach(a=>a.classList.toggle('on',a.dataset.i===v));for(const x of VIEWERS.slice())if(!DLGV.includes(x))x.destroy();S.pvV=null;S.stV=null;S.mv=null;S.p3V=null;{const vw=$('#view'),nav=S._rv!==v;S._rv=v;vw.classList.toggle('enter',nav)}$('#view').innerHTML=(MAINP.includes(v)?'':`<div class="pback"><button data-act="pgback" aria-label="Back">${icon('back')}<span>Back</span></button></div>`)+PAGES[v].html();PAGES[v].mount?.();if(v==='dashboard'){mountStatus3d();mountPrinter3d()}tick();
  clearInterval(snapT);const imgs=$$('img[data-snap]');if(imgs.length){const f=()=>imgs.forEach(i=>i.src=i.dataset.snap+(i.dataset.snap.includes('?')?'&':'?')+'t='+Date.now());f();snapT=setInterval(f,2000)}
  for(const lg of $$('.log'))lg.scrollTop=lg.scrollHeight;lastChart=0;drawChart()}
-function route(){S.view=(location.hash||'#dashboard').slice(1);if(!PAGES[S.view])S.view='dashboard';if(S.view!=='machine')S.cfgOpen=null;document.body.classList.remove('open');$('#pmenu').hidden=true;render();window.scrollTo(0,0)}
+function route(){S._hops=(S._hops||0)+1;S.view=(location.hash||'#dashboard').slice(1);if(!PAGES[S.view])S.view='dashboard';if(S.view!=='machine')S.cfgOpen=null;document.body.classList.remove('open');$('#pmenu').hidden=true;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 new ResizeObserver(()=>{lastChart=0;drawChart()}).observe(document.body);
 
@@ -2440,6 +2442,7 @@ RES.about=()=>{loadMcus();const v=(typeof LV==='function'&&LV())||{},vi=S.update
   ${row('Fused OS',vi['fused-os']?.version||'')}${row('Klipper',S.kver||vi.klipper?.version||'')}${row('Moonraker',S.minfo?.moonraker_version||vi.moonraker?.version||'')}${row('Klipper state',S.status.webhooks?.state||'')}</tbody></table>`};
 Object.assign(A,{tlrefresh:()=>{S.tl.settings=null;S.tl.err=null;render()},
  tlrender:async()=>{try{S.tl.render={status:'started',progress:0};refreshRes();await api.rpc('machine.timelapse.render');toast('Rendering started','ok')}catch(e){S.tl.render={status:'error',msg:e.message};refreshRes()}},
+ pgback:()=>{if((S._hops||0)>1&&history.length>1)history.back();else location.hash='#dashboard'},
  cpy:async b=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Copied","ok")}catch(e){toast(b.dataset.cp)}},
  tlshare:async b=>{const u=api.fileUrl('timelapse',b.dataset.f);try{const r=await fetch(u),bl=await r.blob(),fl=new File([bl],b.dataset.f.split('/').pop(),{type:bl.type||'video/mp4'});if(navigator.canShare&&navigator.canShare({files:[fl]}))await navigator.share({files:[fl],title:'Timelapse'});else{await navigator.clipboard.writeText(u);toast('Sharing not available here: link copied','ok')}}catch(e){if(e.name!=='AbortError')toast(e.message,'err')}},
  tlcopy:async b=>{try{await navigator.clipboard.writeText(api.fileUrl('timelapse',b.dataset.f));toast('Link copied','ok')}catch(e){toast(e.message,'err')}},

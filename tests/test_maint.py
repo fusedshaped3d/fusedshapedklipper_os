@@ -38,4 +38,20 @@ class T(unittest.TestCase):
         self.assertEqual(mt["tasks"][0]["km"], 100)
         self.assertNotIn("rails", m.evaluate()[1])
 
+    def test_missing_macro_is_not_spammed(self):
+        t = [100.0]; mr = MR(); mr.query = lambda *a: {"print_stats": {"state": "standby"}}
+        m = fm.Maint({}, mr, "", now=lambda: t[0]); m.db_get = lambda k: None; m.db_set = lambda k, v: None
+        for i in range(120):
+            t[0] += 1; m.step()
+        self.assertFalse([g for g in mr.out if "SET_GCODE_VARIABLE" in g])
+
+    def test_publish_only_on_change(self):
+        t = [100.0]; mr = MR(); st = {"print_stats": {"state": "standby"}, "gcode_macro _FUSED_MAINT": {"request": ""}}
+        mr.query = lambda *a: st
+        m = fm.Maint({}, mr, "", now=lambda: t[0]); m.db_get = lambda k: None; m.db_set = lambda k, v: None; m.hours = lambda: None
+        for i in range(300):
+            t[0] += 1; m.step()
+        n = len([g for g in mr.out if "SET_GCODE_VARIABLE" in g])
+        self.assertLessEqual(n, 6)          # startup publish (+ one settle-in), then nothing while idle (was every second)
+
 if __name__ == "__main__": unittest.main()

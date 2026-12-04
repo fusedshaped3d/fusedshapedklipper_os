@@ -25,7 +25,7 @@ temps (host / MCU / chamber limits) and filament (runout while printing).
 State goes to the _FUSED_GUARD macro so the dashboard and Klipper both see it.
 Each check is switched on/off and set to pause or notify from the dashboard.
 """
-import configparser, io, json, logging, os, sys, time, urllib.error, urllib.parse, urllib.request
+import configparser, io, json, logging, os, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 log = logging.getLogger("fused-guard")
 CAM_CHECKS = ["camera", "spaghetti", "plate", "foreign", "first_layer", "detach", "layer_shift"]
@@ -754,6 +754,22 @@ class Guard:
             self._last, self.last_push = s, time.time()
             self.mr.set_var("checks", self.res)
 
+    def _restart_when_idle(self, files):
+        """New macro files were linked after an update: restart Klipper when nothing is printing so they load."""
+        time.sleep(20)
+        for _ in range(24 * 60):                       # give up after a day
+            try:
+                st = self.mr.query("print_stats", "webhooks")
+                ps = (st.get("print_stats") or {}).get("state", "")
+                if (st.get("webhooks") or {}).get("state") == "ready" and ps not in ("printing", "paused"):
+                    self.mr.say("Fused OS: loading new macro files (%s), restarting Klipper" % ", ".join(files))
+                    time.sleep(2)
+                    self.mr.gcode("RESTART")
+                    return
+            except Exception as e:
+                log.debug("restart_when_idle: %s", e)
+            time.sleep(60)
+
     def run(self):
         interval = self.cfg.getfloat("interval", 3.0)
         try:
@@ -783,14 +799,18 @@ class Guard:
             Revive(self.cfg, self.mr, self.dir).start()
         except Exception as e:
             log.warning("revive thread not started: %s", e)
+        linked = []
         try:                                   # new macro files after an OTA update: link them into config/fused
             kdir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "klipper")
             for f in os.listdir(kdir):
                 dst = os.path.join(self.dir, f)
                 if f.endswith(".cfg") and not os.path.lexists(dst):
-                    os.symlink(os.path.join(kdir, f), dst); log.info("linked new macro file %s (active after the next Klipper restart)", f)
+                    os.symlink(os.path.join(kdir, f), dst); linked.append(f)
+                    log.info("linked new macro file %s", f)
         except Exception as e:
             log.warning("could not link macro files: %s", e)
+        if linked:                             # load them: restart Klipper once it is idle (never during a print)
+            threading.Thread(target=self._restart_when_idle, args=(linked,), daemon=True).start()
         try:
             from fused_link import Link
             Link(self.cfg, self.mr, self.dir).start()

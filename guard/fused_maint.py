@@ -74,6 +74,7 @@ class Maint(threading.Thread):
         self.last_t = None; self.last_fil = None; self.last_ext = None; self.last_state = None
         self.last_pub = 0.0; self.last_save = 0.0; self.prev_due = None; self.hours0 = None
         self.mt = None
+        self.warned = False; self._chk_t = -1e9; self._has = False; self._last_sig = None
 
     # -- Moonraker database
     def db_get(self, key):
@@ -191,10 +192,26 @@ class Maint(threading.Thread):
         self.db_set("maint", self.mt)
         self.mr.say("Fused Maint: '%s' marked done" % next((t.get("n", tid) for t in self.mt["tasks"] if t["id"] == tid), tid))
 
+    def mr_has(self, macro):
+        """True when Klipper has the macro (checked at most once a minute)."""
+        t = self.now()
+        if t - self._chk_t > 60:
+            self._chk_t = t
+            try:
+                self._has = ("gcode_macro " + macro) in (self.mr._req("/printer/objects/list").get("objects") or [])
+            except Exception:
+                self._has = False
+        return self._has
+
     def publish(self, force=False):
         rows, due = self.evaluate()
         from fused_guard import setvar
-        setvar(self.mr, MACRO, "usage", {k: round(v, 3) for k, v in self.usage.items()})
+        usage = {k: round(v, 3) for k, v in self.usage.items()}
+        sig = repr((usage, rows, due))
+        if sig == self._last_sig and not force:          # nothing changed: don't spam the console
+            return
+        self._last_sig = sig
+        setvar(self.mr, MACRO, "usage", usage)
         setvar(self.mr, MACRO, "tasks", rows)
         setvar(self.mr, MACRO, "due", due)
         new = [d for d in due if self.prev_due is not None and d not in self.prev_due]
@@ -206,6 +223,20 @@ class Maint(threading.Thread):
     def step(self):
         st = self.mr.query("print_stats", "motion_report", "extruder", "toolhead", "gcode_macro _FUSED_TOOLS", "mmu", MACRO)
         self.sample(st)
+        # fused_maint.cfg not loaded yet (older fused.cfg, or Klipper not restarted since the update):
+        # keep counting usage, but don't send SET_GCODE_VARIABLE to a macro Klipper doesn't know.
+        has = ("gcode_macro " + MACRO) in st or self.mr_has(MACRO)
+        if not has:
+            if not self.warned:
+                log.warning("maint: macro %s is not loaded; add [include fused_maint.cfg] to fused.cfg and restart Klipper", MACRO)
+                self.warned = True
+            t = self.now()
+            if self.mt is None:
+                self.load()
+            if t - self.last_save > 300:
+                self.db_set("usage", {k: round(v, 4) for k, v in self.usage.items()}); self.last_save = t
+            return
+        self.warned = False
         req = str((st.get("gcode_macro " + MACRO) or {}).get("request") or "")
         if req:
             self.mr.gcode("SET_GCODE_VARIABLE MACRO=%s VARIABLE=request VALUE='\"\"'" % MACRO)
