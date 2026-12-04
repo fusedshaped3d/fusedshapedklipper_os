@@ -450,6 +450,18 @@ button:active:not(:disabled){transform:scale(.97)}
 .edhl i{font-style:normal}.edhl .hs{color:#ff9f43;font-weight:700}.edhl .hs b{color:#ffb86b}.edhl .hsn{color:#ffd29a;font-weight:600}.edhl .hk{color:#61c1ff}.edhl .hd{color:var(--mu)}.edhl .hn{color:#c3a6ff}.edhl .hb{color:#ff79c6}.edhl .hp{color:#50e3a4}.edhl .hc{color:#6f7a90;font-style:italic}.edhl .hg{color:#ffd166;font-weight:600}.edhl .hj{color:#ff79c6}.edhl .hpar{color:#7fd6ff}
 .cambar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camgrid2 .cam{min-height:0}
 .up-last{margin-top:6px;font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}.up-bar b{transition:width .6s var(--e-std)}
+/* ---- phone layout ---- */
+.jobfn{font-size:17px;min-width:0;flex:1 1 auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;word-break:normal}
+.job .row.sp{flex-wrap:wrap;gap:6px 10px;align-items:flex-start}
+.stats dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{gap:8px;min-width:0}.bar .logo{min-width:0;flex:0 1 auto}.bar .logo span{white-space:nowrap}.bar .pill,.bar .chip,.bar .ib,.bar button{flex:none}
+#gspark:empty,#gspark:not(:has(polyline)),#gspark:has(polyline[points=""]){display:none}#gspark:not(:has(polyline))+.note,#gspark:has(polyline[points=""])+.note{display:none}
+@media(max-width:560px){.bar .logo span{display:none}.bar{padding-inline:8px}
+ h1{font-size:clamp(22px,7vw,30px);line-height:1.1}.card{padding:14px}.btns{flex-wrap:wrap}.btns>button{flex:1 1 auto}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.stats dd{font-size:15px}
+ .check{gap:10px}.chips,.row{flex-wrap:wrap}
+ main{padding-inline:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ table{font-size:13px}}
 </style>
 </head>
 <body>
@@ -1194,7 +1206,7 @@ const ledCmd=(n,h,w)=>{const c=[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).t
 const isPwm=n=>!!S.status.configfile?.settings?.[n.toLowerCase()]?.pwm;
 const plrBanner=()=>{if(!plrPending())return'';const v=plrv();return `<div class="banner"><div class="row sp"><b>Power-loss recovery: ${esc(v.plr_file)} stopped at layer ${esc(v.plr_layer)} (Z ${esc(v.plr_z)} mm)</b><div class="btns"><a href="#recovery"><button class="pri">Review and resume</button></a><button data-act="plrclear">Discard</button></div></div></div>`};
 const PANELS={
-status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${S.stView==='3d'?'Show thumbnail':'Show live 3D model'}">${icon(S.stView==='3d'?'files':'layers')}</button>`,b:()=>`<div data-show="job">${S.stView==='3d'?'<div class="st3d"><canvas id="stc" aria-label="Live 3D print view"></canvas><div class="pvload" id="stload">Loading…</div></div>':''}<div class="job ${S.stView==='3d'?'nothumb':''}">${S.stView==='3d'?'':'<div class="tp" data-tp title="Thumbnail fills up as the print progresses"><img class="b" id="stThumb" alt=""><img class="f" id="stThumb2" alt=""><i></i><b data-v="pct"></b></div>'}<div><div class="row sp"><b style="font-size:17px;overflow-wrap:anywhere" data-v="file"></b><span class="pill" data-pill="state" data-v="state"></span></div>
+status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${S.stView==='3d'?'Show thumbnail':'Show live 3D model'}">${icon(S.stView==='3d'?'files':'layers')}</button>`,b:()=>`<div data-show="job">${S.stView==='3d'?'<div class="st3d"><canvas id="stc" aria-label="Live 3D print view"></canvas><div class="pvload" id="stload">Loading…</div></div>':''}<div class="job ${S.stView==='3d'?'nothumb':''}">${S.stView==='3d'?'':'<div class="tp" data-tp title="Thumbnail fills up as the print progresses"><img class="b" id="stThumb" alt=""><img class="f" id="stThumb2" alt=""><i></i><b data-v="pct"></b></div>'}<div><div class="row sp"><b class="jobfn" data-v="file"></b><span class="pill" data-pill="state" data-v="state"></span></div>
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><span class="bar2 pbar" style="flex:1"><b data-w="prog:"></b></span><b data-v="pct" style="min-width:42px;text-align:right"></b></div></div></div>
   <dl class="stats"><div><dt>Speed</dt><dd data-v="speedv"></dd></div><div><dt>Flow</dt><dd data-v="flow"></dd></div><div><dt>Filament</dt><dd data-v="fil"></dd></div><div><dt>Layer</dt><dd data-v="layer"></dd></div><div><dt>Print time</dt><dd data-v="elapsed"></dd></div><div><dt>Left · ETA</dt><dd><span data-v="left"></span> · <span data-v="eta"></span></dd></div></dl>
   <div class="row sp"><div class="btns"><button data-act="pause" data-show="printing">${icon('pause')} Pause</button><button class="pri" data-act="resume" data-show="paused">${icon('play')} Resume</button><button class="danger" data-act="cancel" data-show="busy">${icon('x')} Cancel</button><button data-act="clearjob" data-show="notbusy">Clear</button></div><span class="lbl">Object: <b data-v="curobj"></b></span></div></div>

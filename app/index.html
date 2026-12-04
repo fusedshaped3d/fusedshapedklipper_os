@@ -378,7 +378,7 @@ function renderEpops(){
   <p class="lbl" style="margin:5px 0 8px;color:var(--ink2)">${esc(p.msg)}</p>${p.img?`<img src="${p.img}" alt="Photo from the printer camera" data-zoom style="width:100%;border-radius:12px;margin-bottom:8px;display:block">`:''}
   <div class="row sp"><button style="min-height:28px;padding:0 10px;font-size:12px" data-oncepop="${esc(p.code)}">Show once (mute)</button><span class="lbl" style="font-size:11px">${new Date(p.t).toLocaleTimeString()}</span></div></div>`).join(''));
 }
-async function runStartupTest(manual=false){
+async function runStartupTest(manual=false){if(window.FUSED_DEMO&&!manual)return;
  // runs in the background; nothing is shown unless a check fails (each failure has its own code)
  const fails=[];const ck=(code,fn)=>{let ok=false;try{ok=!!fn()}catch(e){}if(!ok)fails.push(code)};
  ck('APP-101',()=>{const b=nacl.randomBytes(8);return !!(PK&&XSK&&b.length===8)});
@@ -407,7 +407,7 @@ async function hmac(keyB64,msg){const k=await crypto.subtle.importKey('raw',b64d
 /* =============== connections (relay or LAN) =============== */
 const conns={};let rid=0;const waits={};const DEFAULT_RELAY='wss://fused-relay.pheonixlogos3d.workers.dev';
 function endpoint(p){if(p.r)return {url:p.r,mode:'relay'};if(p.l&&location.protocol==='http:')return {url:'ws://'+p.l,mode:'lan'};return {url:DEFAULT_RELAY,mode:'relay'}}
-function conn(p){const ep=endpoint(p);if(!ep)return null;const key=ep.url;let c=conns[key];if(c)return c;
+function conn(p){if(p.demo)return null;const ep=endpoint(p);if(!ep)return null;const key=ep.url;let c=conns[key];if(c)return c;
  c=conns[key]={...ep,ws:null,ready:false,q:[],retry:500,lastRx:Date.now()};const go=()=>{if(c.ws&&c.ws.readyState<2)return;let ws;try{ws=new WebSocket(ep.url)}catch(e){return later()}c.ws=ws;
   ws.onmessage=e=>{c.lastRx=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
    if(m.t==='challenge'){ws.send(JSON.stringify({t:'hello',role:'phone',key:PK,sig:b64e(nacl.sign.detached(enc.encode(m.nonce),SK))}));if(c.mode==='lan')c.lanId=m.id;return}
@@ -425,7 +425,73 @@ function onReady(c){const mine=printers.filter(p=>conn(p)===c);if(c.mode==='rela
  for(const p of mine){op(p,{op:'watch',on:true});const tk=store.get('pushToken','');if(tk)op(p,{op:'push_token',token:tk});op(p,{op:'prefs',mute:mutes()});syncPhoto(p);checkUpd(p)}paint()}
 async function syncPhoto(p){if(S.photo[p.id]==='busy')return;S.photo[p.id]='busy';try{const r=await rpc(p,'printer.photo');if(r&&r.jpeg){const u='data:image/jpeg;base64,'+r.jpeg;S.photo[p.id]=u;store.set('photo.'+p.id,u);paint();return}}catch(e){}S.photo[p.id]=store.get('photo.'+p.id,'')}
 async function checkUpd(p){if(S.upd[p.id]&&Date.now()-S.upd[p.id].t<300000)return;try{const u=await rpc(p,'machine.update.status');const vi=u.version_info||{};const list=Object.entries(vi).filter(([,v])=>v&&v.version&&v.remote_version&&v.version!==v.remote_version);S.upd[p.id]={t:Date.now(),list};paint()}catch(e){}}
-const op=(p,o)=>send(p,{kind:'box',box:seal(p,o)});
+const op=(p,o)=>p.demo?demoOp(p,o):send(p,{kind:'box',box:seal(p,o)});
+/* ---- Demo printer: the whole app works with no hardware (open with ?demo, or "Try a demo printer" on Home) ---- */
+const DEMO={t0:Date.now(),prog:.18,state:'printing',file:'benchy_PLA_1h30m.gcode',ext:[219.6,220],bed:[60,60],fan:.6,speed:1,flow:1,light:.7,z:6.4,watch:false,excl:[],
+ files:[['benchy_PLA_1h30m.gcode',5400,13.2],['spotify_keychain_x4.gcode',2280,6.1],['calibration_cube_PETG.gcode',1500,4.4],['phone_case_reno15_TPU.gcode',7800,21.5],['gear_set_ASA_0.2mm.gcode',10260,38.0]],
+ hist:[],tools:8};
+function demoThumb(seed){const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),h=(seed*57)%360;
+ const gr=g.createLinearGradient(0,0,160,160);gr.addColorStop(0,'#141a2a');gr.addColorStop(1,'#05070d');g.fillStyle=gr;g.fillRect(0,0,160,160);
+ g.fillStyle=`hsl(${h} 85% 55%)`;g.beginPath();g.moveTo(40,120);g.lineTo(80,40);g.lineTo(120,120);g.closePath();g.fill();g.fillStyle=`hsl(${h} 85% 38%)`;g.fillRect(48,112,64,10);return c.toDataURL('image/png')}
+function demoFrame(cam){const c=DEMO.cv=DEMO.cv||document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d'),t=(Date.now()-DEMO.t0)/1000;
+ const bg=g.createLinearGradient(0,0,0,720);bg.addColorStop(0,cam?'#0d1a16':'#111726');bg.addColorStop(1,'#05070c');g.fillStyle=bg;g.fillRect(0,0,1280,720);
+ g.fillStyle='#1d2436';g.beginPath();g.moveTo(160,600);g.lineTo(1120,600);g.lineTo(1260,700);g.lineTo(20,700);g.fill();               // bed
+ const p=DEMO.state==='printing'||DEMO.state==='paused'?DEMO.prog:DEMO.state==='complete'?1:0,H=Math.round(260*p);
+ g.fillStyle='#ff5a14';g.fillRect(560,600-H,160,H);g.fillStyle='#ff7a3d';g.fillRect(560,600-H,160,Math.min(H,6));                 // part
+ const x=cam?640:560+80+Math.sin(t*3)*70*(DEMO.state==='printing'),y=cam?360:600-H-70;g.fillStyle='#c9d1e3';g.fillRect(x-70,y-90,140,90);
+ g.fillStyle='#8a93a8';g.beginPath();g.moveTo(x-12,y);g.lineTo(x+12,y);g.lineTo(x,y+24);g.fill();                                  // toolhead
+ g.fillStyle='rgba(255,255,255,.85)';g.font='600 26px system-ui';g.fillText((cam?'Nozzle cam':'Chamber cam')+'  ·  DEMO',30,48);
+ g.font='20px ui-monospace,monospace';g.fillText(new Date().toLocaleTimeString(),30,82);return c.toDataURL('image/jpeg',.82).split(',')[1]}
+function demoStatus(){const D=DEMO,pr=D.prog,dur=5400*pr,lay=Math.max(1,Math.round(180*pr));
+ return {webhooks:{state:'ready'},idle_timeout:{state:D.state==='printing'?'Printing':'Ready'},print_stats:{state:D.state,filename:D.state==='standby'?'':D.file,print_duration:dur,filament_used:dur*7.5,info:{current_layer:lay,total_layer:180}},
+  virtual_sdcard:{progress:pr,is_active:D.state==='printing'},extruder:{temperature:D.ext[0],target:D.ext[1],power:.27},heater_bed:{temperature:D.bed[0],target:D.bed[1],power:.22},
+  toolhead:{extruder:'extruder',position:[150+Math.sin(Date.now()/600)*60,150+Math.cos(Date.now()/700)*60,D.z,0],homed_axes:'xyz',axis_maximum:[300,300,300]},
+  gcode_move:{speed_factor:D.speed,extrude_factor:D.flow,gcode_position:[0,0,D.z,0],homing_origin:[0,0,0,0]},fan:{speed:D.fan},motion_report:{live_velocity:D.state==='printing'?180:0},
+  exclude_object:{objects:[{name:'benchy_1'},{name:'benchy_2'},{name:'calibration_tower'}],excluded_objects:D.excl,current_object:'benchy_1'},
+  'gcode_macro _FUSED_GUARD':{enabled:true,state:D.state==='printing'?'watching':'idle',score:.08+.04*Math.sin(Date.now()/4000),checks:{first_layer:{state:'ok',quality:88,verdict:'First layer looks good (quality 88/100)',coverage:.92,stray:.05}},checks_cfg:{}},
+  'gcode_macro _FUSED_LED':{brightness:D.light,lights_off:D.light===0},
+  'gcode_macro _FUSED_MAINT':{usage:{h:412.3,km:96.4,m:3120},tasks:[['rails','Clean and lubricate the linear rails',1.04,'4 km over'],['nozzle','Inspect / replace the nozzle',.86,'in 350 m filament'],['plate','Clean the build plate (IPA or soap)',.4,'in 9 prints'],['belts','Check belt tension',.31,'in 103 km']],due:['rails']},
+  'gcode_macro _FUSED_WATCH':{events:[]},'gcode_macro _FUSED_HEALTH':{score:97}}}
+function demoTick(){const D=DEMO;if(D.state==='printing'){D.prog=Math.min(1,D.prog+.0009);D.z=Math.round(D.prog*180)*.2+.2;if(D.prog>=1){D.state='complete';D.ext[1]=0;D.bed[1]=0}}
+ for(const h of [D.ext,D.bed]){h[0]+=(h[1]-h[0])*.08+(Math.random()-.5)*.25;if(h[1]===0)h[0]=Math.max(24,h[0]-1.2)}
+ const p=printers.find(x=>x.demo);if(p&&D.watch)onMsg(p,p.id,{op:'status',data:demoStatus()})}
+function demoGcode(s){const D=DEMO;for(const l of String(s).split('\n')){const L=l.trim(),U=L.toUpperCase(),num=(k,d)=>{const m=new RegExp(k+'=?(-?[\\d.]+)','i').exec(L);return m?+m[1]:d};
+ if(/^M220/.test(U))D.speed=num('S',100)/100;else if(/^M221/.test(U))D.flow=num('S',100)/100;else if(/^M106/.test(U))D.fan=num('S',255)/255;else if(/^M107/.test(U))D.fan=0;
+ else if(/^M104|^SET_HEATER_TEMPERATURE HEATER=EXTRUDER/.test(U))D.ext[1]=num(/^M104/.test(U)?'S':'TARGET',0);else if(/^M140|^SET_HEATER_TEMPERATURE HEATER=HEATER_BED/.test(U))D.bed[1]=num(/^M140/.test(U)?'S':'TARGET',0);
+ else if(/^TURN_OFF_HEATERS/.test(U)){D.ext[1]=0;D.bed[1]=0}else if(/^FUSED_LED_BRIGHTNESS/.test(U))D.light=num('VALUE',100)/100;else if(/^FUSED_LIGHTS_OFF/.test(U))D.light=0;else if(/^FUSED_LIGHTS_ON/.test(U))D.light=D.light||1;
+ else if(/^EXCLUDE_OBJECT NAME=/.test(U))D.excl=[...new Set([...D.excl,L.split('=')[1]])]}}
+async function demoRpc(m,a){const D=DEMO,w=ms=>new Promise(r=>setTimeout(r,ms));await w(120+Math.random()*180);
+ switch(m){
+ case 'printer.gcode.script':{const s=String(a.script||'');const ck=typeof crKind==='function'&&crKind(s);demoGcode(s);if(ck)await w(Math.min(9000,ck[4]*120));return 'ok'}
+ case 'printer.print.pause':D.state='paused';return 'ok';case 'printer.print.resume':D.state='printing';return 'ok';
+ case 'printer.print.cancel':D.state='cancelled';setTimeout(()=>{D.ext[1]=0;D.bed[1]=0},2500);return 'ok';
+ case 'printer.print.start':D.file=a.filename;D.prog=0;D.state='printing';D.ext[1]=220;D.bed[1]=60;D.excl=[];return 'ok';
+ case 'printer.emergency_stop':D.state='error';D.ext[1]=0;D.bed[1]=0;return 'ok';
+ case 'camera.info':return {lan_ip:'',push:true,cams:[{name:'Chamber cam',stream:'',snapshot:''},{name:'Nozzle cam',stream:'',snapshot:''}]};
+ case 'camera.snapshot':return {jpeg:demoFrame(+a.cam||0)};
+ case 'server.files.list':return D.files.map(([path,t,g],i)=>({path,modified:Date.now()/1000-i*86400,size:1.2e6+i*3e5}));
+ case 'server.files.metadata':{const f=D.files.find(x=>x[0]===a.filename)||D.files[0];return {filename:f[0],estimated_time:f[1],filament_weight_total:f[2],slicer:'OrcaSlicer',filament_type:/PETG|TPU|ASA/.exec(f[0])?.[0]||'PLA',object_height:24,thumbnails:[{width:160,height:160,relative_path:'.thumbs/'+f[0]+'.png'}]}}
+ case 'server.files.thumbnail':{const n=String(a.path||'').replace('.thumbs/','').replace(/\.png$/,'');return {png:demoThumb(D.files.findIndex(x=>x[0]===n)+2).split(',')[1]}}
+ case 'server.history.list':return {jobs:D.files.slice(0,4).map(([f,t,g],i)=>({job_id:'d'+i,filename:f,status:i===2?'cancelled':'completed',start_time:Date.now()/1000-(i+1)*90000,print_duration:t,filament_used:g*330,end_time:Date.now()/1000-(i+1)*90000+t}))};
+ case 'server.history.totals':return {job_totals:{total_jobs:128,total_time:1.6e6,total_print_time:1.48e6,total_filament_used:4.2e6,longest_job:41000}};
+ case 'printer.objects.list':return {objects:['extruder','extruder1','extruder2','extruder3','heater_bed','fan','fan_generic exhaust','heater_fan hotend_fan','filament_switch_sensor runout','temperature_sensor chamber','AFC','AFC_BoxTurtle Turtle_1','AFC_stepper lane1','AFC_stepper lane2','AFC_stepper lane3','AFC_stepper lane4']};
+ case 'printer.objects.query':return {status:{AFC:{current_load:'lane1',lanes:['lane1','lane2','lane3','lane4'],error_state:false},'AFC_BoxTurtle Turtle_1':{},'AFC_stepper lane1':{material:'PLA',color:'#ff5a14',tool_loaded:true,map:'T0',weight:640},'AFC_stepper lane2':{material:'PETG',color:'#2ecc40',load:true,map:'T1',weight:930},'AFC_stepper lane3':{material:'ABS',color:'#111111',prep:true,map:'T2',weight:410},'AFC_stepper lane4':{map:'T3'},
+   extruder1:{temperature:150,target:150},extruder2:{temperature:24,target:0},extruder3:{temperature:24,target:0},'fan_generic exhaust':{speed:.4},'heater_fan hotend_fan':{speed:1},'filament_switch_sensor runout':{filament_detected:true}}};
+ case 'guard.photo':return {jpeg:demoFrame(0),t:Math.floor(Date.now()/1000)-600};
+ case 'printer.photo':return {jpeg:''};
+ case 'machine.system_info':return {system_info:{cpu_info:{model:'Raspberry Pi 5 (demo)',cpu_count:4},distribution:{name:'Debian 12 (demo)'}}};
+ case 'machine.proc_stats':return {system_cpu_usage:{cpu:12},system_memory:{total:8e6,used:1.9e6},cpu_temp:51};
+ case 'machine.update.status':return {busy:false,version_info:{'fused-os':{version:'v0.17.2',remote_version:'v0.17.2'},klipper:{version:'v0.13.0',remote_version:'v0.13.0'}}};
+ case 'server.gcode_store':return {gcode_store:['Fused Guard: watching','// Demo printer: 8-tool toolchanger','Fused Maint: due now: Clean and lubricate the linear rails'].map((message,i)=>({message,time:Date.now()/1000-60*(3-i),type:'response'}))};
+ case 'printer.gcode.help':return {FUSED_SELFTEST:'Self-test',FUSED_BELT_TEST:'Belt comparison',PID_CALIBRATE:'Heater PID',BED_MESH_CALIBRATE:'Bed mesh',CLEAN_NOZZLE:'Clean the nozzle',LOAD_FILAMENT:'Load filament',UNLOAD_FILAMENT:'Unload filament'};
+ default:return {}}}
+function demoOp(p,o){const D=DEMO;
+ if(o.op==='rpc'){demoRpc(o.method,o.params||{}).then(result=>onMsg(p,p.id,{op:'result',id:o.id,result}),e=>onMsg(p,p.id,{op:'error',id:o.id,msg:e.message}));return}
+ if(o.op==='watch'){D.watch=o.on!==false;demoTick();return}
+ if(o.op==='cam'){clearInterval(D.camT);if(o.on===false)return;let seq=0;D.camT=setInterval(()=>{const c=(S.cam||{})[p.id];if(!c||!c.live){clearInterval(D.camT);return}onMsg(p,p.id,{op:'frame',seq:++seq,cam:o.cam||0,jpeg:demoFrame(o.cam||0)})},90);return}}
+function demoAdd(open){if(!printers.some(x=>x.demo)){printers.unshift({id:'DEMO-PRINTER',n:'Demo Trident 430',demo:true});try{savePrinters()}catch(e){}}S.online['DEMO-PRINTER']=true;S.role['DEMO-PRINTER']='owner';if(open)go('printer','DEMO-PRINTER');else render()}
+setInterval(()=>{if(printers.some(x=>x.demo))demoTick()},1000);
+
 function rpc(p,method,params,tmo){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});const ms=tmo?tmo:method==='machine.update.full'?120000:method==='printer.gcode.script'?60000:15000;return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},ms)})}
 function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline'){S.online[pid]=false;paint();return}
  if(code==='not_paired'&&p){toast(`${p.n||p.id} removed this phone.`,1);printers=printers.filter(x=>x!==p);savePrinters();go('home')}}
@@ -642,7 +708,7 @@ function printStage(id){const ps=st(id,'print_stats','state'),msg=st(id,'display
  if(ng>0&&nt<ng-3)return 'Preheating nozzle…';if(bg>0&&bt<bg-3)return 'Preheating bed…';return 'Idle · Ready'}
 function home(){const swB=S.swUpd?`<div class="card ota"><div class="row sp"><b>App update ready</b><button class="pri" style="min-height:34px;padding:0 12px;font-size:13px" id="swreload">Reload</button></div></div>`:'';
  const apkB=S.apkUpd?`<div class="card ota"><div class="row sp"><b>App update v${esc(S.apkUpd)}</b><button class="pri" data-apkupd ${S.apkBusy!=null?'disabled':''}>${S.apkBusy!=null?(S.apkBusy>=100?'Opening…':'Downloading '+S.apkBusy+'%'):'Update now'}</button></div><div class="lbl" style="margin-top:4px">Installed v${APP_VER} → new v${esc(S.apkUpd)}. Your printers and settings are kept.</div>${S.apkBusy>0?`<div class="bar"><b style="width:${S.apkBusy}%"></b></div>`:''}</div>`:'';
- if(!printers.length)return swB+apkB+`<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
+ if(!printers.length)return swB+apkB+`<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><button class="pri" data-demo style="margin:6px 0 10px">Try a demo printer</button><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
   <label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel"></div>`;
  const otas=printers.map(otaBanner).join('');
  const fbar=printers.length>1?`<div class="row sp" style="margin-bottom:10px"><span class="lbl">Printers (${printers.length})</span><button id="farmtog" style="min-height:34px;padding:0 12px;font-size:13px">${S.farmGrid?'List view':'Farm grid'}</button></div>`:'';
@@ -735,7 +801,7 @@ function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='v
  const pos=st(id,'toolhead','position')||[0,0,0],fil=((st(id,'print_stats','filament_used')||0)/1000).toFixed(1),gOn=st(id,'gcode_macro _FUSED_GUARD','enabled')!==false,gSt=st(id,'gcode_macro _FUSED_GUARD','state')||'idle';
  const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
  const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
-return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'&&camList(id).length>1&&store.get('camGrid.'+id,false)?camGridH(id):''}${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam ${camList(id).length>1&&store.get('camGrid.'+id,false)?'gridhide':''}" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${(S.cam[id]||{}).mode==='lan'?'Wi-Fi · Live · Full resolution':'Connecting…'}</span><button id="savecam" class="camsave">Save photo</button>${camStrip(id)}`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${progressCard(p)}${plrCard}${guardCard(id)}${calibAnimCard(id)}${healthCard(id)}
+return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'&&camList(id).length>1&&store.get('camGrid.'+id,false)?camGridH(id):''}${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam ${camList(id).length>1&&store.get('camGrid.'+id,false)?'gridhide':''}" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${camBadge(id)}</span><button id="savecam" class="camsave">Save photo</button>${camStrip(id)}`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${progressCard(p)}${plrCard}${guardCard(id)}${calibAnimCard(id)}${healthCard(id)}
  ${tempChartSvg(id)}${motionCard(id)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned Shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
  <div class="card"><div class="stats"><div><span class="lbl">Nozzle</span><b>${temp(id,'extruder')}</b></div><div><span class="lbl">Bed</span><b>${temp(id,'heater_bed')}</b></div><div><span class="lbl">Z · Filament</span><b>${(pos[2]||0).toFixed(1)} mm · ${fil} m</b></div></div>
@@ -912,7 +978,7 @@ function notifCard(){const mu=mutes();return `<div class="card"><div class="row 
 function printerView(){const p=cur();if(!p)return home();const body={live:liveTab,files:filesTab,history:histTab,ctrl:ctrlTab,calib:calibTab,sys:sysTab}[S.tab]||liveTab;
  const ep=endpoint(p);
  const o=off(p.id),s_=pstate(p.id),img=store.get('photo.'+p.id,'')||((S.photo||{})[p.id]&&S.photo[p.id]!=='busy'?S.photo[p.id]:''),ini=(p.n||p.id).trim().slice(0,2).toUpperCase(),role=S.role[p.id]==='viewer'?'Watch only':'Owner';
- const head=`<div class="card"><div class="phead">${img?`<img class="pav" src="${img}" alt="">`:`<span class="pav">${esc(ini)}</span>`}<div style="flex:1;min-width:0"><div class="row sp" style="flex-wrap:nowrap;gap:8px"><span class="pn">${esc(p.n||p.id)}</span><span class="pill ${o?'':s_[0]}">${s_[1]}</span></div><div class="pm"><span class="tag"><span class="dot ${o?'off':''}"></span>${o?'Offline':ep.mode==='relay'?'Remote':'Wi-Fi'}</span><span class="tag">${role}</span>${st(p.id,'toolhead','extruder')&&String(st(p.id,'toolhead','extruder'))!=='extruder'?`<span class="tag">Tool ${esc(String(st(p.id,'toolhead','extruder')).replace('extruder','T')||'T0')}</span>`:''}<span class="tag">${temp(p.id,'extruder')} · ${temp(p.id,'heater_bed')}</span></div></div></div></div>`;
+ const head=`<div class="card"><div class="phead">${img?`<img class="pav" src="${img}" alt="">`:`<span class="pav">${esc(ini)}</span>`}<div style="flex:1;min-width:0"><div class="row sp" style="flex-wrap:nowrap;gap:8px"><span class="pn">${esc(p.n||p.id)}</span><span class="pill ${o?'':s_[0]}">${s_[1]}</span></div><div class="pm"><span class="tag"><span class="dot ${o?'off':''}"></span>${o?'Offline':p.demo?'Demo printer':ep.mode==='relay'?'Remote':'Wi-Fi'}</span><span class="tag">${role}</span>${st(p.id,'toolhead','extruder')&&String(st(p.id,'toolhead','extruder'))!=='extruder'?`<span class="tag">Tool ${esc(String(st(p.id,'toolhead','extruder')).replace('extruder','T')||'T0')}</span>`:''}<span class="tag">${temp(p.id,'extruder')} · ${temp(p.id,'heater_bed')}</span></div></div></div></div>`;
  return head+tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}${S.tab==='live'&&!o?hwCard(p.id):''}</div>`+`<div class="card"><div class="row sp"><span class="lbl">Printer ID <b class="mono" style="color:var(--ink)">${esc(p.id)}</b> · ${ep.mode==='relay'?'Worldwide Relay':'LAN'}</span><button class="danger" data-remove>${ic('trash')} Remove</button></div></div>`}
 function render(){if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#fab').hidden=S.view!=='home'||printers.length>=20;
  {const V=$('#view'),h=S.view==='printer'?printerView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
@@ -936,6 +1002,7 @@ S.cam=S.cam||{};
 function camStrip(id){const L=camList(id);if(L.length<2)return '';const sel=camSel(id),grid=store.get('camGrid.'+id,false),c=S.cam[id]||{},th=c.th||{};
  return `<div class="camstrip">${L.map((x,i)=>`<button class="camtile ${!grid&&i===sel?'on':''}" data-camsel="${i}" aria-label="${esc(x.name)}">${i===sel&&!grid?`<span class="camlive">LIVE</span>`:th[i]?`<img src="${th[i]}" alt="">`:`<span class="camph">${ic('cam')}</span>`}<span class="camnm">${esc(x.name)}</span></button>`).join('')}<button class="camtile all ${grid?'on':''}" data-camgrid><span class="camph">${ic('grid')}</span><span class="camnm">All ${L.length}</span></button></div>`}
 function camGridH(id){const L=camList(id),c=S.cam[id]||{},th=c.th||{},sel=camSel(id);return `<div class="camgrid">${L.map((x,i)=>`<button class="cg" data-camsel="${i}">${(i===sel&&S.snap[id])?`<img src="${S.snap[id]}" alt="">`:th[i]?`<img src="${th[i]}" alt="">`:`<span class="camph">${ic('cam')}</span>`}<span class="camnm">${esc(x.name)}</span></button>`).join('')}</div>`}
+function camBadge(id){const c=S.cam[id]||{};return c.mode==='lan'?'Wi-Fi · Live · Full resolution':c.mode==='push'&&c.got?`${printers.find(x=>x.id===id)?.demo?'Demo':'Remote'} · Full HD · ${Math.round(c.fps||0)} fps`:c.mode==='poll'&&S.snap[id]?'Remote · Full HD':'Connecting…'}
 function camStop(pid){const c=S.cam[pid];if(c&&c.mode==='push'&&c.live){const p=printers.find(x=>x.id===pid);if(p)op(p,{op:'cam',on:false});c.live=false}clearInterval(c&&c.ka)}
 function camQ(p){return [1920,82]}   // always full resolution: a slow link gets fewer frames, never a blurrier picture
 async function camInfo(p){const c=S.cam[p.id]=S.cam[p.id]||{};if(c.info!==undefined)return c.info;try{c.info=await rpc(p,'camera.info',{},4000)}catch(e){c.info=null}return c.info}
@@ -968,9 +1035,9 @@ function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(m.cam!=null&&
  if(img&&img.decode)img.decode().then(ack,ack);else ack();
 
  if(store.get('camQ','auto')==='auto'&&c.got%20===0&&c.fps){S.camAutoW=c.fps<6?Math.max(480,(S.camAutoW||960)-160):c.fps>12?Math.min(1280,(S.camAutoW||960)+160):(S.camAutoW||960);if(S.camAutoW!==c.w)snapLoop()}
- const b=$('#cambadge');if(b)b.textContent=`Remote · Full HD · ${Math.round(c.fps||0)} fps`}
+ const b=$('#cambadge');if(b)b.textContent=camBadge(p.id)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.cam)for(const k in S.cam)camStop(k);if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-demo],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
  if(t.id==='savecfg'&&p){if(await confirmDlg('Save Config & Restart?','Runs SAVE_CONFIG to save Z-offset/PID/mesh to printer.cfg and restarts Klipper.','Save & Restart',true)){await rpc(p,'printer.gcode.script',{script:'SAVE_CONFIG'});toast('Saving config…')}return}
  if(t.id==='farmtog'){S.farmGrid=!S.farmGrid;store.set('farmGrid',S.farmGrid);render();return}
  if(t.id==='savecam'&&p&&S.snap[p.id]&&S.snap[p.id]!=='none'){const a=document.createElement('a'),cc=S.cam[p.id];a.href=cc&&cc.mode==='lan'&&cc.info?'http://'+cc.info.lan_ip+cc.info.snapshot:S.snap[p.id];a.download=(p.n||p.id)+'-snapshot.jpg';a.click();toast('Snapshot saved');return}
@@ -978,6 +1045,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
  if(t.dataset.mreset&&p){const k=t.dataset.mreset;S.maint[k]=Math.round((S.hist[p.id]?.tot?.total_print_time||0)/3600);store.set('maint',S.maint);render();toast('Service counter reset');return}
  if(t.dataset.pwr&&p){const [dev,act]=t.dataset.pwr.split(':');try{await rpc(p,'machine.device_power.post_device',{device:dev,action:act});toast(dev+' '+act);S.pwr[p.id]=null;loadExtras(p)}catch(x){toast(x.message,1)}return}
  if(t.dataset.apkupd!==undefined){apkInstall();return}
+ if(t.dataset.demo!==undefined){demoAdd(true);return}
  if(t.dataset.camsel!=null&&p){store.set('camSel.'+p.id,+t.dataset.camsel);store.set('camGrid.'+p.id,false);const c=S.cam[p.id];if(c&&c.mode==='lan'){c.url=camAbs(c,camSel(p.id),'stream');S.snap[p.id]=c.url}paint();snapLoop();camThumbs(p);return}
  if(t.dataset.camgrid!=null&&p){store.set('camGrid.'+p.id,!store.get('camGrid.'+p.id,false));paint();camThumbs(p);return}
  if(t.dataset.pact&&p){try{await pAct(p,t.dataset.pact)}catch(x){raiseErr(errCode(x.message,'FG-204'),x.message)}return}
@@ -1054,6 +1122,7 @@ let bgT=null;document.addEventListener('visibilitychange',()=>{if(!NATIVE)return
 nativePush();
 $('#fab').onclick=scanner;$('#back').onclick=()=>go('home');
 const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComponent(location.hash.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>pair(t),300)}};fromLink();addEventListener('hashchange',fromLink);
+if(window.FUSED_DEMO||/[?&]demo\b/.test(location.search)){demoAdd(false);setTimeout(()=>go('printer','DEMO-PRINTER'),300)}
 printers.forEach(conn);render();setTimeout(()=>{runStartupTest(false);checkApkUpd(false)},400);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const nw=r.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){S.swUpd=r;paint()}})})}).catch(()=>{});
 </script>
