@@ -3265,7 +3265,7 @@ A.navgrp=b=>{const sh=store.get('navShut',{});sh[b.dataset.g]=!sh[b.dataset.g];s
 paintNav();addEventListener('hashchange',()=>{const a=$('#nav a.on');const g=a&&a.closest('.ng.shut');if(g)g.classList.remove('shut');if(innerWidth<=1180)document.body.classList.remove('open')});
 route();
 const onPrinter=defaultUrl().indexOf('fused.local')<0;
-start(onPrinter?Live(store.get('url',defaultUrl())):Demo());
+start(onPrinter&&!window.FUSED_DEMO&&!/[?&]demo\b/.test(location.search)?Live(store.get('url',defaultUrl())):Demo());
 }
 </script>
 </body>
