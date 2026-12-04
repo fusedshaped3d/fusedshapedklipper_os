@@ -64,6 +64,18 @@ async def main():
         check("unsafe G-code is refused", r.get("code") == "not_allowed", r)
         r = await A.rpc(pid, "machine.reboot")
         check("methods outside the allow-list are refused", r.get("code") == "not_allowed", r)
+        import base64 as _b64
+        jpg = b"\xff\xd8\xff\xe0" + b"\x00" * 200
+        await A.op(pid, {"op": "whoami", "name": "Vignesh", "user": "vignesh_3d", "email": "v@example.com", "photo": "data:image/jpeg;base64," + _b64.b64encode(jpg).decode()})
+        await asyncio.sleep(1)
+        me = next((x for x in link.store.d["devices"] if x["name"] == "Vignesh"), None)
+        check("phone profile (name, username, email, photo) reaches the printer",
+              me and me.get("user") == "vignesh_3d" and me.get("email") == "v@example.com" and me.get("photo", "").startswith("phones/")
+              and open(os.path.join(d, me["photo"].split("?")[0]), "rb").read() == jpg, me)
+        await A.op(pid, {"op": "whoami", "name": "Vignesh", "user": "", "email": "", "photo": "data:image/png;base64,AAAA"})
+        await asyncio.sleep(1)
+        me = next((x for x in link.store.d["devices"] if x["name"] == "Vignesh"), {})
+        check("non-JPEG or empty photo is not stored", me.get("photo") == "" and not os.listdir(os.path.join(d, "phones")), me)
         r = await A.rpc(pid, "printer.about")
         check("printer.about returns the full printer ID", r.get("op") == "result" and r["result"].get("printer_id") == pid, r)
         tdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "timelapse"); os.makedirs(tdir, exist_ok=True)

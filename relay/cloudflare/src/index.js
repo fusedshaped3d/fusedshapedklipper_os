@@ -16,11 +16,17 @@ export default {
       const id = env.HUB.idFromName("hub-" + (env.SHARD || "0"));
       return env.HUB.get(id).fetch(req);
     }
+    const url = new URL(req.url);
+    if (url.pathname === "/firebase-config.js") {           // FusedCloud accounts: Firebase web settings from the FIREBASE_WEB_CONFIG secret
+      let cfg = "null";
+      try { if (env.FIREBASE_WEB_CONFIG) cfg = JSON.stringify(JSON.parse(env.FIREBASE_WEB_CONFIG)); } catch (e) {}
+      return new Response("window.FUSED_FB = " + cfg + ";\n", { headers: { "Content-Type": "text/javascript", "Cache-Control": "no-cache" } });
+    }
     const res = await env.ASSETS.fetch(req);
     const h = new Headers(res.headers);
     h.set("X-Content-Type-Options", "nosniff");
     h.set("Referrer-Policy", "no-referrer");
-    h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws: https://raw.githubusercontent.com");
+    h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://github.com; connect-src 'self' wss: ws: https://raw.githubusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://*.googleusercontent.com https://avatars.githubusercontent.com");
     return new Response(res.body, { status: res.status, headers: h });
   },
 };

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Fused OS Dashboard</title>
@@ -463,12 +463,15 @@ button:active:not(:disabled){transform:scale(.97)}
  main{padding-inline:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  table{font-size:13px}}
 
-.toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}</style>
+.toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}
+.pback{display:none}@media(max-width:760px) and (orientation:portrait){.pback{display:block;position:sticky;top:calc(var(--hdr-h,56px));z-index:6;margin:-4px 0 6px}.pback button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:999px;background:var(--pn2,rgba(255,255,255,.06));border:1px solid var(--edge,rgba(255,255,255,.1));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600}.pback .ic{width:18px;height:18px}}
+.logo .brandmark{width:34px;height:34px;border-radius:10px;object-fit:contain;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:none;display:block}body.kiosk .logo .brandmark{width:44px;height:44px}
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(60% 50% at 50% 42%,rgba(255,120,30,.16),transparent 70%),var(--bg,#05070d);transition:opacity .45s ease,visibility .45s}#splash.gone{opacity:0;visibility:hidden}#splash img{width:min(46vw,220px);height:auto;filter:drop-shadow(0 10px 30px rgba(255,110,20,.35));animation:splin .7s cubic-bezier(.2,.9,.3,1.2) both}#splash b{font-size:22px;letter-spacing:.02em;color:var(--ink,#fff);animation:splin .7s .1s both}#splash i{display:block;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}#splash i:after{content:'';display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff7a18,#ffb347);animation:splbar 1s ease-in-out infinite}@keyframes splin{from{opacity:0;transform:translateY(10px) scale(.94)}}@keyframes splbar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}html[data-theme=daylight] #splash{background:#f4f6fb;color:#0f172a}@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}.brdd{padding:10px 0;border-top:1px solid var(--ln)}.brdd:first-of-type{border-top:0}.bar0{height:6px;border-radius:6px;background:var(--lg,rgba(255,255,255,.08));overflow:hidden;margin-top:4px}.bar0 i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}.chip.err{color:var(--er)}.ldev-av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 55%,transparent)}.ldev-av.tx{display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,var(--ac),#ff2a6d)}.ldevs .ldev{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;align-items:center}.ldevs .ldev>:first-child{grid-row:1;grid-column:1}.ldevs .ldev>div:nth-child(2){grid-row:1;grid-column:2/4}.ldevs .ldev>select{grid-row:2;grid-column:2;min-width:0}.ldevs .ldev>button{grid-row:2;grid-column:3}</style>
 </head>
-<body>
+<body><div id="splash" aria-hidden="true"><img src="logo-mark.png" alt=""><b>Fused OS</b><i></i></div>
 <header class="bar">
   <button class="ib" data-act="navtoggle" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <div class="logo"><i><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><span>Fused OS</span><small class="hide-s" id="pname"></small></div>
+  <div class="logo"><img class="brandmark" src="icon-192.png" alt="Fused OS"><span>Fused OS</span><small class="hide-s" id="pname"></small></div>
   <span class="spacer"></span>
   <span class="pill" id="bState">–</span>
   <span class="chip hide-s"><span class="dot" id="bToolC"></span><span id="bToolT">–</span></span>
@@ -551,6 +554,30 @@ const has=o=>S.objects.includes(o);
 const activeTool=()=>{const tc=S.status.toolchanger;if(tc&&tc.tool_number!=null)return tc.tool_number;const k=C.ext.indexOf(st('toolhead','extruder')||'extruder');return k<0?0:k};
 const activeExt=()=>st('toolhead','extruder')||'extruder';
 const progress=()=>st('virtual_sdcard','progress')??st('display_status','progress')??0;
+/* ---- Print time estimate that follows speed changes ----
+   Time at speed s scales by f(s) = K + (1-K)/s: most of a print is motion (scales with speed), a part does not
+   (acceleration-limited short moves, minimum layer time, heating, tool changes). We integrate f(s) over the elapsed
+   print time to know how fast the finished part actually ran, learn the real pace vs the slicer estimate, and project
+   the remaining slicer time at the current speed. Without a slicer estimate the measured pace is used alone. */
+const ETA_K=.22,etaF=s=>ETA_K+(1-ETA_K)/Math.max(.1,s||1);
+const ETAH={};
+function etaTrack(key,fn,d,s){if(!fn)return null;let h=ETAH[key];
+ if(!h||h.fn!==fn||d+5<h.d){let saved=null;try{saved=JSON.parse(localStorage.getItem('fused.eta.'+key)||'null')}catch(e){}
+  h=ETAH[key]=saved&&saved.fn===fn&&saved.d<=d+5?saved:{fn,d,F:etaF(s)*d}}       // started watching mid-print: assume the current speed so far
+ if(d>h.d){h.F+=etaF(s)*(d-h.d);h.d=d;if(!h.sv||Date.now()-h.sv>15000){h.sv=Date.now();try{localStorage.setItem('fused.eta.'+key,JSON.stringify({fn:h.fn,d:h.d,F:h.F}))}catch(e){}}}
+ return h}
+/* p: file progress 0..1, d: printed seconds, s: speed factor now (1 = 100%), E: slicer estimate (s) or 0, sAt: speed to project at */
+function etaCalc(key,fn,p,d,s,E,sAt){const h=etaTrack(key,fn,d,s);if(!h||p<.002||d<5)return null;
+ const fAvg=h.d>0?h.F/h.d:etaF(s),d100=d/fAvg;                       // what the finished part would have taken at 100%
+ let rem100;
+ if(E>0){const pace=Math.min(3,Math.max(.4,d100/(E*p))),w=Math.min(1,p/.12);rem100=E*(1-p)*((1-w)+w*pace)}
+ else rem100=d100*(1-p)/p;
+ const rem=rem100*etaF(sAt==null?s:sAt);
+ return {left:rem,total:d+rem,elapsed:d,at:new Date(Date.now()+rem*1000),src:E>0?'slicer':'pace'}}
+
+const META_E={};
+function dEta(sAt){const fn=st('print_stats','filename')||'';if(fn&&!(fn in META_E)){META_E[fn]=0;getMeta(fn).then(m=>{META_E[fn]=+(m&&m.estimated_time)||0}).catch(()=>{})}
+ return etaCalc('dash',fn,progress(),st('print_stats','print_duration')||0,st('gcode_move','speed_factor')||1,META_E[fn]||0,sAt)}
 const pstate=()=>st('print_stats','state')||'standby';
 const kstate=()=>st('webhooks','state')||'ready';
 const guard=()=>S.status['gcode_macro _FUSED_GUARD'];
@@ -606,7 +633,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   exclude_object:{objects:[{name:'LOGO_PLAQUE',center:[150,160],polygon:[[105,125],[195,125],[195,195],[105,195]]},{name:'KEYCHAIN_A',center:[62,250],polygon:[[40,232],[84,232],[84,268],[40,268]]},
    {name:'KEYCHAIN_B',center:[238,250],polygon:[[216,232],[260,232],[260,268],[216,268]]},{name:'NAME_TAG',center:[150,58],polygon:[[95,44],[205,44],[205,72],[95,72]]},{name:'CALIBRATION_CUBE',center:[250,70],polygon:[[238,58],[262,58],[262,82],[238,82]]}],excluded_objects:[],current_object:'LOGO_PLAQUE'},
   save_variables:{variables:{plr_active:true,plr_file:'pheonix_logo_8color.gcode',plr_layer:41,plr_z:8.2,plr_pos:1830000,plr_tool:0,plr_ext_temp:220,plr_bed_temp:60,plr_time:now}},
-  'gcode_macro _FUSED_GUARD':{enabled:true,score:.06,threshold:.6,frames:3,action:'pause',state:'watching'},'gcode_macro _FUSED_PLR':{enabled:true,interval:1},'gcode_macro _FUSED_LED':{auto:true},
+  'gcode_macro _FUSED_GUARD':{enabled:true,score:.06,threshold:.6,frames:3,action:'pause',state:'watching'},'gcode_macro _FUSED_PLR':{enabled:true,interval:1,z_recover:'auto',z_clear:25,probe_xy:'',z_endstop_off_bed:false,ups_hold:true},'gcode_macro _FUSED_LED':{auto:true},
   fan:{speed:.8,rpm:null},'heater_fan hotend_fan':{speed:1,rpm:7140},'controller_fan electronics':{speed:.6,rpm:null},'fan_generic exhaust':{speed:.3,rpm:null},'fan_generic aux_cooling':{speed:0,rpm:null},'fan_generic carbon_filter':{speed:.5,rpm:2210},
   'temperature_fan chamber':{temperature:38.5,target:40,speed:.4,rpm:null},
   'neopixel status_bar':{color_data:[[1,.31,0,0]]},'neopixel toolhead':{color_data:[[1,1,1,1]]},'led case_light':{color_data:[[0,0,0,.8]]},'led_effect rainbow':{},'led_effect breathing':{},
@@ -643,7 +670,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  D.mmu={enabled:true,is_homed:true,tool:0,gate:0,last_tool:0,filament:'Loaded',filament_pos:10,action:'Idle',gate_status:[1,1,1,2,1,0,1,-1],gate_material:['PLA','PLA','PLA','PETG','PLA','','PLA','ABS'],gate_color:['ff4f00','f4f4f4','1d1d1f','2f7dff','ffd400','','e0338a','8a5cf6'],gate_spool_id:[3,4,5,6,7,-1,9,10],ttg_map:[0,1,2,3,4,5,6,7],endless_spool:true,endless_spool_groups:[0,1,2,3,4,5,6,7]};
  const SPOOLS={};[3,4,5,6,7,9,10].forEach((id,k)=>{const g=D.mmu.gate_spool_id.indexOf(id);SPOOLS[id]={id,remaining_weight:Math.round(180+Math.random()*780),initial_weight:1000,filament:{name:'Fused '+D.mmu.gate_material[g],material:D.mmu.gate_material[g],color_hex:D.mmu.gate_color[g],vendor:{name:'PHEONIXLOGOS 3D'}}}});
  D['temperature_sensor chamber'].humidity=38.4;D['temperature_sensor chamber'].pressure=1008.6;D['gcode_button door']={state:'PRESSED'};
- D.mcu={last_stats:{mcu_awake:.021,mcu_task_avg:.000013,mcu_task_stddev:.000007}};D['mcu toolboard']={last_stats:{mcu_awake:.034,mcu_task_avg:.000019,mcu_task_stddev:.000011}};
+ D.mcu={mcu_version:'v0.13.0-412-g8f3c',mcu_constants:{MCU:'stm32h723xx',CLOCK_FREQ:520000000},last_stats:{srtt:.00042,bytes_retransmit:0,bytes_invalid:0,mcu_awake:.021,mcu_task_avg:.000013,mcu_task_stddev:.000007}};D['mcu toolboard']={mcu_version:'v0.12.0-190-g1a2b',mcu_constants:{MCU:'stm32g0b1xx',CLOCK_FREQ:64000000},last_stats:{srtt:.0011,bytes_retransmit:118,bytes_invalid:0,mcu_awake:.034,mcu_task_avg:.000019,mcu_task_stddev:.000011}};
  D.system_stats={sysload:.82,cputime:1234,memavail:5.9e6};D.hall_filament_width_sensor={Diameter:1.742,Raw:11020,is_active:true};
  D.firmware_retraction={retract_length:.5,retract_speed:35,unretract_extra_length:0,unretract_speed:35};D.skew_correction={};
  for(let i=0;i<N;i++)Object.assign(D['extruder'+(i||'')],{pressure_advance:.035+i*.002,smooth_time:.04});
@@ -690,7 +717,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  {const TS={};for(let i=0;i<N;i++){D['tool T'+i]={name:'T'+i,tool_number:i,extruder:'extruder'+(i||''),gcode_x_offset:i?+((Math.sin(i*2.3))*.3).toFixed(3):0,gcode_y_offset:i?+((Math.cos(i*1.7))*.25).toFixed(3):0,gcode_z_offset:0,active:i===0};
    TS[i]={changes:[412,388,301,120,96,40,12,5][i],print_h:[182,160,121,52,40,17,6,2][i],filament_m:[2410,1980,1405,610,460,190,61,20][i],heat_s:[38,41,36,44,39,40,37,42][i],nozzle_h:[431,160,121,52,40,17,6,2][i],temp:220}}
   const cols=['#ff5a1f','#f2f2f2','#1d1d1f','#2f6fde','#f5c400','#2fbf5b','#ff6fb1','#ff5a1f'];
-  D['gcode_macro _FUSED_LINK']={request:'',state:'online',printer_id:'FX-7Q2M-K9PD-3HTA',name:'Toolchanger 8T',devices:[{key:'demo-pixel',name:"Vignesh's Pixel 9",platform:'android',role:'owner',added:Date.now()/1000-86400*12,seen:Date.now()/1000-40}],max_devices:3,pair:{},relay:'wss://relay.fused3d.example',lan:'192.168.1.5:7130',error:''};
+  D['gcode_macro _FUSED_LINK']={request:'',state:'online',printer_id:'FX-7Q2M-K9PD-3HTA',name:'Toolchanger 8T',devices:[{key:'demo-pixel',name:'Vignesh',user:'vignesh_3d',email:'vignesh@example.com',photo:'',platform:'android',role:'owner',added:Date.now()/1000-86400*12,seen:Date.now()/1000-40},{key:'demo-tab',name:"Workshop tablet",platform:'android',role:'viewer',added:Date.now()/1000-86400*3,seen:Date.now()/1000-3600}],max_devices:3,pair:{},relay:'wss://relay.fused3d.example',lan:'192.168.1.5:7130',error:''};
   D['gcode_macro _FUSED_TOOLS']={request:'',preheat:true,preheat_s:45,standby_temp:150,standby_after_s:300,off_unused:true,stats:TS,cam_x:150,cam_y:20,cam_z:4,cal_tools:[],cal_state:'idle',cal_results:{},pa_pattern:{},pa_result:{},
    spools:Object.fromEntries(cols.map((c,i)=>[String(i),{type:i===4?'PETG':'PLA',color:c,brand:i===7?'Fused (backup)':'Fused',min_temp:'200',max_temp:'230'}])),backup:true,toolmap:{},empty:[],nfc_target:-1,nfc_last:{},nfc_write:{}};
   for(const m of['FUSED_MESH','FUSED_TOOL_CAL','FUSED_TOOL_CAL_APPLY','FUSED_PA_SCAN','FUSED_T','FUSED_RUNOUT','FUSED_TOOLMAP_RESET'])D['gcode_macro '+m]={}}
@@ -771,6 +798,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   else if(cmd==='SET_GCODE_VARIABLE'){const k='gcode_macro '+p.MACRO;if(D[k]){let v;try{v=pyParse(p.VALUE,true)}catch(x){throw new Error("Unable to parse '"+p.VALUE+"' as a literal")};D[k][p.VARIABLE.toLowerCase()]=v;if(p.MACRO==='_FUSED_GUARD'&&p.VARIABLE.toLowerCase()==='request'&&/^feedback:/.test(v)){const [,kd,ck]=v.split(':'),g=D[k];D[k].request='';const L=g.learned=g.learned||{offset:{},false:{},true:{}};const o=L.offset[ck]||0;if(kd==='false'){L.offset[ck]=Math.min(.25,+(o+.05).toFixed(2));L.false[ck]=(L.false[ck]||0)+1}else if(kd==='true'){L.offset[ck]=Math.max(0,+(o-.03).toFixed(2));L.true[ck]=(L.true[ck]||0)+1}else L.offset[ck]=0}}}
   else if(cmd==='FUSED_PLR_RESUME'){const v=D.save_variables.variables;setTool(v.plr_tool);D.print_stats.state='printing';D.virtual_sdcard.is_active=true;say(`// Recovery: heating, homing X/Y, Z=${(v.plr_z+(+p.Z_ADJUST||0)).toFixed(2)}, purge ${p.PURGE||0} mm, resume at byte ${v.plr_pos}`)}
   else if(cmd==='FUSED_PLR_CLEAR'){D.save_variables.variables.plr_active=false;say('// Recovery data cleared')}
+  else if(cmd==='FUSED_PLR_SET'){const m=D['gcode_macro _FUSED_PLR'];for(const [,k,val] of line.matchAll(/(\w+)=(\S+)/g)){const kk=k.toLowerCase();m[kk]=/^(enabled|z_endstop_off_bed|ups_hold)$/.test(kk)?/^(1|true|on)$/i.test(val):/^(interval|z_clear)$/.test(kk)?+val:val.replace(/^"|"$/g,'')}say('Fused PLR settings saved')}
   else if(cmd==='_DEMO_POWERLOSS'){D.print_stats.state='standby';D.virtual_sdcard.is_active=false;for(const e in D)if(/^extruder/.test(e))D[e].target=0;D.heater_bed.target=0;say('// Power lost… printer rebooted')}
   else if(cmd==='_DEMO_SPAGHETTI')spike=1;else if(cmd==='UNSELECT_TOOL'){D.toolchanger.tool_number=-1;say('// Tool parked')}
   else if(cmd==='FIRMWARE_RESTART'||cmd==='RESTART'){D.webhooks.state='ready';D.webhooks.state_message='Printer is ready';D.print_stats.state='standby';say('// Klipper restarted')}
@@ -1192,8 +1220,10 @@ function V(k){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),o0=i<0?'':k.slice(i+1)
  case'file':return st('print_stats','filename')||'No job loaded';case'pct':return pc(progress());
  case'layer':{const n=st('print_stats','info')||{};return n.total_layer?`${n.current_layer||0} / ${n.total_layer}`:'–'}
  case'elapsed':return hms(st('print_stats','print_duration'));
- case'left':{const d=st('print_stats','print_duration')||0,p=progress();return p>.01&&busyPrint()?hms(d/p-d):'–'}
- case'eta':{const d=st('print_stats','print_duration')||0,p=progress();return p>.01&&busyPrint()?new Date(Date.now()+(d/p-d)*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'–'}
+ case'eltot':{const e=busyPrint()&&dEta();return hms(st('print_stats','print_duration'))+(e?' / '+hms(e.total):'')}
+ case'left':{const e=busyPrint()&&dEta();return e?hms(e.left):'–'}
+ case'total':{const e=busyPrint()&&dEta();return e?hms(e.total):'–'}
+ case'eta':{const e=busyPrint()&&dEta();return e?e.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'–'}
  case'speedv':{const v=st('motion_report','live_velocity');return v==null?'–':Math.round(v)+' mm/s'}
  case'flow':{const v=st('motion_report','live_extruder_velocity');return v==null?'–':(v*2.405).toFixed(1)+' mm³/s'}
  case'fil':{const f=st('print_stats','filament_used');return f==null?'–':(f/1000).toFixed(2)+' m'}
@@ -1269,7 +1299,7 @@ const plrBanner=()=>{if(!plrPending())return'';const v=plrv();return `<div class
 const PANELS={
 status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${S.stView==='3d'?'Show thumbnail':'Show live 3D model'}">${icon(S.stView==='3d'?'files':'layers')}</button>`,b:()=>`<div data-show="job">${S.stView==='3d'?'<div class="st3d"><canvas id="stc" aria-label="Live 3D print view"></canvas><div class="pvload" id="stload">Loading…</div></div>':''}<div class="job ${S.stView==='3d'?'nothumb':''}">${S.stView==='3d'?'':'<div class="tp" data-tp title="Thumbnail fills up as the print progresses"><img class="b" id="stThumb" alt=""><img class="f" id="stThumb2" alt=""><i></i><b data-v="pct"></b></div>'}<div><div class="row sp"><b class="jobfn" data-v="file"></b><span class="pill" data-pill="state" data-v="state"></span></div>
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><span class="bar2 pbar" style="flex:1"><b data-w="prog:"></b></span><b data-v="pct" style="min-width:42px;text-align:right"></b></div></div></div>
-  <dl class="stats"><div><dt>Speed</dt><dd data-v="speedv"></dd></div><div><dt>Flow</dt><dd data-v="flow"></dd></div><div><dt>Filament</dt><dd data-v="fil"></dd></div><div><dt>Layer</dt><dd data-v="layer"></dd></div><div><dt>Print time</dt><dd data-v="elapsed"></dd></div><div><dt>Left · ETA</dt><dd><span data-v="left"></span> · <span data-v="eta"></span></dd></div></dl>
+  <dl class="stats"><div><dt>Speed</dt><dd data-v="speedv"></dd></div><div><dt>Flow</dt><dd data-v="flow"></dd></div><div><dt>Filament</dt><dd data-v="fil"></dd></div><div><dt>Layer</dt><dd data-v="layer"></dd></div><div><dt>Elapsed · total</dt><dd data-v="eltot"></dd></div><div><dt>Left · ETA</dt><dd><span data-v="left"></span> · <span data-v="eta"></span></dd></div></dl>
   <div class="row sp"><div class="btns"><button data-act="pause" data-show="printing">${icon('pause')} Pause</button><button class="pri" data-act="resume" data-show="paused">${icon('play')} Resume</button><button class="danger" data-act="cancel" data-show="busy">${icon('x')} Cancel</button><button data-act="clearjob" data-show="notbusy">Clear</button></div><span class="lbl">Object: <b data-v="curobj"></b></span></div></div>
  <div data-show="idle"><div class="row sp"><div><div class="big" style="font-size:22px">Printer ready</div><div class="lbl">Pick a recent file or upload one.</div></div><button class="pri" data-act="uploadprint">${icon('upload')} Upload &amp; print</button></div><div id="recent" style="margin-top:10px"></div></div>
  <div class="row" style="margin-top:14px;gap:6px"><a href="#webcam" class="chip" style="text-decoration:none;color:inherit">${icon('guard')} Guard: <b data-v="guard"></b></a><a href="#recovery" class="chip" style="text-decoration:none;color:inherit">${icon('recovery')} PLR: <b data-v="plr"></b></a></div>`,
@@ -1375,13 +1405,22 @@ recovery:{html:()=>{const pl=S.status['gcode_macro _FUSED_PLR'],v=plrv();
  ${plrPending()?`<div class="banner" style="margin-top:12px"><h3>Resume ${esc(v.plr_file)}</h3>
   <dl class="stats"><div><dt>Last saved layer</dt><dd>${esc(v.plr_layer)}</dd></div><div><dt>Z height</dt><dd>${esc(v.plr_z)} mm</dd></div><div><dt>Tool</dt><dd>T${esc(v.plr_tool)} at ${esc(v.plr_ext_temp)}°</dd></div><div><dt>Bed</dt><dd>${esc(v.plr_bed_temp)}°</dd></div><div><dt>File position</dt><dd>byte ${esc(v.plr_pos)}</dd></div><div><dt>Saved</dt><dd>${esc(when)}</dd></div></dl>
   <div class="grid" style="grid-template-columns:1fr 1fr"><label class="lbl">Z adjust (mm)<input type="number" id="pz" value="0" step="0.02" min="-0.6" max="0.6"></label><label class="lbl">Purge before resuming (mm)<input type="number" id="pp" value="15" step="5" min="0" max="60"></label></div>
-  <p class="note">The bed heats first so the part stays stuck. Only X and Y are homed; Z is restored from the save, never homed into the part. The interrupted layer is reprinted from its start.</p>
+  <p class="note">The bed heats first so the part stays stuck. X and Y are homed, then Z is ${({probe:'re-measured with the probe beside the print (never on the part)',endstop:'re-homed on the Z endstop (off the print)',trust:'taken from the save (no Z homing)',auto:'re-measured beside the print if a probe and a clear spot exist, otherwise taken from the save'})[(pl.z_recover||'auto')]}. The interrupted layer is reprinted from its start.</p>
   <div class="btns" style="margin-top:10px"><button class="pri" data-act="plrgo">Heat and resume</button><button data-act="plrclear" class="danger">Discard</button></div></div>`
  :`<div class="card" style="margin-top:12px"><dl class="stats" style="margin:0"><div><dt>Last save</dt><dd>${v.plr_layer?`Layer ${esc(v.plr_layer)} · Z ${esc(v.plr_z)} mm`:'None yet'}</dd></div><div><dt>Saved at</dt><dd>${esc(when)}</dd></div><div><dt>File</dt><dd style="overflow-wrap:anywhere">${esc(v.plr_file||'–')}</dd></div></dl></div>`}
  <h2>Settings</h2><div class="card"><label class="toggle"><input type="checkbox" data-chg="plren" ${pl.enabled?'checked':''}>Save progress during prints</label>
   <label class="lbl" style="display:block;margin-top:8px;max-width:240px">Save every<select data-chg="plrint">${[1,2,5,10].map(n=>`<option value="${n}"${+pl.interval===n?' selected':''}>${n} layer${n>1?'s':''}</option>`).join('')}</select></label>
   ${S.mode==='demo'?'<button style="margin-top:12px" data-act="g" data-g="_DEMO_POWERLOSS">Simulate power loss</button>':''}</div>
- <h2>How it works</h2><div class="card"><p style="margin:0">At every layer change the slicer calls <code>_FUSED_PLR_SAVE</code>, which stores the file, byte position, Z, tool and temperatures. After a power cut, Fused OS finds that save at boot and offers to resume. Relative and absolute extrusion both work: the mode, E position, offsets, bed mesh and excluded objects are restored too.</p><p class="note">Optional: wire a UPS or PSU power-good signal to a GPIO so Fused OS can park the head and save mid-layer when the mains drops.</p></div>`},
+ <h2>Z after a power cut</h2><div class="card"><p class="lbl" style="margin-top:0">With the motors off, a heavy bed on lead screws (Trident, V0, most CoreXY with a moving bed) can slide down, and a gantry can sink. Pick how Z is found again when resuming.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+   <label class="lbl">Z recovery<select data-chg="plrzr">${[['auto','Automatic (recommended)'],['probe','Probe beside the print'],['endstop','Home on the Z endstop'],['trust','Trust the saved height']].map(([k,t])=>`<option value="${k}"${(pl.z_recover||'auto')===k?' selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="lbl">Keep the probe this far from parts (mm)<input type="number" min="5" max="120" step="5" value="${esc(pl.z_clear??25)}" data-chg="plrzc"></label>
+   <label class="lbl">Fixed probe spot if a file has no outlines (x,y)<input type="text" placeholder="e.g. 280,280" value="${esc(pl.probe_xy||'')}" data-chg="plrxy"></label></div>
+  <label class="toggle" style="margin-top:10px"><input type="checkbox" data-chg="plrzes" ${pl.z_endstop_off_bed?'checked':''}>My Z endstop is off the print area (e.g. Voron pin behind the bed)</label>
+  <label class="toggle"><input type="checkbox" data-chg="plrups" ${pl.ups_hold!==false?'checked':''}>With a power-sense input: pause and hold on a power cut, resume when power returns</label>
+  ${v.plr_zdrop!=null?`<p class="note">Last recovery: Z had moved <b>${esc(v.plr_zdrop)} mm</b> while the power was off${Math.abs(+v.plr_zdrop)>0.3?' and was corrected':''}.</p>`:''}
+  <p class="note">Probing uses the part outlines saved during the print (needs "Label objects" in the slicer) and picks the spot farthest from every part. Hardware that stops the drop: 2 mm-lead Z screws, a 24 V fail-safe Z motor brake, a worm-gear Z drive, or a small DC UPS with a power-sense wire. See docs/power_loss.md.</p></div>
+ <h2>How it works</h2><div class="card"><p style="margin:0">At every layer change the slicer calls <code>_FUSED_PLR_SAVE</code>, which stores the file, byte position, Z, tool and temperatures. After a power cut, Fused OS finds that save at boot and offers to resume. Relative and absolute extrusion both work: the mode, E position, offsets, bed mesh and excluded objects are restored too.</p><p class="note">Optional: wire a UPS or PSU power-good signal to a GPIO (template in fused_plr.cfg) so the printer pauses and holds on a power cut and resumes by itself when the power returns.</p></div>`},
  live(){const d=$('[data-pend]');if(d&&d.dataset.pend!==(plrPending()?'1':'0'))render()}},
 updates:{html:()=>{const vi=S.updates?.version_info||{};const names=Object.keys(vi);const avail=n=>{const x=vi[n];return x.configured_type==='system'?(x.package_count||0)>0:(x.remote_version&&x.version!==x.remote_version)};
  return `<div class="row sp"><h1>Updates</h1><div class="btns"><button data-act="uref" class="${S.uchk?'busy':''}" ${S.busy?'disabled':''} aria-busy="${S.uchk?'true':'false'}">${icon('refresh')} ${S.uchk?'Checking…':'Check for updates'}</button><button class="pri" data-act="uall" ${S.busy||!names.some(avail)?'disabled':''}>Update all</button></div></div>
@@ -1597,10 +1636,11 @@ window.__fused={renderModel,loadGcode,getMeta,toolCols,S,store};
 
 /* ---------- routing ---------- */
 let snapT=null;
-function render(){curFile='';const v=PAGES[S.view]?S.view:'dashboard';S.view=v;$$('#nav a,#bnav a[data-i]').forEach(a=>a.classList.toggle('on',a.dataset.i===v));for(const x of VIEWERS.slice())if(!DLGV.includes(x))x.destroy();S.pvV=null;S.stV=null;S.mv=null;S.p3V=null;{const vw=$('#view'),nav=S._rv!==v;S._rv=v;vw.classList.toggle('enter',nav)}$('#view').innerHTML=PAGES[v].html();PAGES[v].mount?.();if(v==='dashboard'){mountStatus3d();mountPrinter3d()}tick();
+const MAINP=['dashboard','preview','files','webcam'];
+function render(){curFile='';const v=PAGES[S.view]?S.view:'dashboard';S.view=v;$$('#nav a,#bnav a[data-i]').forEach(a=>a.classList.toggle('on',a.dataset.i===v));for(const x of VIEWERS.slice())if(!DLGV.includes(x))x.destroy();S.pvV=null;S.stV=null;S.mv=null;S.p3V=null;{const vw=$('#view'),nav=S._rv!==v;S._rv=v;vw.classList.toggle('enter',nav)}$('#view').innerHTML=(MAINP.includes(v)?'':`<div class="pback"><button data-act="pgback" aria-label="Back">${icon('back')}<span>Back</span></button></div>`)+PAGES[v].html();PAGES[v].mount?.();if(v==='dashboard'){mountStatus3d();mountPrinter3d()}tick();
  clearInterval(snapT);const imgs=$$('img[data-snap]');if(imgs.length){const f=()=>imgs.forEach(i=>i.src=i.dataset.snap+(i.dataset.snap.includes('?')?'&':'?')+'t='+Date.now());f();snapT=setInterval(f,2000)}
  for(const lg of $$('.log'))lg.scrollTop=lg.scrollHeight;lastChart=0;drawChart()}
-function route(){S.view=(location.hash||'#dashboard').slice(1);if(!PAGES[S.view])S.view='dashboard';if(S.view!=='machine')S.cfgOpen=null;document.body.classList.remove('open');$('#pmenu').hidden=true;render();window.scrollTo(0,0)}
+function route(){S._hops=(S._hops||0)+1;S.view=(location.hash||'#dashboard').slice(1);if(!PAGES[S.view])S.view='dashboard';if(S.view!=='machine')S.cfgOpen=null;document.body.classList.remove('open');$('#pmenu').hidden=true;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 new ResizeObserver(()=>{lastChart=0;drawChart()}).observe(document.body);
 
@@ -1734,7 +1774,7 @@ const CH={heat:e=>G(heatCmd(e.dataset.o,clamp(+e.value||0,0,320))),speed:e=>G('M
  ledauto:e=>gv('_FUSED_LED','auto',e.checked),genable:e=>gv('_FUSED_GUARD','enabled',e.checked),
  gthr:e=>{gv('_FUSED_GUARD','threshold',(+e.value/100).toFixed(2));const l=$('#gthv');if(l)l.textContent=e.value+'%'},
  gframes:e=>gv('_FUSED_GUARD','frames',clamp(Math.round(+e.value),1,10)),gact:e=>gv('_FUSED_GUARD','action',e.value),
- plren:e=>gv('_FUSED_PLR','enabled',e.checked),plrint:e=>gv('_FUSED_PLR','interval',+e.value),
+ plren:e=>G(`FUSED_PLR_SET ENABLED=${e.checked?1:0}`),plrint:e=>G(`FUSED_PLR_SET INTERVAL=${+e.value}`),plrzr:e=>G(`FUSED_PLR_SET Z_RECOVER=${e.value}`).then(()=>render()),plrzc:e=>G(`FUSED_PLR_SET Z_CLEAR=${Math.max(5,+e.value||25)}`),plrxy:e=>{const t=e.value.trim();if(t&&!/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(t))return toast('Use x,y for example 280,280','err');G(`FUSED_PLR_SET PROBE_XY=${t.replace(/\s/g,'')||'""'}`)},plrzes:e=>G(`FUSED_PLR_SET Z_ENDSTOP_OFF_BED=${e.checked?1:0}`),plrups:e=>G(`FUSED_PLR_SET UPS_HOLD=${e.checked?1:0}`),
  pname:e=>{store.set('pname',e.value.trim()||'Toolchanger 8T');paintBar()},usephoto:e=>store.set('usePhoto',e.checked),estopc:e=>store.set('estopConfirm',e.checked),
  photo:e=>{const f=e.files&&e.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   if(store.set('photo',c.toDataURL('image/jpeg',.82))){store.set('usePhoto',true);toast('Photo saved for the Printer panel','ok');render()}else toast('Could not store the photo on this device','err');URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}};
@@ -2278,14 +2318,14 @@ const lago=t=>{const d=Date.now()/1000-(t||0);return !t?'never':d<90?'just now':
 RES.linkqr=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max_devices||3,e=v.pair?.expires||0,left=Math.max(0,Math.round(e-Date.now()/1000));
  if(v.error)return `<div class="lqr-empty">${icon('warn')}<p><b>Phone pairing needs one more step</b><br><span class="lbl">${esc(v.error)}</span></p></div>`;
  if(devs.length>=max)return `<div class="lqr-empty">${icon('phone')}<p><b>${max} of ${max} phones connected</b><br><span class="lbl">This is the limit. Remove a phone below to add another.</span></p></div>`;
- if(!left)return `<div class="lqr-empty">${icon('qr')}<p><b>Add a phone</b><br><span class="lbl">Show a one-time code, then scan it with the Fused app.</span></p><button class="pri" data-act="lkpair">${icon('qr')} Show pairing code</button></div>`;
+ if(!left)return `<div class="lqr-empty">${icon('qr')}<p><b>Add a phone</b><br><span class="lbl">Show a one-time code, then scan it with the FusedCloud app.</span></p><button class="pri" data-act="lkpair">${icon('qr')} Show pairing code</button></div>`;
  if(S.lqrE!==e)linkQR();
  const m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
  return `<div class="lqr"><div class="lqr-frame">${S.lqr&&S.lqr!=='err'?`<img alt="Pairing QR code" src="${S.lqr}">`:S.lqr==='err'?`<p class="lbl">QR image missing</p>`:'<div class="lqr-scan"></div>'}<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div>
-  <div class="lqr-side"><b style="font-size:18px">Scan with the Fused app</b><ol class="lbl" style="padding-left:18px;margin:8px 0"><li>Open the app and tap <b>Add printer</b>.</li><li>Point the camera at this code.</li><li>Confirm on the phone. Done.</li></ol>
-  ${v.relay?`<p class="lbl">No app yet? Scanning with the normal camera opens the Fused app at <b>${esc(v.relay.replace(/^wss?:\/\//,'').replace(/\/$/,''))}</b>. Add it to the home screen.</p>`:''}<p class="lbl">Single use, signed by this printer. Expires in <b class="mono" style="color:var(--ink)">${m}:${sec}</b></p><div class="btns"><button data-act="lkpair">${icon('refresh')} New code</button></div></div></div>`};
+  <div class="lqr-side"><b style="font-size:18px">Scan with the FusedCloud app</b><ol class="lbl" style="padding-left:18px;margin:8px 0"><li>Open the app and tap <b>Add printer</b>.</li><li>Point the camera at this code.</li><li>Confirm on the phone. Done.</li></ol>
+  ${v.relay?`<p class="lbl">No app yet? Scanning with the normal camera opens the FusedCloud app at <b>${esc(v.relay.replace(/^wss?:\/\//,'').replace(/\/$/,''))}</b>. Add it to the home screen.</p>`:''}<p class="lbl">Single use, signed by this printer. Expires in <b class="mono" style="color:var(--ink)">${m}:${sec}</b></p><div class="btns"><button data-act="lkpair">${icon('refresh')} New code</button></div></div></div>`};
 RES.linkdev=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max_devices||3;
- return `<div class="row sp"><h3>${icon('phone')} Paired phones</h3><span class="pill ${devs.length>=max?'warn':'ok'}">${devs.length} of ${max}</span></div>`+(devs.length?`<div class="ldevs">${devs.map(d=>`<div class="ldev"><div class="ldev-ic">${icon('phone')}</div><div style="flex:1"><b>${esc(d.name||'Phone')}</b><div class="lbl">${esc(d.platform||'')}${d.platform?' · ':''}paired ${lago(d.added)} · last seen ${lago(d.seen)}</div></div>
+ return `<div class="row sp"><h3>${icon('phone')} Paired phones</h3><span class="pill ${devs.length>=max?'warn':'ok'}">${devs.length} of ${max}</span></div>`+(devs.length?`<div class="ldevs">${devs.map(d=>`<div class="ldev">${d.photo?`<img class="ldev-av" src="${esc(api&&api.fileUrl?api.fileUrl('config','fused/'+d.photo):'')}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ldev-av tx',textContent:'${esc((d.name||'P').slice(0,1).toUpperCase())}'}))">`:d.user||d.email?`<div class="ldev-av tx">${esc((d.name||'P').slice(0,1).toUpperCase())}</div>`:`<div class="ldev-ic">${icon('phone')}</div>`}<div style="flex:1;min-width:0"><b>${esc(d.name||'Phone')}</b>${d.user?` <span class="lbl">@${esc(d.user)}</span>`:''}${d.email?`<div class="lbl" style="overflow-wrap:anywhere">${esc(d.email)}</div>`:''}<div class="lbl">${d.user||d.email?'FusedCloud account · ':''}${esc(d.platform||'')}${d.platform?' · ':''}paired ${lago(d.added)} · last seen ${lago(d.seen)}</div></div>
   <select data-chg="lkrole" data-k="${esc(d.key)}" aria-label="Role">${['owner','viewer'].map(r=>`<option value="${r}" ${d.role===r?'selected':''}>${r==='owner'?'Owner (control)':'Viewer (watch)'}</option>`).join('')}</select>
   <button class="danger" data-act="lkrm" data-k="${esc(d.key)}" data-n="${esc(d.name||'this phone')}">${icon('trash')} Remove</button></div>`).join('')}</div>`:`<p class="lbl" style="margin-top:8px">No phones yet. Paired phones stay connected, even when the printer's IP address changes, until you remove them here or in the app.</p>`)};
 RES.linkst=()=>{const v=LV();if(!v)return '';const st={online:['ok','Online from anywhere'],lan:['','Same Wi-Fi only'],connecting:['warn','Connecting…'],off:['','Off']}[v.state]||['',v.state];
@@ -2438,8 +2478,31 @@ RES.about=()=>{loadMcus();const v=(typeof LV==='function'&&LV())||{},vi=S.update
   ${row('Type',kin)}${row('Build volume',mx.length>2?[0,1,2].map(i=>Math.round((mx[i]||0)-Math.max(0,mn[i]||0))).join(' × ')+' mm':'')}${row('Max speed / accel',cset('printer','max_velocity')?Math.round(cset('printer','max_velocity'))+' mm/s · '+Math.round(cset('printer','max_accel')||0)+' mm/s²':'')}
   ${(S.mcus||[]).map(m=>row(m.name==='mcu'?'Main board':'Board '+m.name.replace(/^mcu /,''),[m.chip,m.version].filter(Boolean).join(' · ')||'–')).join('')}
   ${row('Fused OS',vi['fused-os']?.version||'')}${row('Klipper',S.kver||vi.klipper?.version||'')}${row('Moonraker',S.minfo?.moonraker_version||vi.moonraker?.version||'')}${row('Klipper state',S.status.webhooks?.state||'')}</tbody></table>`};
+/* ---- Boards & electronics (Machine page) ---- */
+const BOARD_RX=[[/octopus\s*max/,'BTT Octopus Max EZ'],[/octopus\s*pro/,'BTT Octopus Pro'],[/octopus/,'BTT Octopus'],[/manta\s*m8p/,'BTT Manta M8P'],[/manta\s*m5p/,'BTT Manta M5P'],[/manta/,'BTT Manta'],[/kraken/,'BTT Kraken'],[/skr\s*mini\s*e3/,'BTT SKR Mini E3'],[/skr[\s_-]*3/,'BTT SKR 3'],[/skr\s*pro/,'BTT SKR Pro'],[/ebb\s*36/,'BTT EBB36 toolhead'],[/ebb\s*42/,'BTT EBB42 toolhead'],[/sb\s*2209/,'BTT SB2209 toolhead'],[/sb\s*2240/,'BTT SB2240 toolhead'],[/spider/,'Fysetc Spider'],[/catalyst/,'Fysetc Catalyst'],[/leviathan/,'LDO Leviathan'],[/nitehawk/,'LDO Nitehawk toolhead'],[/fly[\s_-]*super8/,'Mellow Fly Super8'],[/fly[\s_-]*sht/,'Mellow Fly SHT toolhead'],[/mks\s*skipr/,'MKS SKIPR'],[/mks\s*robin/,'MKS Robin'],[/cartographer/,'Cartographer probe'],[/beacon/,'Beacon probe'],[/rp2350/,'RP2350 board'],[/rp2040|pico/,'Raspberry Pi Pico (RP2040)']];
+const boardName=t=>{t=String(t||'').toLowerCase();return (BOARD_RX.find(([r])=>r.test(t))||[])[1]||''};
+async function loadBoardsD(){if(!api||S._brdL)return;S._brdL=true;try{const ms=(S.objects||[]).filter(o=>o==='mcu'||o.startsWith('mcu ')),ts=(S.objects||[]).filter(o=>o.startsWith('temperature_sensor ')),q={webhooks:['state','state_message']};
+ ms.forEach(m=>q[m]=['mcu_version','mcu_constants','last_stats']);ts.forEach(t=>q[t]=['temperature']);const st_=(await api.rpc('printer.objects.query',{objects:q})).status||{};
+ if(S._brdHead==null){S._brdHead='';try{const r=await fetch(api.fileUrl('config','printer.cfg'));S._brdHead=(await r.text()).split('\n').filter(l=>l.trim().startsWith('#')).join('\n')}catch(e){}}
+ let ps={};try{ps=await api.rpc('machine.proc_stats')}catch(e){}
+ const kver=S.kver||'',temps={};for(const t of ts){const c=cset(t)||{};if(String(c.sensor_type||'').toLowerCase()==='temperature_mcu')temps[String(c.sensor_mcu||'mcu')]=st_[t]?.temperature}
+ for(const k of [...ms,...ts])st_[k]={...(S.status[k]||{}),...(st_[k]||{})};
+ S.boards={ks:st_.webhooks||{},host:{cpu_temp:ps.cpu_temp,load:ps.system_cpu_usage?.cpu,throttled:ps.throttled_state?.flags||[]},list:ms.map(m=>{const x=st_[m]||{},c=cset(m)||{},k=x.mcu_constants||{},ls=x.last_stats||{},short=m==='mcu'?'mcu':m.slice(4),ser=String(c.serial||''),can=String(c.canbus_uuid||'');
+  const conn=can?'CAN bus':/klipper_host_mcu/.test(ser)?'Linux host (process)':/by-id\/usb|usb-/.test(ser)?'USB':/^\/dev\/tty/.test(ser)?'UART (serial pins)':ser?'Serial':'';
+  const fw=String(x.mcu_version||''),clean=v=>v.replace(/-dirty$/,''),match=fw&&kver?clean(fw)===clean(kver)||clean(fw).split('-').slice(0,2).join('-')===clean(kver).split('-').slice(0,2).join('-'):null;
+  const sec=short!=='mcu'?S._brdHead.split('\n').filter(l=>l.toLowerCase().includes(short.toLowerCase())).join(' '):'';
+  return {label:m==='mcu'?'Main board':short,board:boardName(ser+' '+sec)||(m==='mcu'?boardName(S._brdHead):'')||(/klipper_host_mcu/.test(ser)?'Raspberry Pi (host MCU)':''),chip:k.MCU||'',clock:k.CLOCK_FREQ?Math.round(k.CLOCK_FREQ/1e6):null,fw,match,conn,port:can||ser,baud:c.baud||c.canbus_speed||null,load:ls.mcu_awake!=null?+(ls.mcu_awake/5*100).toFixed(1):null,retx:ls.bytes_retransmit,inv:ls.bytes_invalid,rtt:ls.srtt!=null?+(ls.srtt*1000).toFixed(2):null,temp:temps[short]??(m==='mcu'?temps.mcu:null),ok:((st_.webhooks||{}).state||kstate())==='ready'&&!!x.last_stats}})};S.boardsT=Date.now()}catch(e){S.boardsErr=e.message}finally{S._brdL=false}refreshRes()}
+RES.boards=()=>{if(!S.boards||Date.now()-(S.boardsT||0)>5000)loadBoardsD();const B=S.boards;if(!B)return '<h3>Boards &amp; electronics</h3><p class="lbl">Reading the boards…</p>';
+ const row=(l,v,mono)=>v===''||v==null?'':`<tr><td class="lbl">${l}</td><td style="text-align:right;overflow-wrap:anywhere"${mono?' class="mono"':''}>${esc(String(v))}</td></tr>`;
+ return `<div class="row sp"><h3>Boards &amp; electronics</h3><span class="lbl">Klipper ${esc(B.ks.state||kstate()||'')}</span></div>`+B.list.map(b=>`<div class="brdd"><div class="row sp" style="gap:8px"><b>${esc(b.label)}${b.board?` <span class="lbl" style="font-weight:500">· ${esc(b.board)}</span>`:''}</b><span class="chip ${b.ok?'ok':'err'}">${b.ok?'Connected':'Not connected'}</span></div>
+  ${b.load!=null?`<div class="row sp" style="margin-top:6px"><span class="lbl">Processor load</span><b>${b.load}%</b></div><div class="bar0"><i style="width:${Math.min(100,b.load)}%;${b.load>40?'background:var(--wa)':''}"></i></div>`:''}
+  <table style="margin-top:6px"><tbody>${row('Chip',b.chip)}${row('Clock',b.clock?b.clock+' MHz':'')}${row('Temperature',b.temp!=null?Math.round(b.temp)+' °C':'')}${row('Firmware',b.fw,1)}${row('Connection',b.conn)}${row('Port',b.port,1)}${row('Speed',b.baud?b.baud+(b.conn==='CAN bus'?' bit/s':' baud'):'')}${row('Round trip',b.rtt!=null?b.rtt+' ms':'')}${row('Resent / bad bytes',b.retx!=null?b.retx+' / '+(b.inv||0):'')}</tbody></table>
+  ${b.match===false?`<p class="note" style="color:var(--wa)">Firmware differs from Klipper on the host (${esc(S.kver||'')}). Flash this board with the same Klipper version.</p>`:''}${(b.retx||0)>0?`<p class="note">Some data had to be resent: check the ${b.conn==='CAN bus'?'CAN wiring and 120 Ω termination':'USB cable and power'} if it keeps growing.</p>`:''}</div>`).join('')+
+  `<div class="brdd"><b>Host computer</b><table style="margin-top:6px"><tbody>${row('CPU load',B.host.load!=null?Math.round(B.host.load)+'%':'')}${row('CPU temperature',B.host.cpu_temp!=null?Math.round(B.host.cpu_temp)+' °C':'')}</tbody></table>${B.host.throttled.length?`<p class="note" style="color:var(--wa)">Throttling: ${esc(B.host.throttled.join(', '))}. Use a stronger 5 V supply or better cooling.</p>`:''}</div>`};
+
 Object.assign(A,{tlrefresh:()=>{S.tl.settings=null;S.tl.err=null;render()},
  tlrender:async()=>{try{S.tl.render={status:'started',progress:0};refreshRes();await api.rpc('machine.timelapse.render');toast('Rendering started','ok')}catch(e){S.tl.render={status:'error',msg:e.message};refreshRes()}},
+ pgback:()=>{if((S._hops||0)>1&&history.length>1)history.back();else location.hash='#dashboard'},
  cpy:async b=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Copied","ok")}catch(e){toast(b.dataset.cp)}},
  tlshare:async b=>{const u=api.fileUrl('timelapse',b.dataset.f);try{const r=await fetch(u),bl=await r.blob(),fl=new File([bl],b.dataset.f.split('/').pop(),{type:bl.type||'video/mp4'});if(navigator.canShare&&navigator.canShare({files:[fl]}))await navigator.share({files:[fl],title:'Timelapse'});else{await navigator.clipboard.writeText(u);toast('Sharing not available here: link copied','ok')}}catch(e){if(e.name!=='AbortError')toast(e.message,'err')}},
  tlcopy:async b=>{try{await navigator.clipboard.writeText(api.fileUrl('timelapse',b.dataset.f));toast('Link copied','ok')}catch(e){toast(e.message,'err')}},
@@ -3061,7 +3124,7 @@ RES.mcfg=()=>{const L=S.cfgList;if(!L)return '<p class="lbl">Loading…</p>';if(
 {const oh=PAGES.machine.html;PAGES.machine.html=()=>S.cfgOpen?oh():`<div class="row sp"><h1>Machine</h1><div class="btns"><button data-act="cfgbackup">${icon('save')} Back up printer.cfg</button></div></div>
  <div class="card" style="margin-top:12px" data-res="msys"></div>
  <div class="cols" style="margin-top:12px"><div class="col"><div class="card"><h3>${icon('spark')} Hardware</h3><div data-res="mhw" style="margin-top:8px"></div></div><div class="card"><h3>${icon('machine')} Services</h3><div data-res="msvc" style="margin-top:6px"></div></div></div>
- <div class="col"><div class="card"><div data-res="about"></div></div><div class="card"><div class="row sp"><h3>${icon('files')} Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><input type="search" placeholder="Search files" data-chg="cfgq" data-live="1" style="margin:8px 0" aria-label="Search config files" value="${esc(S.cfgQ)}"><div data-res="mcfg"></div></div></div></div>`;
+ <div class="col"><div class="card"><div data-res="about"></div></div><div class="card"><div data-res="boards"></div></div><div class="card"><div class="row sp"><h3>${icon('files')} Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><input type="search" placeholder="Search files" data-chg="cfgq" data-live="1" style="margin:8px 0" aria-label="Search config files" value="${esc(S.cfgQ)}"><div data-res="mcfg"></div></div></div></div>`;
  PAGES.machine.live=()=>{if(S.cfgOpen||!api||!S.conn)return;const now=Date.now();if(!S._mt||now-S._mt>4000){S._mt=now;Promise.all([api.rpc('machine.proc_stats').catch(()=>null),api.rpc('machine.system_info').catch(()=>null),api.rpc('server.files.get_directory',{path:'gcodes',extended:false}).catch(()=>null),S.kver?null:api.rpc('printer.info').catch(()=>null)]).then(([p,s,d,i])=>{S.proc=p||S.proc;S.sys=s||S.sys;if(d?.disk_usage)S.disk=d.disk_usage;if(i)S.kver=i.software_version;refreshRes()})}
   refreshRes();
   if(!S.cfgList)api.rpc('server.files.list',{root:'config'}).then(l=>{S.cfgList=l.sort((a,b)=>a.path.localeCompare(b.path));refreshRes()}).catch(e=>{S.cfgErr=e.message;S.cfgList=[];refreshRes()})}}
@@ -3363,5 +3426,5 @@ const onPrinter=defaultUrl().indexOf('fused.local')<0;
 start(onPrinter&&!window.FUSED_DEMO&&!/[?&]demo\b/.test(location.search)?Live(store.get('url',defaultUrl())):Demo());
 }
 </script>
-</body>
+<script>addEventListener('load',()=>{try{(function w(n){if(S.conn||n>40)return document.getElementById('splash')?.classList.add('gone');setTimeout(()=>w(n+1),100)})(0)}catch(e){document.getElementById('splash')?.classList.add('gone')}});setTimeout(()=>document.getElementById('splash')?.classList.add('gone'),4000)</script></body>
 </html>

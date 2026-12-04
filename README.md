@@ -273,6 +273,20 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.17.3 - New branding, safe Z after a power cut, boards, speed-aware time, timelapse
+
+- **New logos**: Fused OS and the **FusedCloud** app each have their own logo. It is used for browser and install icons, the Android launcher, the headers, the loading screen and the first-run screen.
+- **Power-loss recovery: Z is re-measured.** A heavy CoreXY bed (Trident, V0) can slide down while the motors are unpowered, so the saved height is wrong. On resume, Fused OS homes X/Y and probes **beside the print**, at the spot farthest from every part (part outlines are saved during the print). It then sets the true Z and reports how far it had moved. Other modes: Z endstop off the bed, or trust. Settings survive restarts (`FUSED_PLR_SET`). There is an optional power-sense + UPS mode that pauses and holds on a power cut and resumes by itself. Hardware options are in [docs/power_loss.md](docs/power_loss.md).
+- **Boards & electronics**: board model, chip, clock, firmware (with a warning when it differs from Klipper on the host), USB/UART/CAN connection, round-trip time, resent bytes, temperature and the host computer. In the app: Settings › Boards. In Fused OS: the Machine page.
+- **Print time follows speed changes**: the time left, finish time and total combine the slicer estimate, the measured pace and the current speed. Each speed mode shows its predicted time.
+- **Exclude object** is enabled from `fused.cfg`. The app tells you when a file has no labelled objects.
+- **Timelapse in the app**: list, play, save to the phone gallery, share, recording settings. In Fused OS: download, share and copy link.
+- **FusedCloud accounts (optional)**: sign in with Google, GitHub or username + email + password (email verification link). Set your name, username and photo; Fused OS → Connect phone shows each phone's photo, name, @username and login email. Setup: [docs/accounts.md](docs/accounts.md).
+- **Printer information** with a copyable full Printer ID (app and Fused OS); the app's printer photo now comes only from Fused OS.
+- **Belt test follows the printer type** (CoreXY A/B, bed slinger X/Y, delta towers), with matching animations.
+- Added or removed fans, nozzles, sensors and boards are detected after a Klipper restart, in the app and in Fused OS.
+- Fixes: `_FUSED_MAINT` console spam (the macro file was never included); Back button on Fused OS sub-pages; confirmations and pop-ups always on top; Z offset **Save** now really stores the offset.
+
 ## v0.17.0 - Auto-recovery, one-tap app update, hardware auto-detection, faster remote view
 
 - **Fused Revive** (`guard/fused_revive.py`): after a Klipper shutdown, a crashed Klipper or a dead Moonraker the printer recovers by itself, like a Creality K2 or Bambu: FIRMWARE_RESTART, then RESTART, then the klipper and moonraker services. Capped at `revive_max` (6) per hour so a real hardware fault cannot loop; heaters stay off after a restart. Settings in `guard.conf`: `revive`, `revive_grace`, `revive_max`, `revive_sudo` (needs passwordless `sudo systemctl`, as on MainsailOS/Raspberry Pi OS).

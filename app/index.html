@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#05070d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Fused</title>
+<title>FusedCloud</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<script src="firebase-config.js"></script>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* Fused app: same Nova look as the Fused OS dashboard */
 :root{color-scheme:dark;--bg:#05070d;--pn:rgba(16,21,34,.78);--ln:rgba(140,170,255,.14);--ln2:rgba(140,170,255,.08);--ink:#eef3ff;--ink2:#c8d3ee;--mu:#8c99b8;
@@ -24,12 +25,12 @@ button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:rgb
 button:active{transform:scale(.97)}button:disabled{opacity:.4}
 .pri{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#ff2a6d));box-shadow:0 8px 22px -10px var(--ac);color:#fff}
 .danger{color:var(--er)}.estop{background:var(--er);color:#fff;box-shadow:0 0 18px -4px var(--er)}
-input[type=text],input[type=number],input[type=url]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--ln);background:var(--in);padding:0 12px;font-size:16px}
+input[type=text],input[type=number],input[type=url],input[type=email],input[type=password]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--ln);background:var(--in);padding:0 12px;font-size:16px}
 input:focus{outline:0;border-color:var(--ac2);box-shadow:0 0 0 3px rgba(60,200,255,.18)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header.top h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(5,7,13,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--ln2)}
 header.top h1{flex:1;margin:0;font-size:20px;letter-spacing:.06em;font-weight:800;background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--ac2) 70%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo{width:32px;height:32px;border-radius:9px;box-shadow:var(--glow)}
+.logo{width:34px;height:34px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.35);object-fit:contain;background:#fff;flex:none}
 .ib{width:44px;padding:0;background:transparent}
 main{padding:clamp(10px,3vw,16px) clamp(10px,3vw,16px) calc(92px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
 .card{position:relative;border-radius:var(--r);padding:clamp(12px,3.5vw,16px);margin-bottom:12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid transparent;
@@ -273,10 +274,20 @@ header.top{background:var(--hdr)!important}.sh,.qsh{background:var(--bg2)}
 
 .abr{display:grid;grid-template-columns:minmax(96px,38%) 1fr auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--ln2);font-size:14px}.card>b+.abr,.card>.row+.abr{border-top:0}
 .abv{overflow-wrap:anywhere;font-weight:600}.abv.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}.abc{min-height:34px;width:34px;padding:0}.abc .ic{width:16px;height:16px}
-</style>
+
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(60% 50% at 50% 42%,rgba(255,120,30,.16),transparent 70%),var(--bg,#05070d);transition:opacity .45s ease,visibility .45s}#splash.gone{opacity:0;visibility:hidden}#splash img{width:min(46vw,220px);height:auto;filter:drop-shadow(0 10px 30px rgba(255,110,20,.35));animation:splin .7s cubic-bezier(.2,.9,.3,1.2) both}#splash b{font-size:22px;letter-spacing:.02em;color:var(--ink,#fff);animation:splin .7s .1s both}#splash i{display:block;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}#splash i:after{content:'';display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff7a18,#ffb347);animation:splbar 1s ease-in-out infinite}@keyframes splin{from{opacity:0;transform:translateY(10px) scale(.94)}}@keyframes splbar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}html[data-theme=daylight] #splash{background:#f4f6fb;color:#0f172a}@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}.spt{font-style:normal;font-size:11px;font-weight:700;color:var(--ink,#fff);opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}.brd .brdload{margin:10px 0 4px}.brdwarn{margin:8px 0 0;font-size:12px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--wa) 12%,transparent);color:var(--ink,#fff);display:flex;gap:6px;align-items:flex-start}.brdwarn .ic{width:15px;height:15px;flex:none;margin-top:1px;color:var(--wa)}.pill.err{color:var(--er);border-color:color-mix(in srgb,var(--er) 50%,transparent)}
+.av{padding:0;width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:transparent}
+.avimg{border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 60%,transparent)}
+.avtx{border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#ff2a6d))}.avtx .ic{width:55%;height:55%}
+.acc .acchero{display:flex;gap:14px;align-items:center}.avedit{position:relative;cursor:pointer;flex:none}.avedit>span{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}.avedit>span .ic{width:14px;height:14px}
+.accprov{display:grid;gap:8px;margin-top:16px}.accprov button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font-weight:700;background:#fff;color:#1f2937;border:1px solid rgba(0,0,0,.08)}.accprov button:nth-child(2){background:#24292f;color:#fff}
+.accor{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mu);font-size:12px}.accor:before,.accor:after{content:'';flex:1;height:1px;background:var(--ln)}
+.accf{display:block;margin-top:10px}.accf input{display:block;margin-top:4px}.lnk{background:transparent;color:var(--ac);font-weight:600;min-height:36px}
+.accmsg{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ac) 12%,transparent);font-size:13px}
+.sh-out b{color:var(--er)}.sh-out .sh-ic{color:var(--er)}.av0{background:transparent!important;padding:0}</style>
 </head>
-<body>
-<header class="top"><img class="logo" src="icon.svg" alt=""><h1 id="title">FUSED</h1><button class="ib" id="gear" hidden aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib" id="back" hidden aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button></header>
+<body><div id="splash" aria-hidden="true"><img src="logo-mark.png" alt=""><b>FusedCloud</b><i></i></div>
+<header class="top"><img class="logo" src="icon-192.png" alt="FusedCloud"><h1 id="title">FusedCloud</h1><button class="ib av" id="acct" aria-label="Account"></button><button class="ib" id="gear" hidden aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib" id="back" hidden aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button></header>
 <main id="view"></main>
 <button class="pri fab" id="fab"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg>Add printer</button>
 <div id="epops" class="epops"></div>
@@ -310,7 +321,7 @@ async function checkApkUpd(force=false){
   try{const r=await fetch('https://api.github.com/repos/fusedshaped3d/fusedshapedklipper_os/releases/tags/app-latest',{cache:'no-store'});if(r.ok){const m=/app_version=(\d+\.\d+\.\d+)/.exec((await r.json()).body||'');if(m)v=m[1]}}catch(e){}
   if(!v){const r=await fetch('https://raw.githubusercontent.com/fusedshaped3d/fusedshapedklipper_os/main/VERSION',{cache:'no-store'});if(!r.ok)return;v=(await r.text()).trim()}
   store.set('apkChk',Date.now());
-  if(/^\d+\.\d+\.\d+$/.test(v)&&cmpVer(v,APP_VER)>0){S.apkUpd=v;paint();if(!mutedErrs().includes('APP-UPD'))raiseErr('APP-UPD','Fused app v'+v+' is ready. Open Home and tap Update now.','ok')}
+  if(/^\d+\.\d+\.\d+$/.test(v)&&cmpVer(v,APP_VER)>0){S.apkUpd=v;paint();if(!mutedErrs().includes('APP-UPD'))raiseErr('APP-UPD','FusedCloud app v'+v+' is ready. Open Home and tap Update now.','ok')}
   else if(force)toast('App is up to date (v'+APP_VER+')')}catch(e){}
 }
 async function apkInstall(){const U=window.FusedUpdater;if(!U){window.open(APK_URL,'_blank');return}
@@ -586,11 +597,11 @@ addEventListener('online',()=>{for(const c of Object.values(conns))if(!c.ready)c
 function send(p,body){const c=conn(p);if(!c)return toast('This printer has no internet relay set up yet. Open the app on the same Wi-Fi from the printer address.',1);
  const s=JSON.stringify(c.mode==='relay'?{t:'send',to:p.id,body}:{body});c.ready?c.ws.send(s):c.q.push(s)}
 function onReady(c){const mine=printers.filter(p=>conn(p)===c);if(c.mode==='relay'){c.ws.send(JSON.stringify({t:'presence',printers:mine.map(p=>p.id)}));const tk=store.get('pushToken','');if(tk)c.ws.send(JSON.stringify({t:'push_token',token:tk}))}else if(c.lanId)S.online[c.lanId]=true;
- for(const p of mine){op(p,{op:'watch',on:true});const tk=store.get('pushToken','');if(tk)op(p,{op:'push_token',token:tk});op(p,{op:'prefs',mute:mutes()});syncPhoto(p);checkUpd(p)}paint()}
+ for(const p of mine){op(p,{op:'watch',on:true});{const w=accWho();if(w)op(p,w)}const tk=store.get('pushToken','');if(tk)op(p,{op:'push_token',token:tk});op(p,{op:'prefs',mute:mutes()});syncPhoto(p);checkUpd(p)}paint()}
 async function syncPhoto(p){if(S.photo[p.id]==='busy')return;S.photo[p.id]='busy';try{const r=await rpc(p,'printer.photo');if(r&&r.jpeg){const u='data:image/jpeg;base64,'+r.jpeg;S.photo[p.id]=u;store.set('photo.'+p.id,u);paint();return}}catch(e){}S.photo[p.id]=store.get('photo.'+p.id,'')}
 async function checkUpd(p){if(S.upd[p.id]&&Date.now()-S.upd[p.id].t<300000)return;try{const u=await rpc(p,'machine.update.status');const vi=u.version_info||{};const list=Object.entries(vi).filter(([,v])=>v&&v.version&&v.remote_version&&v.version!==v.remote_version);S.upd[p.id]={t:Date.now(),list};paint()}catch(e){}}
 const op=(p,o)=>p.demo?demoOp(p,o):send(p,{kind:'box',box:seal(p,o)});
-/* ---- Demo printer: the whole app works with no hardware (open with ?demo, or "Try a demo printer" on Home) ---- */
+/* ---- Demo printer: the whole app works with no hardware (only for the hosted demo: ?demo or window.FUSED_DEMO) ---- */
 const DEMO={t0:Date.now(),prog:.18,state:'printing',file:'benchy_PLA_1h30m.gcode',ext:[219.6,220],bed:[60,60],fan:.6,speed:1,flow:1,light:.7,z:6.4,watch:false,excl:[],
  files:[['benchy_PLA_1h30m.gcode',5400,13.2],['spotify_keychain_x4.gcode',2280,6.1],['calibration_cube_PETG.gcode',1500,4.4],['phone_case_reno15_TPU.gcode',7800,21.5],['gear_set_ASA_0.2mm.gcode',10260,38.0]],
  hist:[],tools:8};
@@ -654,6 +665,7 @@ async function demoRpc(m,a){const D=DEMO,w=ms=>new Promise(r=>setTimeout(r,ms));
  case 'server.gcode_store':return {gcode_store:['Fused Guard: watching','// Demo printer: 8-tool toolchanger','Fused Maint: due now: Clean and lubricate the linear rails'].map((message,i)=>({message,time:Date.now()/1000-60*(3-i),type:'response'}))};
  case 'printer.gcode.help':return {FUSED_SELFTEST:'Self-test',FUSED_BELT_TEST:'Belt comparison',PID_CALIBRATE:'Heater PID',BED_MESH_CALIBRATE:'Bed mesh',CLEAN_NOZZLE:'Clean the nozzle',LOAD_FILAMENT:'Load filament',UNLOAD_FILAMENT:'Unload filament'};
  case 'machine.timelapse.settings':case 'machine.timelapse.set':D.tl=Object.assign(D.tl||{enabled:true,mode:'layermacro',autorender:true,parkhead:false,hyperlapse_cycle:30,output_framerate:30},m==='machine.timelapse.set'?a:{});return D.tl;
+ case 'printer.boards':return {klipper:{state:'ready',version:'v0.13.0-412-g8f3c'},boards:[{name:'mcu',label:'Main board',board:'BTT Octopus Pro',chip:'stm32h723xx',firmware:'v0.13.0-412-g8f3c',host_version:'v0.13.0-412-g8f3c',fw_matches_host:true,clock_mhz:520,connection:'USB',port:'/dev/serial/by-id/usb-Klipper_stm32h723xx_2A0015-if00',baud:250000,load_pct:+(2+Math.random()*2).toFixed(1),retransmits:0,invalid:0,rtt_ms:.42,temp:41+Math.random(),connected:true},{name:'mcu EBBCan',label:'EBBCan',board:'BTT EBB36 toolhead',chip:'stm32g0b1xx',firmware:'v0.12.0-190-g1a2b',host_version:'v0.13.0-412-g8f3c',fw_matches_host:false,clock_mhz:64,connection:'CAN bus',port:'61755fe321ac',baud:1000000,load_pct:+(5+Math.random()*3).toFixed(1),retransmits:118,invalid:0,rtt_ms:1.1,temp:47,connected:true}],host:{model:'Raspberry Pi 5 Model B',os:'Debian GNU/Linux 12 (bookworm)',cpus:4,memory_gb:8,mem_used_pct:31,load:14,cpu_temp:52,throttled:[]}};
  case 'printer.about':return {printer_id:'DEMO-PRINTER-7Q2M-K9PD',name:'Demo Trident 430',relay:'wss://fused-relay.pheonixlogos3d.workers.dev',lan:'192.168.1.42:7130',phones:2,max_phones:3,fused:'0.17.2',printer:{hostname:'trident',software_version:'v0.13.0-412-g8f3c'},server:{moonraker_version:'v0.9.3-61',klippy_state:'ready'},system:{system_info:{distribution:{name:'Debian GNU/Linux 12 (bookworm)'},cpu_info:{model:'Raspberry Pi 5 Model B',total_memory:8155000}}},mcus:[{name:'mcu',chip:'stm32h723xx',version:'v0.13.0-412'},{name:'mcu EBBCan',chip:'stm32g0b1xx',version:'v0.13.0-412'}],kinematics:new URLSearchParams(location.search).get('kin')||'corexy',max_velocity:500,max_accel:20000,axis_max:[430,430,400],axis_min:[0,0,-5],objects:118,cameras:2};
  case 'machine.timelapse.lastframeinfo':return {count:Math.round(180*D.prog),lastframefile:''};
  case 'machine.timelapse.render':return 'ok';
@@ -703,14 +715,14 @@ function onEvent(p,m){const e=EVT[m.event]||['',m.event];if(m.event==='watch'&&m
  else if(m.event==='klipper_error'||m.event==='print_error'){raiseErr(errCode(m.detail,'FG-201'),m.detail||m.file||e[1],'err')}
  else if(m.event==='watch'){raiseErr('FG-108',m.detail||e[1],e[0]==='err'?'err':'warn')}
  if(mutes().includes(m.event))return;events.unshift({t:Date.now(),pid:p.id,name:p.n||p.id,kind:e[0],title:e[1],detail:m.file||m.detail||''});saveEvents();
- toast(`${p.n||p.id}: ${e[1]}`,e[0]==='err');if('Notification' in window&&Notification.permission==='granted'&&document.hidden)try{new Notification(`${p.n||'Printer'}: ${e[1]}`,{body:m.file||m.detail||'',icon:'icon.svg',tag:p.id})}catch(x){}paint()}
+ toast(`${p.n||p.id}: ${e[1]}`,e[0]==='err');if('Notification' in window&&Notification.permission==='granted'&&document.hidden)try{new Notification(`${p.n||'Printer'}: ${e[1]}`,{body:m.file||m.detail||'',icon:'icon-192.png',tag:p.id})}catch(x){}paint()}
 
 /* =============== pairing =============== */
 let pending=null;
 async function pair(text){let f;try{f=parseQR(text)}catch(e){return toast(e.message,1)}
  if(printers.some(p=>p.id===f.id))return toast('This printer is already in your list.');
  const p={id:f.id,k:f.k,r:f.r,l:f.l,n:f.n||f.id,added:Date.now()};if(!endpoint(p))return toast('This printer has no internet relay yet. Pair it on the same Wi-Fi by opening this app from the printer.',1);
- const proof=await hmac(f.c,PK),name=store.get('name','')||'My phone';
+ const proof=await hmac(f.c,PK),name=(accCached()&&accCached().name)||store.get('name','')||'My phone';
  toast('Connecting to '+p.n+'…');
  const res=await new Promise(res=>{pending={p,done:res};send(p,{kind:'pair',proof,name,platform:/android/i.test(navigator.userAgent)?'android':/iphone|ipad/i.test(navigator.userAgent)?'ios':'web'});setTimeout(()=>res({ok:false,msg:'The printer did not answer. Is it switched on and online?'}),15000)});
  pending=null;
@@ -733,7 +745,7 @@ function scanner(){closeScan();$('#ovl').innerHTML=`<div class="scan"><video id=
 function closeScan(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}clearTimeout(scanT);$('#ovl').innerHTML=''}
 
 /* =============== UI =============== */
-const I={refresh:'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',copy:'M9 9h11v11H9zM5 15H4V4h11v1',back:'M15 18l-6-6 6-6',dl:'M12 3v12M7 10l5 5 5-5M4 21h16',share:'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13',chev:'M9 6l6 6-6 6',grid:'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',fan:'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 10c0-4 1-7 4-7 2 0 3 2 2 4-1 1.6-3.5 2-6 3M14 12c4 0 7 1 7 4 0 2-2 3-4 2-1.6-1-2-3.5-3-6M12 14c0 4-1 7-4 7-2 0-3-2-2-4 1-1.6 3.5-2 6-3M10 12c-4 0-7-1-7-4 0-2 2-3 4-2 1.6 1 2 3.5 3 6',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',print:'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',play:'M6 4l14 8-14 8z',x:'M18 6 6 18M6 6l12 12',stop:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 8h8v8H8z',
+const I={logout:'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11',user:'M20 21a8 8 0 1 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10',edit:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',refresh:'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',copy:'M9 9h11v11H9zM5 15H4V4h11v1',back:'M15 18l-6-6 6-6',dl:'M12 3v12M7 10l5 5 5-5M4 21h16',share:'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13',chev:'M9 6l6 6-6 6',grid:'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',fan:'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 10c0-4 1-7 4-7 2 0 3 2 2 4-1 1.6-3.5 2-6 3M14 12c4 0 7 1 7 4 0 2-2 3-4 2-1.6-1-2-3.5-3-6M12 14c0 4-1 7-4 7-2 0-3-2-2-4 1-1.6 3.5-2 6-3M10 12c-4 0-7-1-7-4 0-2 2-3 4-2 1.6 1 2 3.5 3 6',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',print:'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',play:'M6 4l14 8-14 8z',x:'M18 6 6 18M6 6l12 12',stop:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 8h8v8H8z',
  temp:'M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',trash:'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',cam:'M23 7l-7 5 7 5zM1 5h15v14H1z',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',live:'M3 12h4l3-8 4 16 3-8h4',files:'M4 4h6l2 2h8v14H4z',ctrl:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',ai:'M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4zM19 17l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',hist:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',sys:'M4 4h16v6H4zM4 14h16v6H4zM8 7h0M8 17h0'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24"><path d="${I[k]}"/></svg>`;
 let tt=null;function toast(m,err,cls){clearTimeout(tt);let t=$('.toast');if(!t){t=document.createElement('div');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;tt=setTimeout(()=>t.remove(),4200)}
@@ -753,7 +765,30 @@ function pstate(pid){if(off(pid))return ['','Offline'];if(S.stale&&S.stale[pid])
  return ['','–']}
 const pct=pid=>Math.round((st(pid,'virtual_sdcard','progress')||0)*100);
 const fmtT=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
-const left=pid=>{const p=st(pid,'virtual_sdcard','progress')||0,d=st(pid,'print_stats','print_duration')||0;return p>.01?fmtT(d/p-d):'–'};
+/* ---- Print time estimate that follows speed changes ----
+   Time at speed s scales by f(s) = K + (1-K)/s: most of a print is motion (scales with speed), a part does not
+   (acceleration-limited short moves, minimum layer time, heating, tool changes). We integrate f(s) over the elapsed
+   print time to know how fast the finished part actually ran, learn the real pace vs the slicer estimate, and project
+   the remaining slicer time at the current speed. Without a slicer estimate the measured pace is used alone. */
+const ETA_K=.22,etaF=s=>ETA_K+(1-ETA_K)/Math.max(.1,s||1);
+const ETAH={};
+function etaTrack(key,fn,d,s){if(!fn)return null;let h=ETAH[key];
+ if(!h||h.fn!==fn||d+5<h.d){let saved=null;try{saved=JSON.parse(localStorage.getItem('fused.eta.'+key)||'null')}catch(e){}
+  h=ETAH[key]=saved&&saved.fn===fn&&saved.d<=d+5?saved:{fn,d,F:etaF(s)*d}}       // started watching mid-print: assume the current speed so far
+ if(d>h.d){h.F+=etaF(s)*(d-h.d);h.d=d;if(!h.sv||Date.now()-h.sv>15000){h.sv=Date.now();try{localStorage.setItem('fused.eta.'+key,JSON.stringify({fn:h.fn,d:h.d,F:h.F}))}catch(e){}}}
+ return h}
+/* p: file progress 0..1, d: printed seconds, s: speed factor now (1 = 100%), E: slicer estimate (s) or 0, sAt: speed to project at */
+function etaCalc(key,fn,p,d,s,E,sAt){const h=etaTrack(key,fn,d,s);if(!h||p<.002||d<5)return null;
+ const fAvg=h.d>0?h.F/h.d:etaF(s),d100=d/fAvg;                       // what the finished part would have taken at 100%
+ let rem100;
+ if(E>0){const pace=Math.min(3,Math.max(.4,d100/(E*p))),w=Math.min(1,p/.12);rem100=E*(1-p)*((1-w)+w*pace)}
+ else rem100=d100*(1-p)/p;
+ const rem=rem100*etaF(sAt==null?s:sAt);
+ return {left:rem,total:d+rem,elapsed:d,at:new Date(Date.now()+rem*1000),src:E>0?'slicer':'pace'}}
+
+function etaFor(pid,sAt){const fn=st(pid,'print_stats','filename')||'',m=(S.meta||{})[pid+'/'+fn]||{};
+ return etaCalc(pid,fn,st(pid,'virtual_sdcard','progress')||0,st(pid,'print_stats','print_duration')||0,st(pid,'gcode_move','speed_factor')||1,+m.estimated_time||0,sAt)}
+const left=pid=>{const e=etaFor(pid);return e?fmtT(e.left):'–'};
 const temp=(pid,h)=>{const t=st(pid,h,'temperature'),g=st(pid,h,'target');return t==null?'–':`${Math.round(t)}°${g?' → '+Math.round(g)+'°':''}`};
 function go(v,id){if(v!=='printer'){S.sheet=null;S.qs=null}if(v==='printer'&&id!==S.cur)S.tab='live';S.view=v;S.cur=id||null;if(v==='printer'){const p=cur();if(p){op(p,{op:'watch',on:true});snapLoop();checkUpd(p);loadExtras(p);loadHw(p)}}render();window.scrollTo(0,0)}
 async function loadExtras(p){if(!S.objs[p.id]){try{const o=await rpc(p,'printer.objects.list');const list=o.objects||[];const sensors=list.filter(x=>x.startsWith('temperature_sensor ')||x.startsWith('temperature_fan ')),fans=list.filter(x=>x.startsWith('fan_generic ')||x.startsWith('temperature_fan '));S.objs[p.id]={sensors,fans};if(sensors.length||fans.length){const q={};[...sensors,...fans].forEach(k=>q[k]=null);const res=await rpc(p,'printer.objects.query',{objects:q});S.objs[p.id].data=res.status||{}}}catch(e){}}
@@ -831,7 +866,7 @@ function mmuSheet(gi){const C=MMU_CTX;if(!C)return;const M=C.M,g=M.gates.find(x=
   ${M.sys==='hh'?`<label style="display:flex;grid-template-columns:none;align-items:center;gap:8px"><input type="checkbox" id="mmu-av" style="width:auto" ${g.status!=='empty'?'checked':''}> Filament available in this gate</label>`:''}
   ${C.viewer?'<div class="mmu-sub">This phone can watch only.</div>':`<button class="pri" data-mmusave="${g.i}">Save filament</button>`}</div>`;
  document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()})}
-document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('.spsl input')){const v=+t.value,c=t.closest('.spc');t.style.setProperty('--p',((v-50)/150*100)+'%');const b=c&&c.querySelector('.spv b');if(b)b.textContent=v}});
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('.spsl input')){const v=+t.value,c=t.closest('.spc');t.style.setProperty('--p',((v-50)/150*100)+'%');const b=c&&c.querySelector('.spv b');if(b)b.textContent=v;const dd=c&&c.querySelector('.spdesc'),pp=cur();if(dd&&pp){const tx=spPreview(pp.id,v);if(tx)dd.textContent=tx}}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-mmug],[data-mmua],[data-mmux],[data-mmumat],[data-mmusw],[data-mmusave]');if(!t||!MMU_CTX)return;e.stopPropagation();const C=MMU_CTX,M=C.M;
  if(t.dataset.mmug!=null){mmuSheet(t.dataset.mmug);return}
  if(t.dataset.mmux!=null){t.closest('.mmu-ov')?.remove();return}
@@ -895,8 +930,8 @@ function printStage(id){const ps=st(id,'print_stats','state'),msg=st(id,'display
  if(ng>0&&nt<ng-3)return 'Preheating nozzle…';if(bg>0&&bt<bg-3)return 'Preheating bed…';return 'Idle · Ready'}
 function home(){const swB=S.swUpd?`<div class="card ota"><div class="row sp"><b>App update ready</b><button class="pri" style="min-height:34px;padding:0 12px;font-size:13px" id="swreload">Reload</button></div></div>`:'';
  const apkB=S.apkUpd?`<div class="card ota"><div class="row sp"><b>App update v${esc(S.apkUpd)}</b><button class="pri" data-apkupd ${S.apkBusy!=null?'disabled':''}>${S.apkBusy!=null?(S.apkBusy>=100?'Opening…':'Downloading '+S.apkBusy+'%'):'Update now'}</button></div><div class="lbl" style="margin-top:4px">Installed v${APP_VER} → new v${esc(S.apkUpd)}. Your printers and settings are kept.</div>${S.apkBusy>0?`<div class="bar"><b style="width:${S.apkBusy}%"></b></div>`:''}</div>`:'';
- if(!printers.length)return swB+apkB+`<div class="card empty">${ic('print')}<h2 style="margin:10px 0 4px">Add your first printer</h2><button class="pri" data-demo style="margin:6px 0 10px">Try a demo printer</button><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
-  <label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel"></div>`;
+ if(!printers.length)return swB+apkB+`<div class="card empty"><img src="logo-mark.png" alt="FusedCloud" style="width:120px;height:auto;margin:4px auto 0;display:block;filter:drop-shadow(0 8px 24px rgba(255,110,20,.3))"><h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
+  ${accCached()&&accCached().name?`<div class="row" style="gap:10px;margin:16px 0 0;text-align:left;flex-wrap:nowrap">${avatar(36)}<div class="lbl" style="font-size:13px">Printers will show <b>${esc(accCached().name)}</b>${accCached().user?' (@'+esc(accCached().user)+')':''} for this phone.</div></div>`:`${accOn()?`<button class="lnk" id="acct2" data-acc-open style="margin-top:6px">${ic('user')} Sign in (optional) to show your name and photo</button>`:''}<label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel">`}</div>`;
  const otas=printers.map(otaBanner).join('');
  const fbar=printers.length>1?`<div class="row sp" style="margin-bottom:10px"><span class="lbl">Printers (${printers.length})</span><button id="farmtog" style="min-height:34px;padding:0 12px;font-size:13px">${S.farmGrid?'List view':'Farm grid'}</button></div>`:'';
  const cards=printers.map(p=>{const s=pstate(p.id),on=S.online[p.id],pr=pct(p.id),printing=!off(p.id)&&['Printing','Paused','Heating'].includes(s[1]),img=pImg(p.id);
@@ -958,7 +993,7 @@ function tempChartSvg(id){
  const pts=k=>h.map((x,i)=>`${(i/(h.length-1))*W},${H-(x[k]/mx)*(H-8)-4}`).join(' ');
  return `<div class="card"><div class="row sp" style="margin-bottom:6px"><b>Temperature Curve</b><span class="lbl"><span style="color:var(--ac)">● Nozzle</span> · <span style="color:var(--ac2)">● Bed</span></span></div><svg class="tchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts('n')}"/><polyline fill="none" stroke="var(--ac2)" stroke-width="2" points="${pts('b')}"/></svg></div>`}
 
-const etaClock=pid=>{const p=st(pid,'virtual_sdcard','progress')||0,d=st(pid,'print_stats','print_duration')||0;if(p<.01)return '–';const t=new Date(Date.now()+(d/p-d)*1000);return t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+const etaClock=pid=>{const e=etaFor(pid);return e?e.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'–'};
 function progressCard(p){if(S.starting&&S.starting.pid===p.id)return startCard(p);const id=p.id,ps=st(id,'print_stats','state')||'standby',fn=st(id,'print_stats','filename')||'',pr=pct(id),viewer=S.role[id]==='viewer',active=['printing','paused'].includes(ps),k=id+'/'+fn;
  if(fn&&!(k in S.thumbs))thumb(p,fn);const th=S.thumbs[k];const s=pstate(id),gl=st(id,'gcode_macro _FUSED_GUARD','score'),gs=typeof gl==='number'?Math.round(gl*100):null;
  const stop=S.stopping&&S.stopping.pid===id?S.stopping:null;
@@ -969,7 +1004,7 @@ function progressCard(p){if(S.starting&&S.starting.pid===p.id)return startCard(p
   <div style="flex:1;min-width:0"><div class="row sp" style="flex-wrap:nowrap;gap:8px"><b class="pfn">${esc(fn.split('/').pop()||'Print')}</b><span class="pill ${s[0]}">${stop?'Stopping':s[1]}</span></div>
    <div class="lbl" style="margin-top:2px">${stop?esc(stop.step):done?'Finished in '+fmtT(st(id,'print_stats','print_duration')):bad?(ps==='cancelled'?'Cancelled':'Stopped with an error'):esc(printStage(id))}</div></div></div>
   <div class="pbig"><div class="pbar ${ps==='printing'&&!stop?'run':''}"><b style="width:${done?100:pr}%"></b></div><div class="row sp pnums"><b class="ppct">${done?100:pr}<small>%</small></b><span class="lbl">${active?`Layer <b>${layer(id)}</b>`:''}</span></div></div>
-  ${active?`<div class="stats pstats"><div><span class="lbl">Time left</span><b>${left(id)}</b></div><div><span class="lbl">Finishes</span><b>${etaClock(id)}</b></div><div><span class="lbl">Elapsed</span><b>${fmtT(st(id,'print_stats','print_duration'))}</b></div></div>`:''}
+  ${active?`<div class="stats pstats"><div><span class="lbl">Time left</span><b>${left(id)}</b></div><div><span class="lbl">Finishes</span><b>${etaClock(id)}</b></div><div><span class="lbl">Elapsed</span><b>${fmtT(st(id,'print_stats','print_duration'))}</b></div><div><span class="lbl">Total</span><b>${(e=>e?fmtT(e.total):'–')(etaFor(id))}</b></div></div>`:''}
   ${active&&gs!=null?`<div class="aimeter"><span class="lbl">AI failure risk</span><div class="aibar"><b style="width:${Math.min(100,gs)}%;background:${gs>60?'var(--er)':gs>30?'var(--wa)':'var(--ok)'}"></b></div><b>${gs<30?'Looks good':gs<60?'Watching':'High'}</b></div>`:''}
   ${active&&!viewer&&!stop?`<div class="grid2 pbtns">${ps==='paused'?`<button class="pri" data-pact="resume">${ic('play')} Resume</button>`:`<button data-pact="pause">${ic('pause')} Pause</button>`}<button class="danger" data-pact="stop">${ic('x')} Stop</button></div>`:''}
   ${stop?`<div class="stopsteps">${['Stopping the print','Parking the toolhead','Cooling down'].map((t,i)=>`<div class="${stop.i>i?'ok':stop.i===i?'now':''}"><i></i>${t}</div>`).join('')}</div>`:''}
@@ -991,7 +1026,7 @@ function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='v
 return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'&&camList(id).length>1&&store.get('camGrid.'+id,false)?camGridH(id):''}${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam ${camList(id).length>1&&store.get('camGrid.'+id,false)?'gridhide':''}" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${camBadge(id)}</span><button id="savecam" class="camsave">Save photo</button>${camStrip(id)}`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${progressCard(p)}${plrCard}${guardCard(id)}${healthCard(id)}
  ${speedCard(p)}${quickTiles(p)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
- ${(printing||paused)&&!viewer?`<div class="card"><div class="row sp" style="gap:10px;flex-wrap:nowrap"><label class="sw" style="padding:0;flex:1"><span><b>AI detection</b> <span class="lbl">${gOn?esc(gSt):'Off'}</span></span><input type="checkbox" id="aitog" ${gOn?'checked':''}></label></div>${(st(id,'exclude_object','objects')||[]).length?`<button id="exbtn" style="width:100%;margin-top:10px">${ic('x')} Exclude an object (${(st(id,'exclude_object','excluded_objects')||[]).length}/${(st(id,'exclude_object','objects')||[]).length} excluded)</button>`:''}</div>`:''}
+ ${(printing||paused)&&!viewer?`<div class="card"><div class="row sp" style="gap:10px;flex-wrap:nowrap"><label class="sw" style="padding:0;flex:1"><span><b>AI detection</b> <span class="lbl">${gOn?esc(gSt):'Off'}</span></span><input type="checkbox" id="aitog" ${gOn?'checked':''}></label></div>${!(st(id,'exclude_object','objects')||[]).length?`<p class="lbl" style="margin:10px 0 0;font-size:12px">${ic('info')} Exclude object isn't available for this file. Turn on <b>Label objects</b> in your slicer (Orca / Prusa / SuperSlicer / Cura) for the next print.</p>`:''}${(st(id,'exclude_object','objects')||[]).length?`<button id="exbtn" style="width:100%;margin-top:10px">${ic('x')} Exclude an object (${(st(id,'exclude_object','excluded_objects')||[]).length}/${(st(id,'exclude_object','objects')||[]).length} excluded)</button>`:''}</div>`:''}
  ${viewer?`<div class="card lbl">This phone can watch only. The printer owner can give it control on the printer's Connect phone page.</div>`:''}
  <div class="card"><div class="seg seg-in">${[['temp','Temperature'],['motion','Motion']].map(([k,t])=>`<button data-chart="${k}" class="${(S.chart||'temp')===k?'on':''}">${t}</button>`).join('')}</div>${(S.chart||'temp')==='temp'?tempChartSvg(id).replace(/^<div class="card">/,'<div>'):motionCard(id).replace(/^<div class="card">/,'<div>')}</div>
  ${hwLine(id)}`}
@@ -1174,8 +1209,8 @@ function sysTab(p){const Y=S.sys[p.id],viewer=S.role[p.id]==='viewer',ep=endpoin
  if(Y.err)return `<div class="card lbl">Could not load system info: ${esc(Y.err)} <button data-reload="sys">Try again</button></div>`;
  const cpu=Y.ps.system_cpu_usage||{},mem=Y.ps.system_memory||{},vi=Y.up.version_info||{};
  const upd=Object.entries(vi).filter(([,v])=>v&&v.version&&v.remote_version&&v.version!==v.remote_version);
- return `${otaBanner(p)}<div class="card"><div class="row sp"><b>Printer Photo (Home Sync)</b><button class="ib" data-reload="sys" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button></div>
-  <div class="row" style="margin-top:10px">${img?`<img class="thumb" src="${img}" alt="">`:`<span class="thumb" style="display:grid;place-items:center">${ic('print')}</span>`}<div style="flex:1"><div class="lbl">Auto-synced from Fused OS for the home screen.</div>${viewer?'':`<button style="margin-top:8px" id="pphotobtn">Upload printer photo</button><input type="file" id="pphotoin" accept="image/*" hidden>`}</div></div></div>
+ return `${otaBanner(p)}<div class="card"><div class="row sp"><b>Printer photo</b><button class="ib" data-reload="sys" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button></div>
+  <div class="row" style="margin-top:10px">${img?`<img class="thumb" src="${img}" alt="">`:`<span class="thumb" style="display:grid;place-items:center">${ic('print')}</span>`}<div style="flex:1"><div class="lbl">Synced automatically from Fused OS. To change it, set the printer photo in Fused OS (Settings › Printer photo); it updates here by itself.</div></div></div></div>
  <div class="card"><b>Cloud &amp; Updates</b>
   <p class="lbl" style="margin:6px 0">Mode: <b style="color:var(--ok)">${ep.mode==='relay'?'Worldwide Cloud Relay':'Local LAN'}</b> · E2E Encrypted (NaCl)</p>
   <div class="stats"><div><span class="lbl">CPU</span><b>${cpu.cpu!=null?Math.round(cpu.cpu)+'%':'–'}</b></div><div><span class="lbl">Memory</span><b>${mem.total?Math.round((mem.used||0)/1024)+' MB':'–'}</b></div><div><span class="lbl">Updates</span><b>${upd.length}</b></div></div>
@@ -1196,11 +1231,12 @@ function ctrlPaged(p){const id=p.id,cards=splitCards(ctrlTab(p)+(()=>{const h=S.
  return `<div class="seg" role="tablist">${CTRL_GROUPS.filter(([k])=>by[k]).map(([k,t])=>`<button role="tab" data-ctrlg="${k}" class="${g===k?'on':''}" aria-selected="${g===k}">${t}</button>`).join('')}</div>${(by[g]||by[Object.keys(by)[0]]).join('')}`}
 function calibPaged(p){return splitCards(calibTab(p)).filter(c=>!/^AI Detection|^AI photos|^Console|^Terminal|^Macros/i.test(c.t)).map(c=>c.h).join('')}
 // ---- Settings sheet
-const SET_PAGES=[['printer','Printer','print','Photo, name, ID, connection, remove'],['system','System & updates','sys','Updates, CPU, restart Klipper / Moonraker'],['maint','Maintenance','hist','Service reminders from real use'],['ai','AI & safety','ai','AI Guard, checks, alert photos'],
- ['notif','Notifications','bell','What sends a notification'],['console','Console & macros','ctrl','Send G-code, run macros, history'],['diag','Diagnostics','info','Error codes and log'],['app','Theme & app','grid','Colour theme, version, updates, demo printer']];
+const SET_PAGES=[['printer','Printer','print','Photo, name, ID, connection, remove'],['boards','Boards & electronics','sys','Main board, toolhead board, firmware, connection'],['system','System & updates','sys','Updates, CPU, restart Klipper / Moonraker'],['maint','Maintenance','hist','Service reminders from real use'],['ai','AI & safety','ai','AI Guard, checks, alert photos'],
+ ['notif','Notifications','bell','What sends a notification'],['console','Console & macros','ctrl','Send G-code, run macros, history'],['diag','Diagnostics','info','Error codes and log'],['app','Theme & app','grid','Colour theme, version, updates']];
 function setPage(p,k){const id=p.id,sys=()=>splitCards(sysTab(p)),pick=(cs,r)=>cs.filter(c=>r.test(c.t)).map(c=>c.h).join('');
  switch(k){
   case 'printer':return pick(sys(),/^Printer Photo/)+aboutCards(p)+`<div class="card"><button class="danger" data-remove style="width:100%">${ic('trash')} Remove this printer from the app</button></div>`;
+  case 'boards':return boardsPage(p);
   case 'system':{const cs=sys();return (cs.filter(c=>/Cloud|Updates|update/i.test(c.t)||!c.t).map(c=>c.h).join(''))||cs.map(c=>c.h).join('')}
   case 'maint':return maintCard(p);
   case 'ai':return splitCards(calibTab(p)).filter(c=>/^AI Detection|^AI photos/i.test(c.t)).map(c=>c.h).join('');
@@ -1208,13 +1244,13 @@ function setPage(p,k){const id=p.id,sys=()=>splitCards(sysTab(p)),pick=(cs,r)=>c
   case 'console':return consoleTab(p);
   case 'diag':return pick(sys(),/^Diagnostics/);
   case 'app':return `<div class="card"><b>Theme</b><div class="themes" style="margin-top:10px">${[['nova','Nova','#05070d','#ff4f00','#3cc8ff'],['ocean','Ocean','#05070d','#2f7dff','#36e0ff'],['emerald','Emerald','#05070d','#10b981','#a3e635'],['violet','Violet','#05070d','#8b5cf6','#f472b6'],['graphite','Graphite','#0b0b0c','#e5e7eb','#9ca3af'],['daylight','Daylight','#f4f6fb','#ff5a14','#0ea5e9']].map(([k,t,bg,a,b])=>`<button class="thm ${(store.get('theme','nova'))===k?'on':''}" data-theme="${k}"><i><b style="background:${bg};outline:1px solid rgba(128,128,128,.4)"></b><b style="background:${a}"></b><b style="background:${b}"></b></i><span>${t}</span></button>`).join('')}</div></div><div class="card"><div class="stats"><div><span class="lbl">App version</span><b>v${APP_VER}</b></div><div><span class="lbl">Printers</span><b>${printers.length}</b></div><div><span class="lbl">Notifications</span><b>${NATIVE?'Native':'In app'}</b></div></div>
-   <div class="grid2" style="margin-top:12px"><button data-appchk>Check for app update</button>${printers.some(x=>x.demo)?'<button data-demorm>Remove demo printer</button>':'<button data-demo>Add demo printer</button>'}</div>
+   <div class="grid2" style="margin-top:12px"><button data-appchk>Check for app update</button>${printers.some(x=>x.demo)?'<button data-demorm>Remove demo printer</button>':''}</div>
    <p class="lbl" style="margin:10px 0 0">Fused by PHEONIXLOGOS 3D · Klipper, Moonraker and Fused OS.</p></div>`;
   default:return ''}}
 function sheetHTML(){const p=cur(),k=S.sheet;if(!p||!k)return '';const pg=SET_PAGES.find(x=>x[0]===k);
  return `<div class="sh-bg" data-shx></div><section class="sh" role="dialog" aria-label="Settings"><div class="sh-grab"></div>
   <div class="sh-top">${k==='menu'?`<span class="sh-t">Settings</span>`:`<button class="ib" data-shk="menu" aria-label="Back">${ic('back')}</button><span class="sh-t">${esc(pg?pg[1]:'')}</span>`}<button class="ib" data-shx aria-label="Close">${ic('x')}</button></div>
-  <div class="sh-body">${k==='menu'?`<div class="sh-who"><b>${esc(p.n||p.id)}</b><span class="lbl">${esc(pstate(p.id)[1])}</span></div><div class="sh-list">${SET_PAGES.map(([k,t,i,d])=>`<button class="sh-it" data-shk="${k}"><span class="sh-ic">${ic(i)}</span><span class="sh-tx"><b>${t}</b><span>${d}</span></span><span class="sh-ch">${ic('chev')}</span></button>`).join('')}</div>`:setPage(p,k)}</div></section>`}
+  <div class="sh-body">${k==='menu'?`<div class="sh-who"><b>${esc(p.n||p.id)}</b><span class="lbl">${esc(pstate(p.id)[1])}</span></div><div class="sh-list">${SET_PAGES.map(([k,t,i,d])=>`<button class="sh-it" data-shk="${k}"><span class="sh-ic">${ic(i)}</span><span class="sh-tx"><b>${t}</b><span>${d}</span></span><span class="sh-ch">${ic('chev')}</span></button>`).join('')}</div>${accMenu()}`:setPage(p,k)}</div></section>`}
 function paintSheet(){let el=document.getElementById('sheet');const h=S.view==='printer'?sheetHTML():'';
  if(!h){if(el&&!el.classList.contains('leaving')){el.classList.add('leaving');setTimeout(()=>el.remove(),220)}return}
  if(!el||el.classList.contains('leaving')){el?.remove();el=document.createElement('div');el.id='sheet';document.body.appendChild(el);el.innerHTML=h;el._k=S.sheet;document.body.classList.add('noscroll');return}
@@ -1339,14 +1375,124 @@ function aboutCards(p){const id=p.id,A=ABOUT[id];if(!A||(!A.d&&!A.err&&!A.loadin
  <div class="card"><b>Software</b>${row('Fused OS',d.fused?'v'+d.fused.replace(/^v/,''):'')}${row('Klipper',pi.software_version||'')}${row('Moonraker',sv.moonraker_version||'')}${row('Klipper state',sv.klippy_state||'')}${row('Operating system',(si.distribution||{}).name||'')}${row('Computer',(si.cpu_info||{}).model||(si.cpu_info||{}).processor||'')}${row('Memory',(si.cpu_info||{}).total_memory?Math.round((si.cpu_info||{}).total_memory/1024/1024*10)/10+' GB':'')}${row('This app','v'+APP_VER)}
   ${loading}${A&&A.err&&!A.d?`<p class="lbl" style="margin:6px 0 0">Some details need the printer updated to Fused OS 0.17.2.</p>`:''}<button data-about="1" style="width:100%;margin-top:10px">${ic('refresh')} Refresh</button></div>`}
 
+/* ---- Settings › Boards & electronics ---- */
+const BRD={};
+async function loadBoards(p,force){const B=BRD[p.id];if(B&&(B.loading||(!force&&Date.now()-B.t<5000)))return;BRD[p.id]={...(B||{}),loading:true};
+ try{BRD[p.id]={d:await rpc(p,'printer.boards'),t:Date.now()}}catch(e){BRD[p.id]={err:e.message,t:Date.now(),d:B&&B.d}}paintSheet()}
+function boardsPage(p){const id=p.id,B=BRD[id];loadBoards(p);if(S.sheet==='boards'&&!S._brdTk)S._brdTk=setInterval(()=>{if(S.sheet!=='boards'||!cur()){clearInterval(S._brdTk);S._brdTk=null;return}loadBoards(cur())},5000);
+ if(!B||(!B.d&&!B.err))return '<div class="card"><div class="spin"></div><p class="lbl" style="text-align:center">Reading the boards…</p></div>';
+ if(!B.d)return `<div class="card"><b>Couldn't read the boards</b><p class="lbl">${esc(B.err||'')}. This needs the printer on Fused OS 0.17.3 or newer.</p><button data-brd="1">${ic('refresh')} Try again</button></div>`;
+ const d=B.d,row=(l,v,cls)=>v===''||v==null?'':`<div class="abr"><span class="lbl">${l}</span><span class="abv ${cls||''}">${esc(String(v))}</span><span></span></div>`,k=d.klipper||{};
+ const head=`<div class="card"><div class="row sp"><b>Klipper</b><span class="pill ${k.state==='ready'?'ok':'warn'}">${esc(k.state||'unknown')}</span></div>${k.state!=='ready'&&k.message?`<p class="lbl" style="margin:6px 0 0">${esc(k.message)}</p>`:''}${row('Host software',k.version)}</div>`;
+ const card=b=>{const ok=b.connected,fw=b.fw_matches_host,ld=b.load_pct,bad=(b.retransmits||0)>0||(b.invalid||0)>0;
+  return `<div class="card brd"><div class="row sp" style="flex-wrap:nowrap;gap:10px"><div style="min-width:0"><b>${esc(b.label)}</b><div class="lbl" style="font-size:12.5px">${esc(b.board||b.chip||'Controller')}</div></div><span class="pill ${ok?'ok':'err'}">${ok?'Connected':'Not connected'}</span></div>
+  ${ld!=null?`<div class="brdload"><div class="row sp"><span class="lbl">Processor load</span><b>${ld}%</b></div><div class="pbar"><b style="width:${Math.min(100,ld)}%;${ld>40?'background:var(--wa)':''}"></b></div></div>`:''}
+  ${row('Board',b.board)}${row('Chip',b.chip)}${row('Clock',b.clock_mhz?b.clock_mhz+' MHz':'')}${row('Temperature',b.temp!=null?Math.round(b.temp)+' °C':'')}
+  ${row('Firmware',b.firmware,'mono')}${fw===false?`<p class="brdwarn">${ic('info')} Firmware differs from Klipper on the host (${esc(b.host_version)}). Flash this board with the same Klipper version to avoid "MCU protocol" errors.</p>`:fw?`<p class="lbl" style="margin:4px 0 0;font-size:12px;color:var(--ok)">Firmware matches Klipper on the host.</p>`:''}
+  ${row('Connection',b.connection)}${row('Port',b.port,'mono')}${row('Speed',b.baud?b.baud+(b.connection==='CAN bus'?' bit/s':' baud'):'')}${row('Round trip',b.rtt_ms!=null?b.rtt_ms+' ms':'')}${row('Resent bytes',b.retransmits!=null?String(b.retransmits):'')}${row('Bad bytes',b.invalid!=null?String(b.invalid):'')}
+  ${bad?`<p class="brdwarn">${ic('info')} Some data had to be resent. If this keeps growing, check the ${b.connection==='CAN bus'?'CAN wiring and 120 Ω termination':'USB cable and power'}.</p>`:''}</div>`};
+ const h=d.host||{},host=`<div class="card"><b>Host computer</b>${row('Model',h.model)}${row('Operating system',h.os)}${row('CPU cores',h.cpus)}${row('Memory',h.memory_gb?h.memory_gb+' GB'+(h.mem_used_pct!=null?' ('+h.mem_used_pct+'% used)':''):'')}${row('CPU load',h.load!=null?Math.round(h.load)+'%':'')}${row('CPU temperature',h.cpu_temp!=null?Math.round(h.cpu_temp)+' °C':h.temp!=null?Math.round(h.temp)+' °C':'')}
+  ${(h.throttled||[]).length?`<p class="brdwarn">${ic('info')} Power or heat throttling: ${esc(h.throttled.join(', '))}. Use a stronger 5 V supply or better cooling.</p>`:''}</div>`;
+ return head+(d.boards||[]).map(card).join('')+host+`<p class="lbl" style="text-align:center;font-size:12px">Updates every 5 seconds</p>`}
+
+/* ================= FusedCloud account (optional): Google, GitHub, email + password with email verification =================
+   Uses Firebase Authentication + Firestore (users/{uid}, usernames/{name}). The app works the same without an account;
+   signing in sets your name and photo, which every paired printer shows in Fused OS → Connect phone. */
+const ACC={ready:false,err:'',busy:false,tab:'in',user:null,prof:null,msg:''};
+const accOn=()=>!!(window.FUSED_FB&&window.FUSED_FB.apiKey);
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(s)})}
+async function accInit(){if(ACC.ready||ACC.loading||!accOn())return;ACC.loading=true;
+ try{for(const f of ['app','auth','firestore'])if(!(window.firebase&&(f==='app'||firebase[f])))await loadScript('vendor/firebase-'+f+'-compat.js');
+  if(!firebase.apps.length)firebase.initializeApp(window.FUSED_FB);ACC.auth=firebase.auth();ACC.db=firebase.firestore();
+  ACC.auth.onAuthStateChanged(async u=>{ACC.user=u;ACC.prof=null;if(u){try{const d=await ACC.db.collection('users').doc(u.uid).get();ACC.prof=d.exists?d.data():null}catch(e){}
+    if(!ACC.prof&&u.emailVerified!==false){let ph='';if(u.photoURL)try{const r=await fetch(u.photoURL);ph=await accPhoto(await r.blob())}catch(e){}ACC.prof={name:u.displayName||(u.email||'').split('@')[0],username:'',photo:ph};try{await ACC.db.collection('users').doc(u.uid).set(ACC.prof,{merge:true})}catch(e){}}
+    store.set('acct',{name:accName(),user:ACC.prof?.username||'',email:u.email||'',photo:ACC.prof?.photo||''});accAnnounce()}else{store.set('acct',null)}
+   ACC.ready=true;paint()});
+ }catch(e){ACC.err=e.message}finally{ACC.loading=false;paint()}}
+const accName=()=>(ACC.prof&&ACC.prof.name)||(ACC.user&&(ACC.user.displayName||(ACC.user.email||'').split('@')[0]))||'';
+const accCached=()=>store.get('acct',null);
+/* tell every connected printer who this phone belongs to (shown in Fused OS) */
+const accWho=()=>{const a=accCached();return a&&a.name?{op:'whoami',name:a.name,user:a.user||'',email:a.email||'',photo:a.photo||''}:null};
+function accAnnounce(){const w=accWho();for(const p of printers)if(!p.demo&&conn(p))op(p,w||{op:'whoami',name:'',user:'',email:'',photo:''})}
+const NATIVE_AUTH=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.FirebaseAuthentication;
+async function accProvider(kind){await accInit();if(!ACC.auth)throw new Error(ACC.err||'Sign-in is not set up on this app');const fa=NATIVE_AUTH();
+ if(fa){const r=kind==='google'?await fa.signInWithGoogle():await fa.signInWithGithub(),c=r.credential||{};
+  const cred=kind==='google'?firebase.auth.GoogleAuthProvider.credential(c.idToken||null,c.accessToken||null):firebase.auth.GithubAuthProvider.credential(c.accessToken);
+  return ACC.auth.signInWithCredential(cred)}
+ const pv=kind==='google'?new firebase.auth.GoogleAuthProvider():new firebase.auth.GithubAuthProvider();
+ try{return await ACC.auth.signInWithPopup(pv)}catch(e){if(/popup|operation-not-supported/i.test(e.code||e.message))return ACC.auth.signInWithRedirect(pv);throw e}}
+const UNAME=/^[a-z0-9_.]{3,20}$/;
+async function accRegister(username,email,pass){await accInit();username=username.trim().toLowerCase();
+ if(!UNAME.test(username))throw new Error('Username: 3–20 letters, numbers, _ or .');if(pass.length<8)throw new Error('Password: at least 8 characters');
+ const taken=await ACC.db.collection('usernames').doc(username).get();if(taken.exists)throw new Error('That username is taken');
+ const cr=await ACC.auth.createUserWithEmailAndPassword(email.trim(),pass),u=cr.user;
+ await ACC.db.runTransaction(async tx=>{const ref=ACC.db.collection('usernames').doc(username);if((await tx.get(ref)).exists)throw new Error('That username was just taken');tx.set(ref,{uid:u.uid});tx.set(ACC.db.collection('users').doc(u.uid),{name:username,username,photo:''},{merge:true})});
+ await u.updateProfile({displayName:username});await u.sendEmailVerification();ACC.prof={name:username,username,photo:''};}
+async function accSetProfile(ch){const u=ACC.user;if(!u)return;const next={...(ACC.prof||{}),...ch};
+ if(ch.username!=null&&ch.username!==(ACC.prof||{}).username){const n=ch.username.trim().toLowerCase();if(!UNAME.test(n))throw new Error('Username: 3–20 letters, numbers, _ or .');
+  await ACC.db.runTransaction(async tx=>{const ref=ACC.db.collection('usernames').doc(n);const d=await tx.get(ref);if(d.exists&&d.data().uid!==u.uid)throw new Error('That username is taken');if(!d.exists)tx.set(ref,{uid:u.uid});const old=(ACC.prof||{}).username;if(old)tx.delete(ACC.db.collection('usernames').doc(old))});next.username=n}
+ await ACC.db.collection('users').doc(u.uid).set(next,{merge:true});if(ch.name)await u.updateProfile({displayName:ch.name});ACC.prof=next;store.set('acct',{name:accName(),user:next.username||'',email:u.email||'',photo:next.photo||''});accAnnounce();paint()}
+function accPhoto(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),S2=256,k=Math.min(im.width,im.height);c.width=c.height=S2;c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S2,S2);ok(c.toDataURL('image/jpeg',.82));URL.revokeObjectURL(im.src)};im.onerror=()=>no(new Error('Not an image'));im.src=URL.createObjectURL(file)})}
+function avatar(sz){const a=accCached(),n=(a&&a.name)||'';const ph=(ACC.prof&&ACC.prof.photo)||(a&&a.photo);
+ return ph?`<img class="avimg" src="${esc(ph)}" alt="" style="width:${sz}px;height:${sz}px">`:n?`<span class="avtx" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${esc(n.slice(0,1).toUpperCase())}</span>`:`<span class="avtx" style="width:${sz}px;height:${sz}px">${ic('user')}</span>`}
+function accountView(){if(!accOn())return `<div class="card"><b>Accounts aren't set up in this build</b><p class="lbl" style="margin:6px 0 0">You can keep using FusedCloud without an account. The app owner turns accounts on by adding the Firebase web settings (see docs/accounts.md).</p></div>`;
+ if(!ACC.ready){accInit();return '<div class="card"><div class="spin"></div><p class="lbl" style="text-align:center">Loading…</p></div>'}
+ const u=ACC.user,busy=ACC.busy?'disabled':'';
+ if(u&&u.providerData.some(x=>x.providerId==='password')&&!u.emailVerified)return `<div class="card acc"><div class="acchero">${avatar(64)}<div><b style="font-size:18px">Check your email</b><div class="lbl">We sent a verification link to <b>${esc(u.email)}</b>. Open it, then come back here.</div></div></div>
+  <div class="grid2" style="margin-top:14px"><button class="pri" data-acc="verified" ${busy}>I've verified</button><button data-acc="resend" ${busy}>Send again</button></div><button data-acc="out" style="width:100%;margin-top:8px">Use a different account</button>${ACC.msg?`<p class="lbl" style="margin:10px 0 0">${esc(ACC.msg)}</p>`:''}</div>`;
+ if(u){const p=ACC.prof||{},prov=u.providerData.map(x=>({'google.com':'Google','github.com':'GitHub','password':'Email'})[x.providerId]||x.providerId).join(', ');
+  return `<div class="card acc"><div class="acchero"><label class="avedit" title="Change photo">${avatar(72)}<span>${ic('edit')}</span><input type="file" accept="image/*" id="accphoto" hidden></label><div style="min-width:0"><b style="font-size:19px">${esc(accName())}</b>${p.username?`<div class="lbl">@${esc(p.username)}</div>`:''}<div class="lbl" style="font-size:12px;overflow-wrap:anywhere">${esc(u.email||'')}${prov?' · '+esc(prov):''}</div></div></div></div>
+  <div class="card"><b>Profile</b><label class="lbl" style="display:block;margin-top:10px">Name (shown on your printers)<input type="text" id="accname" maxlength="40" value="${esc(p.name||accName())}"></label>
+   <label class="lbl" style="display:block;margin-top:10px">Username<input type="text" id="accuser" maxlength="20" placeholder="e.g. vignesh_3d" value="${esc(p.username||'')}" autocapitalize="off" autocomplete="username"></label>
+   <button class="pri" data-acc="save" style="width:100%;margin-top:12px" ${busy}>Save profile</button><p class="lbl" style="font-size:12px;margin:8px 0 0">Your name and username appear in Fused OS → Connect phone on every printer this phone is paired with.</p></div>
+  <div class="card"><div class="grid2"><button data-acc="logout">${ic('logout')} Log out</button><button class="danger" data-acc="delete">${ic('trash')} Delete account</button></div><p class="lbl" style="font-size:12px;margin:8px 0 0">Logging out keeps your paired printers on this phone. Printers are paired per phone and never stored in your account.</p></div>${ACC.msg?`<p class="lbl" style="text-align:center">${esc(ACC.msg)}</p>`:''}`}
+ const t=ACC.tab;
+ return `<div class="card acc"><div style="text-align:center"><img src="logo-mark.png" alt="" style="width:92px;height:auto"><h2 style="margin:6px 0 2px">${t==='up'?'Create your account':'Sign in to FusedCloud'}</h2><p class="lbl" style="margin:0">Optional · adds your name and photo to your printers</p></div>
+  <div class="accprov"><button data-acc="google" ${busy}>${GOOGLE_SVG} Continue with Google</button><button data-acc="github" ${busy}>${GITHUB_SVG} Continue with GitHub</button></div>
+  <div class="accor"><span>or with email</span></div>
+  <div class="seg seg-in">${[['in','Sign in'],['up','Create account']].map(([k,x])=>`<button data-acctab="${k}" class="${t===k?'on':''}">${x}</button>`).join('')}</div>
+  ${t==='up'?`<label class="lbl accf">Username<input type="text" id="accu" maxlength="20" placeholder="3–20 letters, numbers, _ or ." autocapitalize="off" autocomplete="username"></label>`:''}
+  <label class="lbl accf">Email<input type="email" id="acce" autocomplete="email" inputmode="email"></label>
+  <label class="lbl accf">Password<input type="password" id="accp" autocomplete="${t==='up'?'new-password':'current-password'}" placeholder="${t==='up'?'At least 8 characters':''}"></label>
+  ${t==='up'?`<label class="lbl accf">Confirm password<input type="password" id="accp2" autocomplete="new-password"></label>`:''}
+  <button class="pri" data-acc="${t==='up'?'register':'login'}" style="width:100%;margin-top:12px" ${busy}>${ACC.busy?'Please wait…':t==='up'?'Create account':'Sign in'}</button>
+  ${t==='in'?`<button class="lnk" data-acc="forgot" style="width:100%;margin-top:6px">Forgot password?</button>`:`<p class="lbl" style="font-size:12px;margin:8px 0 0">We'll email you a verification link to confirm the address.</p>`}
+  ${ACC.msg?`<p class="accmsg">${esc(ACC.msg)}</p>`:''}</div>`}
+const GOOGLE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.4-1.6 4-5.4 4-3.3 0-5.9-2.7-5.9-6s2.6-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.6 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.2 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.7 7.5l3.2 2.3C7.7 8 9.7 6.1 12 6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.6 14.6 2.6 12 2.6 8.4 2.6 5.3 4.6 3.7 7.5z" opacity=".9"/><path fill="#4285F4" d="M21 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1.1 2.4-2.2 3.1l3.3 2.6c1.9-1.8 2.5-4.5 2.5-8z"/><path fill="#FBBC05" d="M6.4 14.2c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2L3.2 7.9C2.6 9.2 2.2 10.6 2.2 12s.4 2.8 1 4.1l3.2-1.9z"/></svg>';
+const GITHUB_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4 18.3 4.3 18.3 4.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>';
+const ACC_ERR=e=>({'auth/invalid-credential':'Wrong email or password','auth/wrong-password':'Wrong email or password','auth/user-not-found':'No account with that email','auth/email-already-in-use':'An account with this email already exists. Sign in instead.','auth/invalid-email':'That email address looks wrong','auth/weak-password':'Password is too weak','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection','auth/popup-closed-by-user':'Sign-in was closed','auth/account-exists-with-different-credential':'This email already uses another sign-in method. Use that one.'})[e.code]||(e.message||String(e)).replace(/^Firebase: /,'');
+async function accAct(a){const v=id=>($('#'+id)||{}).value||'';ACC.msg='';
+ const run=async f=>{ACC.busy=true;paint();try{await f()}catch(e){if(!/cancel/i.test(e.message||''))ACC.msg=ACC_ERR(e)}finally{ACC.busy=false;paint()}};
+ if(a==='google'||a==='github')return run(()=>accProvider(a));
+ if(a==='login')return run(()=>ACC.auth.signInWithEmailAndPassword(v('acce').trim(),v('accp')));
+ if(a==='register')return run(async()=>{if(v('accp')!==v('accp2'))throw new Error('Passwords do not match');await accRegister(v('accu'),v('acce'),v('accp'))});
+ if(a==='forgot')return run(async()=>{const e=v('acce').trim();if(!e)throw new Error('Type your email above first');await ACC.auth.sendPasswordResetEmail(e);ACC.msg='Password reset link sent to '+e});
+ if(a==='verified')return run(async()=>{await ACC.user.reload();ACC.user=ACC.auth.currentUser;if(!ACC.user.emailVerified)throw new Error('Not verified yet. Open the link in the email first.');const d=await ACC.db.collection('users').doc(ACC.user.uid).get();ACC.prof=d.exists?d.data():null;store.set('acct',{name:accName(),user:ACC.prof?.username||'',email:ACC.user.email||'',photo:ACC.prof?.photo||''});accAnnounce();toast('Email verified')});
+ if(a==='resend')return run(async()=>{await ACC.user.sendEmailVerification();ACC.msg='Sent again to '+ACC.user.email});
+ if(a==='save')return run(async()=>{const n=v('accname').trim();if(!n)throw new Error('Name can not be empty');await accSetProfile({name:n.slice(0,40),username:v('accuser').trim()});toast('Profile saved')});
+ if(a==='logout'){if(!await confirmDlg('Log out?','Your name and photo are removed from the printers this phone is paired with. Paired printers stay on this phone.','Log out',false,'logout'))return;S.sheet=null;try{paintSheet()}catch(e){}await accInit();a='out'}
+ if(a==='out'){const fa=NATIVE_AUTH();try{if(fa)await fa.signOut()}catch(e){}if(ACC.auth)await ACC.auth.signOut();store.set('acct',null);accAnnounce();ACC.msg='';if(S.view==='account')render();toast('Logged out');return}
+ if(a==='delete'){if(!await confirmDlg('Delete your account?','Your FusedCloud profile (name, username, photo) is deleted. Paired printers stay on this phone.','Delete account',true))return;
+  return run(async()=>{const u=ACC.user,un=(ACC.prof||{}).username;try{await ACC.db.collection('users').doc(u.uid).delete();if(un)await ACC.db.collection('usernames').doc(un).delete()}catch(e){}
+   try{await u.delete()}catch(e){if(e.code==='auth/requires-recent-login')throw new Error('For safety, sign out and sign in again, then delete.');throw e}store.set('acct',null);accAnnounce();toast('Account deleted')})}}
+
+/* account row + Log out at the bottom of the Settings menu */
+function accMenu(){if(!accOn())return '';const a=accCached();
+ if(!a||!a.name)return `<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic">${ic('user')}</span><span class="sh-tx"><b>Sign in</b><span class="lbl">Optional · show your name and photo on printers</span></span><span class="sh-ch">${ic('chev')}</span></button></div>`;
+ return `<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic av0">${avatar(30)}</span><span class="sh-tx"><b>${esc(a.name)}</b><span class="lbl">${esc(a.email||(a.user?'@'+a.user:'Account'))}</span></span><span class="sh-ch">${ic('chev')}</span></button>
+  <button class="sh-it sh-out" data-acc="logout"><span class="sh-ic">${ic('logout')}</span><span class="sh-tx"><b>Log out</b><span class="lbl">Paired printers stay on this phone</span></span></button></div>`}
+
 const SPD=[['silent','Silent',50,'Quiet, cooler parts'],['std','Standard',100,'As sliced'],['sport','Sport',125,'Faster, slight quality cost'],['ludi','Ludicrous',166,'Fastest, check cooling']];
 function speedCard(p){const id=p.id,sp=Math.round((st(id,'gcode_move','speed_factor')||1)*100),viewer=S.role[id]==='viewer',mode=SPD.find(m=>m[2]===sp),v=st(id,'motion_report','live_velocity'),
  pr=['printing','paused'].includes(st(id,'print_stats','state')),eta=pr&&sp!==100?'':'';
  const pos=Math.min(100,Math.max(0,(sp-50)/150*100));
  return `<div class="card spc"><div class="row sp" style="flex-wrap:nowrap;gap:10px"><div><span class="lbl">Print speed</span><div class="spv"><b>${sp}</b><span>%</span>${v!=null?`<em>${Math.round(v)} mm/s now</em>`:''}</div></div><span class="spmode ${mode?mode[0]:'custom'}">${mode?mode[1]:'Custom'}</span></div>
- <div class="spmodes" role="radiogroup" aria-label="Speed mode">${SPD.map(([k,t,val,d])=>`<button role="radio" aria-checked="${sp===val}" class="spm ${k} ${sp===val?'on':''}" data-g="M220 S${val}" ${viewer?'disabled':''}><span class="spbars">${[1,2,3,4].map(i=>`<i class="${i<=SPD.findIndex(m=>m[0]===k)+1?'f':''}"></i>`).join('')}</span><b>${t}</b><small>${val}%</small></button>`).join('')}</div>
+ <div class="spmodes" role="radiogroup" aria-label="Speed mode">${SPD.map(([k,t,val,d])=>`<button role="radio" aria-checked="${sp===val}" class="spm ${k} ${sp===val?'on':''}" data-g="M220 S${val}" ${viewer?'disabled':''}><span class="spbars">${[1,2,3,4].map(i=>`<i class="${i<=SPD.findIndex(m=>m[0]===k)+1?'f':''}"></i>`).join('')}</span><b>${t}</b><small>${val}%</small>${(()=>{const e=['printing','paused'].includes(st(id,'print_stats','state'))?etaFor(id,val/100):null;return e?`<em class="spt">${fmtT(e.left)}</em>`:''})()}</button>`).join('')}</div>
  <div class="spsl"><input type="range" min="50" max="200" step="5" value="${sp}" data-sl="M220 S{v}" aria-label="Custom speed" ${viewer?'disabled':''} style="--p:${pos}%"><div class="spticks"><span>50%</span><span>100%</span><span>150%</span><span>200%</span></div></div>
- <p class="lbl spdesc">${mode?mode[3]:'Custom speed'} · changes apply to the moves that follow</p></div>`}
+ <p class="lbl spdesc" id="spdesc-${id}">${spPreview(id,sp)||((mode?mode[3]:'Custom speed')+' · changes apply to the moves that follow')}</p></div>`}
+function spPreview(id,sp){const ps=st(id,'print_stats','state');if(!['printing','paused'].includes(ps))return '';const now=etaFor(id),at=etaFor(id,sp/100);if(!now||!at)return '';
+ const cur=Math.round((st(id,'gcode_move','speed_factor')||1)*100),dm=Math.round((at.left-now.left)/60);
+ return sp===cur?`Time left ${fmtT(now.left)} · finishes ${now.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:`At ${sp}%: ${fmtT(at.left)} left (${dm>0?'+':'−'}${Math.abs(dm)} min) · finishes ${at.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`}
 
 /* ---- Live: quick tiles that open an adjust panel (like Bambu Handy) ---- */
 function quickTiles(p){const id=p.id,ch=Object.keys(S.status[id]||{}).find(k=>/^temperature_sensor .*chamber|^heater_generic .*chamber/i.test(k)),lb=st(id,'gcode_macro _FUSED_LED','brightness'),lo=st(id,'gcode_macro _FUSED_LED','lights_off');
@@ -1383,14 +1529,15 @@ function printerView(){const p=cur();if(!p)return home();if(S.tab==='sys'){S.tab
  const o=off(p.id),s_=pstate(p.id),img=store.get('photo.'+p.id,'')||((S.photo||{})[p.id]&&S.photo[p.id]!=='busy'?S.photo[p.id]:''),ini=(p.n||p.id).trim().slice(0,2).toUpperCase(),role=S.role[p.id]==='viewer'?'Watch only':'Owner';
  const head=`<div class="card"><div class="phead">${img?`<img class="pav" src="${img}" alt="">`:`<span class="pav">${esc(ini)}</span>`}<div style="flex:1;min-width:0"><div class="row sp" style="flex-wrap:nowrap;gap:8px"><span class="pn">${esc(p.n||p.id)}</span><span class="pill ${o?'':s_[0]}">${s_[1]}</span></div><div class="pm"><span class="tag"><span class="dot ${o?'off':''}"></span>${o?'Offline':p.demo?'Demo printer':ep.mode==='relay'?'Remote':'Wi-Fi'}</span><span class="tag">${role}</span>${st(p.id,'toolhead','extruder')&&String(st(p.id,'toolhead','extruder'))!=='extruder'?`<span class="tag">Tool ${esc(String(st(p.id,'toolhead','extruder')).replace('extruder','T')||'T0')}</span>`:''}<span class="tag">${temp(p.id,'extruder')} · ${temp(p.id,'heater_bed')}</span></div></div></div></div>`;
  return head+tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}</div>`}
-function render(){if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():'FUSED';$('#back').hidden=S.view==='home';$('#gear').hidden=S.view!=='printer';$('#fab').hidden=S.view!=='home'||printers.length>=20;
- {const V=$('#view'),h=S.view==='printer'?printerView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
+function render(){if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?(cur()?.n||'Printer').toUpperCase():S.view==='account'?'Account':'FusedCloud';$('#back').hidden=S.view==='home';$('#gear').hidden=S.view!=='printer';$('#fab').hidden=S.view!=='home'||printers.length>=20;{const av=$('#acct');if(av){av.hidden=S.view==='account'||!accOn();const h_=avatar(30);if(av._h!==h_){av._h=h_;av.innerHTML=h_}}}
+ {const V=$('#view'),h=S.view==='printer'?printerView():S.view==='account'?accountView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  for(const r of document.querySelectorAll('.sld input[type=range]'))slFill(r);
+ {const ap=$('#accphoto');if(ap&&!ap._b){ap._b=1;ap.onchange=async()=>{const f=ap.files[0];if(!f)return;try{const d=await accPhoto(f);await accSetProfile({photo:d});toast('Photo updated')}catch(e){toast(ACC_ERR(e),1)}}}}
  try{paintSheet();paintQs()}catch(e){}
  let upAndPrint=false;const ub=$('#upbtn'),up=$('#upprint'),uf=$('#upfile');
  if(ub&&uf)ub.onclick=()=>{upAndPrint=false;uf.click()};if(up&&uf)up.onclick=()=>{upAndPrint=true;uf.click()};
  if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');S.up={name:f.name,size:f.size,pct:0,print:upAndPrint};upPaint();try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot},60000);S.up.pct=Math.round((i+1)/tot*100);upPaint()}S.up.done=true;upPaint();setTimeout(()=>{S.up=null;upPaint()},1600);if(upAndPrint)await startPrint(p,f.name);else loadFiles(p,true)}catch(e){S.up.err=e.message;upPaint();setTimeout(()=>{S.up=null;upPaint()},5000);raiseErr(errCode(e.message,'UP-102'),e.message)}};
- const pb=$('#pphotobtn'),pi=$('#pphotoin');if(pb&&pi){pb.onclick=()=>pi.click();pi.onchange=()=>{const f=pi.files[0],p=cur();if(!f||!p)return;const im=new Image();im.onload=async()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.82),b64=url.split(',')[1];try{await rpc(p,'printer.photo.set',{jpeg:b64});S.photo[p.id]=url;store.set('photo.'+p.id,url);toast('Printer photo synced');render()}catch(e){toast(e.message,1)}URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}}}
+}
 let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&/^(text|number|url|range)$/.test(ae.type))return;render()})};
 /* ---- live camera: 1) same Wi-Fi: the camera's own MJPEG stream (full resolution, ~0.1 s)
                     2) anywhere: frames pushed by the printer, acknowledged by the phone (no request round trip, no backlog)
@@ -1441,12 +1588,16 @@ function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(m.cam!=null&&
  if(store.get('camQ','auto')==='auto'&&c.got%20===0&&c.fps){S.camAutoW=c.fps<6?Math.max(480,(S.camAutoW||960)-160):c.fps>12?Math.min(1280,(S.camAutoW||960)+160):(S.camAutoW||960);if(S.camAutoW!==c.w)snapLoop()}
  const b=$('#cambadge');if(b)b.textContent=camBadge(p.id)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.cam)for(const k in S.cam)camStop(k);if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-copy],[data-about],[data-fseg],[data-tlx],[data-tlplay],[data-tlmode],[data-tft],[data-zstep],[data-theme],[data-qs],[data-qsx],[data-qset],[data-chart],[data-calg],[data-shk],[data-shx],[data-ctrlg],[data-appchk],[data-demorm],[data-demo],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-acc-open],[data-acc],[data-acctab],#acct,[data-brd],[data-copy],[data-about],[data-fseg],[data-tlx],[data-tlplay],[data-tlmode],[data-tft],[data-zstep],[data-theme],[data-qs],[data-qsx],[data-qset],[data-chart],[data-calg],[data-shk],[data-shx],[data-ctrlg],[data-appchk],[data-demorm],[data-demo],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
  if(t.id==='savecfg'&&p){const zo=Number((st(p.id,'gcode_move','homing_origin')||[0,0,0])[2]||0),pr=['printing','paused'].includes(st(p.id,'print_stats','state'));
   if(pr){S.zPending=S.zPending||{};S.zPending[p.id]=zo;store.set('zPending',S.zPending);toast('Z offset will be saved after this print');render();return}
   if(await confirmDlg('Save Z offset?',`Stores ${zo>=0?'+':''}${zo.toFixed(3)} mm in printer.cfg so every print uses it. Klipper restarts for a few seconds.`,'Save & restart',false,'check')){try{const pb=await zSave(p);toast('Z offset saved ('+(pb?'probe':'endstop')+')')}catch(x){raiseErr(errCode(x.message,'FG-204'),x.message)}}return}
  if(t.dataset.tft&&p){const n=t.dataset.tft,h=S.hw[p.id],d=(h&&h.data['temperature_fan '+n])||{},tg=Math.max(0,Math.min(90,Math.round((d.target||40)+(+t.dataset.d))));try{await rpc(p,'printer.gcode.script',{script:`SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=${n} TARGET=${tg}`});d.target=tg;toast(n+' target '+tg+'°');paint()}catch(x){raiseErr(errCode(x.message,'FG-204'),x.message)}return}
  if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);toast('Copied')}catch(x){const ta=document.createElement('textarea');ta.value=t.dataset.copy;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast(t.dataset.copy)}ta.remove()}return}
+ if(t.id==='acct'||t.dataset.accOpen!==undefined){go('account');accInit();return}
+ if(t.dataset.acctab){ACC.tab=t.dataset.acctab;ACC.msg='';render();return}
+ if(t.dataset.acc){accAct(t.dataset.acc);return}
+ if(t.dataset.brd&&p){loadBoards(p,true);return}
  if(t.dataset.about&&p){loadAbout(p,true);return}
  if(t.dataset.fseg){S.fseg=t.dataset.fseg;const V=$('#view');V._k=null;render();return}
  if(t.dataset.tlplay&&p){tlPlayer(p,t.dataset.tlplay);return}
@@ -1551,8 +1702,8 @@ $('#fab').onclick=scanner;$('#gear').onclick=()=>{S.sheet='menu';paintSheet()};$
 const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComponent(location.hash.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>pair(t),300)}};fromLink();addEventListener('hashchange',fromLink);
 if(window.FUSED_DEMO||/[?&]demo\b/.test(location.search)){demoAdd(false);setTimeout(()=>go('printer','DEMO-PRINTER'),300)}
 try{const c=store.get('statusCache',{});for(const k in c)if(!S.status[k]&&Date.now()-c[k].t<7*864e5){S.status[k]=c[k].d;(S.stale=S.stale||{})[k]=c[k].t}}catch(e){}
-printers.forEach(conn);render();setTimeout(()=>{runStartupTest(false);checkApkUpd(false)},400);
+printers.forEach(conn);render();if(accCached())setTimeout(accInit,1500);setTimeout(()=>{runStartupTest(false);checkApkUpd(false)},400);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const nw=r.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){S.swUpd=r;paint()}})})}).catch(()=>{});
 </script>
-</body>
+<script>addEventListener('load',()=>{try{setTimeout(()=>document.getElementById('splash')?.classList.add('gone'),700)}catch(e){document.getElementById('splash')?.classList.add('gone')}});setTimeout(()=>document.getElementById('splash')?.classList.add('gone'),4000)</script></body>
 </html>

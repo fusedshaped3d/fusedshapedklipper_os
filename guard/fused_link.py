@@ -67,11 +67,11 @@ RPC = {
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
     "printer.photo": "r", "guard.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
-    "server.files.read": "r", "printer.about": "r", "machine.timelapse.settings": "r", "machine.timelapse.lastframeinfo": "r",
+    "server.files.read": "r", "printer.about": "r", "printer.boards": "r", "machine.timelapse.settings": "r", "machine.timelapse.lastframeinfo": "r",
     "machine.timelapse.render": "w", "machine.timelapse.set": "w",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
-    "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
+    "guard.set": "w", "tools.set": "w", "machine.device_power.post_device": "w",
     "server.files.delete_file": "w", "server.files.upload": "w",
     "server.job_queue.post_job": "w", "server.job_queue.delete_job": "w",
     "server.job_queue.start": "w", "server.job_queue.pause": "w",
@@ -195,7 +195,7 @@ class Link(threading.Thread):
     def publish(self):
         d = self.store.d
         self.var("printer_id", d["id"]); self.var("name", d.get("name") or "")
-        self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform")} for x in d["devices"]])
+        self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform", "user", "email", "photo")} for x in d["devices"]])
         self.var("max_devices", MAX_DEVICES); self.var("state", self.state); self.var("relay", self.relay)
         self.var("lan", ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "")
         self.var("pair", {"expires": int(self.pending["e"]), "qr": "fused/link_qr.svg"} if self.pending and not self.pending["used"] and self.pending["e"] > time.time() else {})
@@ -250,10 +250,37 @@ class Link(threading.Thread):
             self.relay_resend_hello()
             self.publish()
 
+    def phone_photo_path(self, key):
+        return os.path.join(self.dir, "phones", hashlib.sha1(key.encode()).hexdigest()[:16] + ".jpg")
+
+    def save_phone_photo(self, key, data):
+        """Store the phone's profile photo as config/fused/phones/<id>.jpg (Fused OS shows it); '' removes it."""
+        path = self.phone_photo_path(key)
+        raw = b""
+        if data.startswith("data:image/") and ";base64," in data:
+            try:
+                raw = base64.b64decode(data.split(",", 1)[1])
+            except Exception:
+                raw = b""
+        if not raw or len(raw) > 120_000 or raw[:3] != b"\xff\xd8\xff":   # small JPEGs only; anything else clears it
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return ""
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(raw)
+            return "phones/%s?%d" % (os.path.basename(path), int(time.time()))
+        except Exception:
+            return ""
+
     def remove(self, key, why):
         x = self.store.device(key)
         if not x:
             return
+        self.save_phone_photo(key, "")
         self.send_dev(key, {"op": "unpaired", "why": why})
         self.store.d["devices"] = [d for d in self.store.d["devices"] if d["key"] != key]
         self.store.save(); self.watchers.pop(key, None)
@@ -338,6 +365,14 @@ class Link(threading.Thread):
             x["push"] = str(m.get("token") or "")[:4096]; self.store.save()
         elif op == "prefs":                       # which events this phone wants as notifications
             x["mute"] = [str(e)[:24] for e in (m.get("mute") or [])][:16]; self.store.save()
+        elif op == "whoami":                      # the phone's FusedCloud profile, shown in Fused OS → Connect phone
+            nm = str(m.get("name") or "").strip()[:40]
+            if nm:
+                x["name"] = nm
+            x["user"] = str(m.get("user") or "").strip()[:40]
+            x["email"] = str(m.get("email") or "").strip()[:80]
+            x["photo"] = self.save_phone_photo(dev, str(m.get("photo") or ""))
+            self.store.save(); self.publish()
         elif op == "unpair":
             self.remove(dev, "removed on the phone")
         elif op == "ping":
@@ -481,6 +516,8 @@ class Link(threading.Thread):
             except Exception:
                 out["cameras"] = 0
             return out
+        if meth == "printer.boards":
+            return boards_info(self.mr)
         if meth == "machine.timelapse.settings":
             return self.mr._req("/machine/timelapse/settings")
         if meth == "machine.timelapse.lastframeinfo":
@@ -907,3 +944,105 @@ class Link(threading.Thread):
         finally:
             if zc:
                 zc.close()
+
+
+# ---- controller boards: model, chip, firmware, connection and live link quality ----
+BOARD_NAMES = [  # (pattern seen in printer.cfg comments or the USB id, friendly name)
+    (r"octopus\s*max", "BTT Octopus Max EZ"), (r"octopus\s*pro", "BTT Octopus Pro"), (r"octopus", "BTT Octopus"),
+    (r"manta\s*m8p", "BTT Manta M8P"), (r"manta\s*m5p", "BTT Manta M5P"), (r"manta", "BTT Manta"), (r"kraken", "BTT Kraken"),
+    (r"skr\s*mini\s*e3", "BTT SKR Mini E3"), (r"skr[\s_-]*3", "BTT SKR 3"), (r"skr\s*pro", "BTT SKR Pro"), (r"skr\s*1\.4", "BTT SKR 1.4"),
+    (r"ebb\s*36", "BTT EBB36 toolhead"), (r"ebb\s*42", "BTT EBB42 toolhead"), (r"sb\s*2209", "BTT SB2209 toolhead"), (r"sb\s*2240", "BTT SB2240 toolhead"),
+    (r"spider", "Fysetc Spider"), (r"catalyst", "Fysetc Catalyst"), (r"leviathan", "LDO Leviathan"), (r"nitehawk", "LDO Nitehawk toolhead"),
+    (r"fly[\s_-]*super8", "Mellow Fly Super8"), (r"fly[\s_-]*sht", "Mellow Fly SHT toolhead"), (r"mks\s*robin", "MKS Robin"),
+    (r"mks\s*skipr", "MKS SKIPR"), (r"creality.*4\.2\.7|v4\.2\.7", "Creality 4.2.7"), (r"cartographer", "Cartographer probe"),
+    (r"beacon", "Beacon probe"), (r"u2c", "BTT U2C CAN adapter"), (r"rp2350", "RP2350 board"), (r"rp2040|pico", "Raspberry Pi Pico (RP2040)"), (r"adxl|lis2dw", "Accelerometer board")]
+
+
+def _board_name(*texts):
+    import re as _re
+    t = " ".join(x for x in texts if x).lower()
+    for pat, name in BOARD_NAMES:
+        if _re.search(pat, t):
+            return name
+    return ""
+
+
+def boards_info(mr):
+    import re as _re
+    objs = mr._req("/printer/objects/list").get("objects", [])
+    mcus = [o for o in objs if o == "mcu" or o.startswith("mcu ")]
+    tsens = [o for o in objs if o.startswith("temperature_sensor ") or o.startswith("temperature_host")]
+    q = {m: ["mcu_version", "mcu_build_versions", "mcu_constants", "last_stats"] for m in mcus}
+    q.update({t: ["temperature"] for t in tsens}); q["configfile"] = ["settings"]; q["webhooks"] = ["state", "state_message"]
+    st = mr._req("/printer/objects/query?" + "&".join(urllib.parse.quote(k) + "=" + ",".join(v) for k, v in q.items())).get("status", {})
+    se = (st.get("configfile") or {}).get("settings") or {}
+    try:
+        host_ver = (mr._req("/printer/info") or {}).get("software_version", "")
+    except Exception:
+        host_ver = ""
+    head = ""
+    try:                                    # board names usually sit in the comments at the top of printer.cfg
+        with urllib.request.urlopen(mr.url + "/server/files/config/printer.cfg", timeout=5) as r:
+            head = "\n".join(l for l in r.read(60000).decode("utf-8", "replace").splitlines() if l.lstrip().startswith("#"))
+    except Exception:
+        pass
+    # which temperature sensor belongs to which board
+    temps = {}
+    for t in tsens:
+        c = se.get(t) or {}
+        if str(c.get("sensor_type", "")).lower() == "temperature_mcu":
+            temps[str(c.get("sensor_mcu", "mcu")).strip() or "mcu"] = (st.get(t) or {}).get("temperature")
+        elif str(c.get("sensor_type", "")).lower() == "temperature_host" or t.startswith("temperature_host"):
+            temps["host"] = (st.get(t) or {}).get("temperature")
+    ready = (st.get("webhooks") or {}).get("state") == "ready"
+    hv = _re.sub(r"-dirty$", "", str(host_ver))
+    out = []
+    for m in mcus:
+        s_ = st.get(m) or {}; c = se.get(m) or {}; k = s_.get("mcu_constants") or {}; ls = s_.get("last_stats") or {}
+        short = "mcu" if m == "mcu" else m.split(" ", 1)[1]
+        serial, can = str(c.get("serial", "") or ""), str(c.get("canbus_uuid", "") or "")
+        if can:
+            conn = "CAN bus"
+        elif "klipper_host_mcu" in serial:
+            conn = "Linux host (process)"
+        elif "/dev/serial/by-id/usb" in serial or "usb-" in serial:
+            conn = "USB"
+        elif serial.startswith("/dev/tty"):
+            conn = "UART (serial pins)"
+        else:
+            conn = "Serial" if serial else ""
+        chip = str(k.get("MCU", ""))
+        fw = str(s_.get("mcu_version", ""))
+        fwc = _re.sub(r"-dirty$", "", fw)
+        match = None if not (fwc and hv) else (fwc == hv or fwc.split("-")[0:2] == hv.split("-")[0:2])
+        sec = [l for l in head.splitlines() if short.lower() in l.lower()] if short != "mcu" else []
+        name = _board_name(serial, " ".join(sec)) or (_board_name(head) if m == "mcu" else "") or (
+            "Raspberry Pi (host MCU)" if "klipper_host_mcu" in serial else "")
+        load = ls.get("mcu_awake")
+        out.append({"name": m, "label": "Main board" if m == "mcu" else short, "board": name, "chip": chip,
+                    "firmware": fw, "host_version": host_ver, "fw_matches_host": match,
+                    "build": str(s_.get("mcu_build_versions", "")), "clock_mhz": round(float(k.get("CLOCK_FREQ", 0) or 0) / 1e6, 1),
+                    "connection": conn, "port": can or serial, "baud": c.get("baud") or c.get("canbus_speed") or None,
+                    "restart_method": c.get("restart_method") or None,
+                    "load_pct": round(float(load) / 5 * 100, 1) if load is not None else None,
+                    "task_avg_us": round(float(ls.get("mcu_task_avg", 0)) * 1e6, 1) if ls.get("mcu_task_avg") is not None else None,
+                    "retransmits": ls.get("bytes_retransmit"), "invalid": ls.get("bytes_invalid"),
+                    "rtt_ms": round(float(ls.get("srtt", 0)) * 1000, 2) if ls.get("srtt") is not None else None,
+                    "measured_mhz": round(float(ls.get("freq", 0) or 0) / 1e6, 3) if ls.get("freq") else None,
+                    "temp": temps.get(short) if short in temps else (temps.get("mcu") if m == "mcu" else None),
+                    "connected": bool(ready and ls)})
+    host = {"temp": temps.get("host")}
+    try:
+        si = (mr._req("/machine/system_info") or {}).get("system_info", {})
+        ci = si.get("cpu_info") or {}
+        host.update({"model": ci.get("model") or ci.get("processor") or "", "cpus": ci.get("cpu_count"),
+                     "memory_gb": round((ci.get("total_memory") or 0) / 1024 / 1024, 1) if ci.get("total_memory") else None,
+                     "os": (si.get("distribution") or {}).get("name", "")})
+        ps = mr._req("/machine/proc_stats") or {}
+        host.update({"cpu_temp": ps.get("cpu_temp"), "load": (ps.get("system_cpu_usage") or {}).get("cpu"),
+                     "mem_used_pct": round(100 * (1 - (ps.get("system_memory") or {}).get("available", 0) / max(1, (ps.get("system_memory") or {}).get("total", 1))), 0) if ps.get("system_memory") else None,
+                     "throttled": (ps.get("throttled_state") or {}).get("flags") or []})
+    except Exception:
+        pass
+    return {"klipper": {"state": (st.get("webhooks") or {}).get("state"), "message": (st.get("webhooks") or {}).get("state_message", ""), "version": host_ver},
+            "boards": out, "host": host}
