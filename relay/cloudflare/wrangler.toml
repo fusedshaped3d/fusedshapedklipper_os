@@ -19,3 +19,8 @@ tag = "v1"
 new_sqlite_classes = ["Hub"]
 
 # Optional push notifications: npx wrangler secret put FCM_SERVICE_ACCOUNT   (paste the Firebase service-account JSON)
+
+# FusedCloud accounts (docs/accounts.md):
+#   npx wrangler secret put FIREBASE_WEB_CONFIG   (web-app JSON from Firebase)
+#   npx wrangler secret put RESEND_API_KEY        (6-digit email codes)
+#   npx wrangler secret put OTP_FROM              (e.g. FusedCloud <login@pheonixlogos3d.in>)
