@@ -320,7 +320,7 @@ function morphKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
   if(x.nodeName==='SELECT'&&x!==document.activeElement){morphKids(x,y);const sel=y.querySelector('option[selected]');if(sel)x.value=sel.value||sel.textContent;continue}
   morphKids(x,y)}
  for(let i=an.length-1;i>=bn.length;i--)an[i].remove()}
-function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at.name)&&!(at.name==='src'&&x.hasAttribute('data-thumb'))&&!(at.name==='open'&&x.nodeName==='DETAILS'))x.removeAttribute(at.name);
  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}}
 const mutedErrs=()=>store.get('errMuted',[]);
 function raiseErr(code,detail='',sev='err'){

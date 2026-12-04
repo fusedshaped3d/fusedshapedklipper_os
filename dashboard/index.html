@@ -1038,8 +1038,11 @@ function morphKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
   if(x.nodeName==='SELECT'&&x!==document.activeElement){morphKids(x,y);const sel=y.querySelector('option[selected]');if(sel)x.value=sel.value||sel.textContent;continue}
   morphKids(x,y)}
  for(let i=an.length-1;i>=bn.length;i--)an[i].remove()}
-function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at.name)&&!(at.name==='src'&&x.hasAttribute('data-thumb'))&&!(at.name==='open'&&x.nodeName==='DETAILS'))x.removeAttribute(at.name);
  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}}
+/* live panels that refresh every second are patched, not rebuilt: progress, self-test and calibration steps, charts */
+(()=>{const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),M=new Set(['updlg','gspark','gchecks','tchart','recent','flist','objlist','bedmap']);
+ Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){if(this.firstChild&&(M.has(this.id)||this.classList&&this.classList.contains('stw-body')))morph(this,String(v));else d.set.call(this,v)}})})();
 
 /* calibration commands open the run pop-up (not during the guided setup / self-test, which has its own screens) */
 const _G0=G;G=async function(script){const k=crKind(script);if(!k||S.stw||(typeof busyPrint==='function'&&busyPrint()&&k[1]!=='home'))return _G0(script);
