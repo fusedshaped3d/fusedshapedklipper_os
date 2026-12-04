@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Fused OS Dashboard</title>
@@ -464,12 +464,14 @@ button:active:not(:disabled){transform:scale(.97)}
  table{font-size:13px}}
 
 .toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}
-.pback{display:none}@media(max-width:760px) and (orientation:portrait){.pback{display:block;position:sticky;top:calc(var(--hdr-h,56px));z-index:6;margin:-4px 0 6px}.pback button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:999px;background:var(--pn2,rgba(255,255,255,.06));border:1px solid var(--edge,rgba(255,255,255,.1));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600}.pback .ic{width:18px;height:18px}}</style>
+.pback{display:none}@media(max-width:760px) and (orientation:portrait){.pback{display:block;position:sticky;top:calc(var(--hdr-h,56px));z-index:6;margin:-4px 0 6px}.pback button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:999px;background:var(--pn2,rgba(255,255,255,.06));border:1px solid var(--edge,rgba(255,255,255,.1));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600}.pback .ic{width:18px;height:18px}}
+.logo .brandmark{width:34px;height:34px;border-radius:10px;object-fit:contain;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:none;display:block}body.kiosk .logo .brandmark{width:44px;height:44px}
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(60% 50% at 50% 42%,rgba(255,120,30,.16),transparent 70%),var(--bg,#05070d);transition:opacity .45s ease,visibility .45s}#splash.gone{opacity:0;visibility:hidden}#splash img{width:min(46vw,220px);height:auto;filter:drop-shadow(0 10px 30px rgba(255,110,20,.35));animation:splin .7s cubic-bezier(.2,.9,.3,1.2) both}#splash b{font-size:22px;letter-spacing:.02em;color:var(--ink,#fff);animation:splin .7s .1s both}#splash i{display:block;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}#splash i:after{content:'';display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff7a18,#ffb347);animation:splbar 1s ease-in-out infinite}@keyframes splin{from{opacity:0;transform:translateY(10px) scale(.94)}}@keyframes splbar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}html[data-theme=daylight] #splash{background:#f4f6fb;color:#0f172a}@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}</style>
 </head>
-<body>
+<body><div id="splash" aria-hidden="true"><img src="logo-mark.png" alt=""><b>Fused OS</b><i></i></div>
 <header class="bar">
   <button class="ib" data-act="navtoggle" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <div class="logo"><i><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><span>Fused OS</span><small class="hide-s" id="pname"></small></div>
+  <div class="logo"><img class="brandmark" src="icon-192.png" alt="Fused OS"><span>Fused OS</span><small class="hide-s" id="pname"></small></div>
   <span class="spacer"></span>
   <span class="pill" id="bState">–</span>
   <span class="chip hide-s"><span class="dot" id="bToolC"></span><span id="bToolT">–</span></span>
@@ -2280,12 +2282,12 @@ const lago=t=>{const d=Date.now()/1000-(t||0);return !t?'never':d<90?'just now':
 RES.linkqr=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max_devices||3,e=v.pair?.expires||0,left=Math.max(0,Math.round(e-Date.now()/1000));
  if(v.error)return `<div class="lqr-empty">${icon('warn')}<p><b>Phone pairing needs one more step</b><br><span class="lbl">${esc(v.error)}</span></p></div>`;
  if(devs.length>=max)return `<div class="lqr-empty">${icon('phone')}<p><b>${max} of ${max} phones connected</b><br><span class="lbl">This is the limit. Remove a phone below to add another.</span></p></div>`;
- if(!left)return `<div class="lqr-empty">${icon('qr')}<p><b>Add a phone</b><br><span class="lbl">Show a one-time code, then scan it with the Fused app.</span></p><button class="pri" data-act="lkpair">${icon('qr')} Show pairing code</button></div>`;
+ if(!left)return `<div class="lqr-empty">${icon('qr')}<p><b>Add a phone</b><br><span class="lbl">Show a one-time code, then scan it with the FusedCloud app.</span></p><button class="pri" data-act="lkpair">${icon('qr')} Show pairing code</button></div>`;
  if(S.lqrE!==e)linkQR();
  const m=Math.floor(left/60),sec=String(left%60).padStart(2,'0');
  return `<div class="lqr"><div class="lqr-frame">${S.lqr&&S.lqr!=='err'?`<img alt="Pairing QR code" src="${S.lqr}">`:S.lqr==='err'?`<p class="lbl">QR image missing</p>`:'<div class="lqr-scan"></div>'}<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div>
-  <div class="lqr-side"><b style="font-size:18px">Scan with the Fused app</b><ol class="lbl" style="padding-left:18px;margin:8px 0"><li>Open the app and tap <b>Add printer</b>.</li><li>Point the camera at this code.</li><li>Confirm on the phone. Done.</li></ol>
-  ${v.relay?`<p class="lbl">No app yet? Scanning with the normal camera opens the Fused app at <b>${esc(v.relay.replace(/^wss?:\/\//,'').replace(/\/$/,''))}</b>. Add it to the home screen.</p>`:''}<p class="lbl">Single use, signed by this printer. Expires in <b class="mono" style="color:var(--ink)">${m}:${sec}</b></p><div class="btns"><button data-act="lkpair">${icon('refresh')} New code</button></div></div></div>`};
+  <div class="lqr-side"><b style="font-size:18px">Scan with the FusedCloud app</b><ol class="lbl" style="padding-left:18px;margin:8px 0"><li>Open the app and tap <b>Add printer</b>.</li><li>Point the camera at this code.</li><li>Confirm on the phone. Done.</li></ol>
+  ${v.relay?`<p class="lbl">No app yet? Scanning with the normal camera opens the FusedCloud app at <b>${esc(v.relay.replace(/^wss?:\/\//,'').replace(/\/$/,''))}</b>. Add it to the home screen.</p>`:''}<p class="lbl">Single use, signed by this printer. Expires in <b class="mono" style="color:var(--ink)">${m}:${sec}</b></p><div class="btns"><button data-act="lkpair">${icon('refresh')} New code</button></div></div></div>`};
 RES.linkdev=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max_devices||3;
  return `<div class="row sp"><h3>${icon('phone')} Paired phones</h3><span class="pill ${devs.length>=max?'warn':'ok'}">${devs.length} of ${max}</span></div>`+(devs.length?`<div class="ldevs">${devs.map(d=>`<div class="ldev"><div class="ldev-ic">${icon('phone')}</div><div style="flex:1"><b>${esc(d.name||'Phone')}</b><div class="lbl">${esc(d.platform||'')}${d.platform?' · ':''}paired ${lago(d.added)} · last seen ${lago(d.seen)}</div></div>
   <select data-chg="lkrole" data-k="${esc(d.key)}" aria-label="Role">${['owner','viewer'].map(r=>`<option value="${r}" ${d.role===r?'selected':''}>${r==='owner'?'Owner (control)':'Viewer (watch)'}</option>`).join('')}</select>
@@ -3366,5 +3368,5 @@ const onPrinter=defaultUrl().indexOf('fused.local')<0;
 start(onPrinter&&!window.FUSED_DEMO&&!/[?&]demo\b/.test(location.search)?Live(store.get('url',defaultUrl())):Demo());
 }
 </script>
-</body>
+<script>addEventListener('load',()=>{try{(function w(n){if(S.conn||n>40)return document.getElementById('splash')?.classList.add('gone');setTimeout(()=>w(n+1),100)})(0)}catch(e){document.getElementById('splash')?.classList.add('gone')}});setTimeout(()=>document.getElementById('splash')?.classList.add('gone'),4000)</script></body>
 </html>

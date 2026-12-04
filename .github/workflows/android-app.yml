@@ -22,7 +22,7 @@ jobs:
         run: |
           mkdir -p build && cd build
           cp ../app/android/capacitor.config.json .
-          mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/icon.svg ../app/native.js ../app/vendor www/
+          mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/*.png ../app/native.js ../app/vendor www/
           npm init -y >/dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/push-notifications@6
           npx cap add android
@@ -58,11 +58,10 @@ jobs:
           sed -i "s/versionName \"1.0\"/versionName \"$VER\"/; s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
       - name: App icon
         run: |
-          sudo apt-get install -y librsvg2-bin >/dev/null
           cd build/android/app/src/main/res
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${d%%:*}; s=${d##*:}
-            rsvg-convert -w $s -h $s ../../../../../www/icon.svg -o mipmap-$n/ic_launcher.png
-            cp mipmap-$n/ic_launcher.png mipmap-$n/ic_launcher_round.png
+          for n in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp ../../../../../../app/android/res/mipmap-$n/ic_launcher.png mipmap-$n/ic_launcher.png
+            cp ../../../../../../app/android/res/mipmap-$n/ic_launcher_round.png mipmap-$n/ic_launcher_round.png
             [ -f mipmap-$n/ic_launcher_foreground.png ] && cp mipmap-$n/ic_launcher.png mipmap-$n/ic_launcher_foreground.png || true
           done
           rm -rf mipmap-anydpi-v26
