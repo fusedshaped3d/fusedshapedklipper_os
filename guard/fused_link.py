@@ -799,6 +799,19 @@ class Link(threading.Thread):
             await asyncio.sleep(delay); delay = min(delay * 2, 30)
 
     # ------------------------------------------------------------------ live status, events, push
+    def klippy_state(self):
+        """Minimal status when the full object query fails (Klipper not ready)."""
+        try:
+            pi = self.mr._req("/printer/info", timeout=4)
+            return {"webhooks": {"state": pi.get("state", "error"), "state_message": pi.get("state_message", "")}}
+        except Exception:
+            try:
+                si = self.mr._req("/server/info", timeout=4)
+                return {"webhooks": {"state": si.get("klippy_state", "disconnected"),
+                                     "state_message": "Klipper is not connected to Moonraker (%s)" % si.get("klippy_state", "?")}}
+            except Exception:
+                return {"webhooks": {"state": "disconnected", "state_message": "Moonraker is not responding"}}
+
     async def watcher(self):
         loop = asyncio.get_running_loop()
         last_sig, last_sent = None, 0.0
@@ -808,7 +821,11 @@ class Link(threading.Thread):
                 st = await loop.run_in_executor(None, self.call, "printer.objects.query", {})
                 st = st.get("status", st)
             except Exception:
-                continue
+                # Klipper is shut down, restarting or not connected: still tell the phones its real state,
+                # otherwise they keep showing old readings as "Connecting".
+                st = await loop.run_in_executor(None, self.klippy_state)
+                if not st:
+                    continue
             sig = json.dumps(st, sort_keys=True, default=str)
             if sig != last_sig or time.time() - last_sent > 4:      # unchanged status is only a 4 s heartbeat
                 last_sig, last_sent = sig, time.time()

@@ -41,7 +41,8 @@ jobs:
           fi
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            echo 'window.FUSED_PUSH = true;' > www/native.js
+            sed -i 's/window.FUSED_PUSH = false;/window.FUSED_PUSH = true;/' www/native.js   # edit, don't overwrite: native.js also wires the in-app updater
+            grep -q 'FUSED_PUSH = true' www/native.js
             echo "Firebase push: ON"
           else
             echo "::warning::GOOGLE_SERVICES_JSON secret not set: APK built without closed-app notifications"
