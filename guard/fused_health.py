@@ -382,7 +382,13 @@ class Health(threading.Thread):
         except Exception as e:
             msg = str(e)
             m = re.search(r"'message':\s*'([^']+)'|\"message\":\s*\"([^\"]+)\"", msg)
-            r.update(status="fail", detail=(m.group(1) or m.group(2)) if m else msg[:200])
+            det = (m.group(1) or m.group(2)) if m else msg[:200]
+            if re.search(r"Klippy Host not connected|Klippy (is )?not ready|klippy.*(startup|disconnect)|Connection refused", det, re.I):
+                # Klipper was restarting (update, Fused Revive): no verdict on the hardware
+                r.update(status="skip", detail="Klipper was restarting during this step: run the self-test again")
+                r["secs"] = round(time.time() - cur["t"]); rep.append(r); self.push_report(rep, plan)
+                return r
+            r.update(status="fail", detail=det)
             if self.recover():
                 r["detail"] += " (Klipper stopped; it was restarted and the test went on)"
         r["secs"] = round(time.time() - cur["t"])

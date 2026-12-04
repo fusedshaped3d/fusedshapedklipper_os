@@ -125,6 +125,24 @@ class Watch(threading.Thread):
             return []
 
     # --- heaters
+    def check_spikes(self, st):
+        """One sensor jumping = its own wire or connector. Several jumping in the same second = a shared
+        cause (Klipper/MCU restart, ADC reference, ground or 5 V noise), not a loose thermistor."""
+        sp = getattr(self, "_spikes", [])
+        if not sp:
+            return
+        if len(sp) >= 2:
+            if time.time() - getattr(self, "_restart_t", 0) < 60:
+                return                                   # readings settle after a restart: not a fault
+            self.event("electronics", "warn", "All temperature readings jumped together",
+                       "%s jumped in the same second: usually electrical noise (ground, 5 V or the board's ADC reference), not a loose wire. Check the board's ground and power cables." % ", ".join(n for n, _ in sp))
+            return
+        name, j = sp[0]
+        m = self.models.get(name)
+        if m:
+            m.events["jump"] = m.events.get("jump", 0) + 1
+        self.event(name, "warn", "Temperature reading jumped", "%.0f °C spike for one second: check the thermistor connector and wire (strain at the toolhead)." % j)
+
     def heater(self, name, s, now, printing, act):
         T, tg, pw = s.get("temperature"), s.get("target") or 0, s.get("power") or 0
         if T is None:
@@ -151,8 +169,7 @@ class Watch(threading.Thread):
             j1, j2 = h[-2][1] - h[-3][1], h[-1][1] - h[-2][1]
             spike = abs(j1) > 5 and abs(j2) > 4 and j1 * j2 < 0
             if spike:
-                m.events["jump"] = m.events.get("jump", 0) + 1
-                self.event(name, "warn", "Temperature reading jumped", "%.0f °C spike for one second: check the thermistor connector and wire (strain at the toolhead)." % abs(j1))
+                self._spikes.append((name, abs(j1)))      # judged after all heaters: see check_spikes()
         # frozen sensor
         last30 = h[-30:]
         if len(last30) == 30 and max(x[1] for x in last30) - min(x[1] for x in last30) < 0.001 and \
@@ -328,7 +345,9 @@ class Watch(threading.Thread):
                     cold = [st[h]["temperature"] for h in heaters if (st.get(h) or {}).get("target", 1) == 0 and st[h].get("temperature")]
                     self.amb = min(cold) if cold else 25.0
                 moving = abs((st.get("motion_report") or {}).get("live_velocity") or 0) > 5
+                self._spikes = []
                 hs = {h: self.heater(h, st.get(h) or {}, now, printing, act) for h in heaters}
+                self.check_spikes(st)
                 ds = {t.split(" ")[-1]: self.driver(t, st.get(t) or {}, moving) for t in tmcs}
                 rq = act.get("request") or ""
                 if rq == "stepcheck":
@@ -361,5 +380,8 @@ class Watch(threading.Thread):
                     if beh is not None and now - getattr(self, "_bpush", 0) > 30:
                         self.var("behaviour", beh); self._bpush = now
             except Exception as e:
-                log.error("%s", e); self.objs = []; time.sleep(5)
+                log.error("%s", e); self.objs = []; self._restart_t = time.time()
+                for m in self.models.values():
+                    m.hist = []                         # don't compare readings across a restart
+                time.sleep(5)
             time.sleep(1)
