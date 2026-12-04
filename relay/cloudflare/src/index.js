@@ -8,7 +8,7 @@
 
 const MAX_DEVICES = 3;
 const MAX_MSG = 1_000_000;
-const RATE = 40; // messages per second per socket
+const RATE = 100; // messages per second per socket
 
 export default {
   async fetch(req, env) {
@@ -20,7 +20,7 @@ export default {
     const h = new Headers(res.headers);
     h.set("X-Content-Type-Options", "nosniff");
     h.set("Referrer-Policy", "no-referrer");
-    h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws: https://raw.githubusercontent.com");
+    h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws: https://raw.githubusercontent.com");
     return new Response(res.body, { status: res.status, headers: h });
   },
 };

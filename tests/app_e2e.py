@@ -47,7 +47,19 @@ async def main():
         res['nozzle_target']=mr.query('extruder')['extruder'].get('target')
         await pg.evaluate("(()=>{const r=document.querySelector('[data-sl^=M220]');r.value=150;r.dispatchEvent(new Event('change',{bubbles:true}))})()"); await pg.wait_for_timeout(2500)
         res['speed']=round(mr.query('gcode_move')['gcode_move'].get('speed_factor',0),2)
-        await pg.click('[data-tab=live]'); await pg.wait_for_timeout(800)
+        await pg.click('[data-tab=live]'); await pg.wait_for_timeout(6000)
+        cam=await pg.evaluate("(()=>{const c=S.cam[S.cur]||{};return {mode:c.mode,got:c.got||0,fps:Math.round(c.fps||0),src:(S.snap[S.cur]||'').slice(0,5)}})()")
+        await pg.click('[data-tab=files]'); await pg.wait_for_timeout(1500); g1=await pg.evaluate("(S.cam[S.cur]||{}).got||0"); await pg.wait_for_timeout(2500)
+        await pg.click('[data-tab=live]'); await pg.wait_for_timeout(1500); cam['cams']=await pg.evaluate("camList(S.cur).length")
+        await pg.wait_for_timeout(4500); cam['thumbs']=await pg.evaluate("Object.keys((S.cam[S.cur]||{}).th||{}).length")
+        await pg.screenshot(path=os.path.join(R,'tests','_shots','app_cams.png'))
+        await pg.click('[data-camsel="1"]'); await pg.wait_for_timeout(3000); cam['switched']=await pg.evaluate("(S.cam[S.cur]||{}).ci")
+        await pg.click('[data-camgrid]'); await pg.wait_for_timeout(2500); cam['grid']=await pg.locator('.camgrid .cg img').count()
+        await pg.screenshot(path=os.path.join(R,'tests','_shots','app_camgrid.png')); await pg.click('[data-camsel="0"]'); await pg.wait_for_timeout(1500); await pg.click('[data-tab=files]'); await pg.wait_for_timeout(1500); g1=await pg.evaluate("(S.cam[S.cur]||{}).got||0"); await pg.wait_for_timeout(2500)
+        cam['img_w']=await pg.evaluate("new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(-1);i.src=S.snap[S.cur]})")
+        cam['dbg']=await pg.evaluate("(S.snap[S.cur]||'').slice(0,60)+' len '+(S.snap[S.cur]||'').length")
+        cam['stops_off_tab']=(await pg.evaluate("(S.cam[S.cur]||{}).got||0"))-g1<=2; await pg.click('[data-tab=live]'); await pg.wait_for_timeout(800)
+        res['camera']=cam
         await pg.screenshot(path=os.path.join(R,'tests','_shots','app_live.png'))
         await pg.click('#back'); await pg.wait_for_timeout(2500)
         # reload: pairing persists (keys in storage)
@@ -63,6 +75,10 @@ async def main():
     bad = {k: (res.get(k), v) for k, v in want.items() if res.get(k) != v}
     if res.get('dev_on_printer') != ["Vignesh's Pixel"]:
         bad['dev_on_printer'] = res.get('dev_on_printer')
+    c=res.get('camera') or {}
+    print('camera:', c)
+    if c.get('mode')!='push' or c.get('got',0)<20 or c.get('src')!='data:' or c.get('img_w',0)<600 or c.get('cams')!=2 or c.get('switched')!=1 or c.get('grid',0)<2 or not c.get('stops_off_tab'):
+        bad['camera']=c
     print('app e2e:', 'PASS' if not bad else 'FAIL %s' % bad)
     return not bad
 sys.exit(0 if asyncio.run(main()) else 1)

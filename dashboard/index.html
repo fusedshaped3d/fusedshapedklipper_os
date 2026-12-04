@@ -135,7 +135,7 @@ main{padding:16px clamp(10px,1.6vw,22px) 70px;max-width:1700px;width:100%}
 .kb{background:color-mix(in srgb,var(--er) 18%,var(--pn));border:1px solid var(--er);border-radius:8px;padding:12px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 /* panels */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.col{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
-.panel{background:var(--pn);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}#view.enter .panel{animation:pin .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.panel{background:var(--pn);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}#view.enter .panel{animation:pin .36s var(--e-out) both;animation-delay:calc(var(--i,0)*45ms)}
 .panel>header{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 6px 0 14px;background:var(--ph);border-bottom:1px solid var(--edge)}
 .panel>header .pt{display:flex;align-items:center;gap:10px;flex:1;font-weight:600}.panel>header .pt .ic{color:var(--ac)}
 .panel>header .pa{display:flex;align-items:center;gap:2px}
@@ -183,7 +183,7 @@ td{padding:7px 8px;border-bottom:1px solid var(--ln2);vertical-align:middle}tr:l
 @media (prefers-reduced-motion:reduce){.gov i,.gbx.lock,.gview.scan::after,.gal-ic,.gal-conf,#galw{animation:none}}
 .up-bar{height:10px;border-radius:6px;background:var(--lg);overflow:hidden;margin-top:12px}.up-bar b{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .6s ease}
 .up-bar.run b{background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.22) 75%,transparent 75%);background-size:18px 18px;animation:up-str 1s linear infinite}.up-bar.ok b{background:var(--ok)}.up-bar.fail b{background:var(--er)}
-@keyframes up-str{to{background-position:18px 0}}@keyframes up-rot{to{transform:rotate(360deg)}}@keyframes up-pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes up-str{to{background-position:18px 0}}@keyframes up-rot{to{transform:rotate(360deg)}}@keyframes up-pop{0%{transform:scale(.7);opacity:0}100%{transform:none}100%{transform:scale(1);opacity:1}}
 .up-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.up-s{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;transition:opacity .3s}.up-s>span:last-child{display:grid}.up-s.wait{opacity:.45}
 .up-i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ln);font-size:12px}.up-i svg{width:15px;height:15px}.up-s.ok .up-i{background:var(--ok);border-color:var(--ok);color:#fff;animation:up-pop .35s ease}.up-s.fail .up-i{background:var(--er);border-color:var(--er);color:#fff}.up-s.run .up-i{border-color:var(--ac)}
 .up-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--ac) 25%,transparent);border-top-color:var(--ac);animation:up-rot .8s linear infinite}
@@ -209,19 +209,19 @@ textarea.ed{width:100%;height:62vh;background:var(--lg);border:1px solid var(--l
 .ftable tr[data-act]{cursor:pointer}.ftable tr[data-act]:hover td{background:var(--dlg)}
 /* error & detection pop-ups */
 #notices{position:fixed;top:68px;right:16px;z-index:420;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 24px));pointer-events:none}
-.ntc{pointer-events:auto;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--dlg);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-left:4px solid var(--c);box-shadow:0 14px 34px rgba(0,0,0,.45);animation:ntcin .28s cubic-bezier(.2,.8,.2,1)}
+.ntc{pointer-events:auto;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--dlg);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-left:4px solid var(--c);box-shadow:0 14px 34px rgba(0,0,0,.45);animation:ntcin .32s var(--e-out) both}
 .ntc.err{--c:var(--er)}.ntc.warn{--c:#ffb300}.ntc.det{--c:var(--ac)}
 .ntc>.ic{color:var(--c);width:22px;height:22px;margin-top:1px}.ntc b{display:block;font-size:14px}.ntc p{margin:3px 0 0;font-size:13px;line-height:1.35;overflow-wrap:anywhere;max-height:7.5em;overflow:auto}
 .ntc .lbl{font-size:11.5px;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ntc .lbl a{color:var(--ac)}
 .ntc .nx{background:none;border:0;padding:4px;min-height:0;color:inherit;opacity:.7;cursor:pointer}.ntc .nx:hover{opacity:1}
 .ntc .cnt{font-size:11px;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--c) 25%,transparent);margin-left:6px}
 .ntc.out{animation:ntcout .2s ease forwards}.ntc-all{pointer-events:auto;align-self:flex-end;font-size:12px;min-height:0;padding:5px 10px;border-radius:8px}
-@keyframes ntcin{from{transform:translateX(30px);opacity:0}}@keyframes ntcout{to{transform:translateX(30px);opacity:0}}
+@keyframes ntcin{from{transform:translateX(16px);opacity:0}}@keyframes ntcout{to{transform:translateX(30px);opacity:0}}
 @media(max-width:640px){#notices{top:58px;left:8px;right:8px;width:auto}}
 @media (prefers-reduced-motion:reduce){.ntc,.ntc.out{animation:none}}
 .toasts{position:fixed;right:14px;bottom:14px;z-index:40;display:grid;gap:8px;max-width:min(380px,calc(100vw - 28px))}
 .toast{background:var(--dlg);border-left:4px solid var(--mu);border-radius:6px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:14px}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--er)}
-#modal{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}
+#modal{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}#askm{position:fixed;inset:0;z-index:380;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}#askm[hidden]{display:none}
 .dlg{background:var(--dlg);border-radius:10px;padding:20px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}.dlg p{color:var(--mu)}
 .ring circle{fill:none;stroke-width:9}
 .tp{position:relative;width:120px;height:120px;border-radius:8px;background:var(--vw);overflow:hidden;flex:none}
@@ -259,11 +259,11 @@ details summary{list-style:none}details summary::before{content:'▸ '}details[o
 button.card{border:0;color:inherit;font:inherit;cursor:pointer}button.card:hover{background:var(--pn2)}
 @keyframes pin{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
 @keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes tin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes tin{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes shimmer{to{background-position:-200% 0}}
-@keyframes lift{40%{transform:translateY(-3px)}}@keyframes pop{40%{transform:scale(1.2)}}@keyframes glow{50%{filter:drop-shadow(0 0 5px var(--ac))}}@keyframes reel{to{transform:rotate(360deg)}}
+@keyframes lift{40%{transform:translateY(-3px)}}@keyframes pop{40%{transform:scale(1.06)}}@keyframes glow{50%{filter:drop-shadow(0 0 5px var(--ac))}}@keyframes reel{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--er) 60%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
-#view.enter>*{animation:vin .35s ease both}.toast{animation:tin .3s cubic-bezier(.2,.7,.2,1)}
+#view.enter>*{animation:vin .3s var(--e-out) both}.toast{animation:tin .28s var(--e-out) both}
 .card,.panel{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-1px)}
 button:active{transform:scale(.97)}button{transition:background .15s,transform .08s,filter .15s}
 .pbar b,.topprog{background:linear-gradient(90deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#fff),var(--ac));background-size:200% 100%;animation:shimmer 2.2s linear infinite}
@@ -292,7 +292,7 @@ body.kiosk{font-size:17px}body.kiosk.kmenu-off #nav,body.kiosk.kmenu-off [data-a
 .er{color:var(--er);font-weight:600}.wa{color:var(--wa);font-weight:600}
 /* ---- self-test wizard ---- */
 .stw{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;animation:stw-fade .2s}
-.stw-box{width:min(760px,100%);max-height:min(92vh,960px);display:flex;flex-direction:column;background:var(--dlg);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden;animation:stw-pop .28s cubic-bezier(.2,.9,.3,1.2)}
+.stw-box{width:min(760px,100%);max-height:min(92vh,960px);display:flex;flex-direction:column;background:var(--dlg);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden;animation:stw-pop .28s var(--e-out)}
 .stw-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln2)}
 .stw-steps{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);flex-wrap:wrap}.stw-steps span.on{color:var(--ink);font-weight:600}.stw-steps i{width:18px;height:2px;background:var(--ln);border-radius:2px}
 .stw-body{overflow:auto;padding:18px 20px 0;flex:1}
@@ -320,7 +320,7 @@ body.kiosk{font-size:17px}body.kiosk.kmenu-off #nav,body.kiosk.kmenu-off [data-a
 .stb.run{border:3px solid color-mix(in srgb,var(--ac) 25%,transparent);border-top-color:var(--ac);animation:spin .8s linear infinite}
 .dots i{display:inline-block;width:5px;height:5px;margin:0 1px;border-radius:50%;background:var(--ac);animation:stw-dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 .stw-res{display:flex;gap:16px;align-items:center;padding:16px;border-radius:16px}.stw-res.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}.stw-res.wa{background:color-mix(in srgb,var(--wa) 12%,transparent)}.stw-res.er{background:color-mix(in srgb,var(--er) 12%,transparent)}
-.stw-big{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;flex:none;font-size:30px;font-weight:800;color:#fff;animation:stw-pop .5s cubic-bezier(.2,.9,.3,1.5)}.stw-res.ok .stw-big{background:var(--ok)}.stw-res.wa .stw-big{background:var(--wa);color:#111}.stw-res.er .stw-big{background:var(--er)}
+.stw-big{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;flex:none;font-size:30px;font-weight:800;color:#fff;animation:stw-pop .5s var(--e-out)}.stw-res.ok .stw-big{background:var(--ok)}.stw-res.wa .stw-big{background:var(--wa);color:#111}.stw-res.er .stw-big{background:var(--er)}
 .stw-big svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:stw-draw .6s .25s forwards}
 .stw .chip{color:var(--ink)}.chip.ok{background:color-mix(in srgb,var(--ok) 20%,transparent)}.chip.wa{background:color-mix(in srgb,var(--wa) 22%,transparent)}.chip.er{background:color-mix(in srgb,var(--er) 22%,transparent)}
 .stw-save{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:color-mix(in srgb,var(--ac) 8%,transparent)}
@@ -341,7 +341,7 @@ body.kiosk{font-size:17px}body.kiosk.kmenu-off #nav,body.kiosk.kmenu-off [data-a
 @media(prefers-reduced-motion:reduce){.stw *,.stw-art *{animation:none!important}}
 /* ---- toggle switches everywhere ---- */
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:12px;background:var(--ln);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
-input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.3,.9,.4,1.3)}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s var(--e-out)}
 input[type=checkbox]:checked{background:var(--ac)}input[type=checkbox]:checked::after{transform:translateX(18px)}input[type=checkbox]:disabled{opacity:.45;cursor:default}
 input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .mrow.toggle{display:grid;grid-template-columns:24px minmax(0,1fr) auto}.mrow.toggle input[type=checkbox]{justify-self:end}.mrow .sw{justify-self:end}.mrow .srow{display:grid;grid-template-columns:1fr 48px;gap:10px;align-items:center}.mrow .ledsw{justify-self:end;width:34px;height:34px;border-radius:8px}
@@ -436,7 +436,34 @@ body.mini .nav .ngh{display:none}body.mini .nav .ng.shut .ngb{display:block}body
 @media(min-width:1181px){body.open .scrim{display:none!important}}
 @media(max-width:760px) and (orientation:portrait){.nav{height:calc(100vh - 56px - 64px - env(safe-area-inset-bottom))!important}}
 .cols.wide1{grid-template-columns:minmax(0,1fr)}.cols.wide1 td:first-child{white-space:nowrap}@media(max-width:1100px){.cols.wide1{grid-template-columns:minmax(0,1fr)}}
-</style>
+
+/* ===== Fused motion system: one set of easings and durations everywhere ===== */
+:root{--e-out:cubic-bezier(.16,1,.3,1);--e-std:cubic-bezier(.2,0,0,1);--e-io:cubic-bezier(.65,0,.35,1);--d1:140ms;--d2:220ms;--d3:360ms}
+button,a,[role=button],input,select,textarea{transition:background-color var(--d1) var(--e-std),border-color var(--d1) var(--e-std),color var(--d1) var(--e-std),box-shadow var(--d2) var(--e-std),transform var(--d1) var(--e-std),opacity var(--d1) var(--e-std)}
+button:active:not(:disabled){transform:scale(.97)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.leaving{animation:mleave .18s var(--e-std) forwards!important;pointer-events:none}@keyframes mleave{to{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes min{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+.edbox{position:relative;min-width:0}.edbox .ed{position:relative;z-index:1;background:transparent;color:transparent;caret-color:var(--ink);-webkit-text-fill-color:transparent}.edbox .ed::selection{background:color-mix(in srgb,var(--ac) 35%,transparent);-webkit-text-fill-color:transparent}
+.edhl{position:absolute;inset:0;margin:0;padding:12px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre;tab-size:2;overflow:hidden;color:var(--ink);pointer-events:none;min-height:60vh;max-height:70vh}
+.edhl i{font-style:normal}.edhl .hs{color:#ff9f43;font-weight:700}.edhl .hs b{color:#ffb86b}.edhl .hsn{color:#ffd29a;font-weight:600}.edhl .hk{color:#61c1ff}.edhl .hd{color:var(--mu)}.edhl .hn{color:#c3a6ff}.edhl .hb{color:#ff79c6}.edhl .hp{color:#50e3a4}.edhl .hc{color:#6f7a90;font-style:italic}.edhl .hg{color:#ffd166;font-weight:600}.edhl .hj{color:#ff79c6}.edhl .hpar{color:#7fd6ff}
+.cambar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.camgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camgrid2 .cam{min-height:0}
+.up-last{margin-top:6px;font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}.up-bar b{transition:width .6s var(--e-std)}
+/* ---- phone layout ---- */
+.jobfn{font-size:17px;min-width:0;flex:1 1 auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;word-break:normal}
+.job .row.sp{flex-wrap:wrap;gap:6px 10px;align-items:flex-start}
+.stats dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{gap:8px;min-width:0}.bar .logo{min-width:0;flex:0 1 auto}.bar .logo span{white-space:nowrap}.bar .pill,.bar .chip,.bar .ib,.bar button{flex:none}
+#gspark:empty,#gspark:not(:has(polyline)),#gspark:has(polyline[points=""]){display:none}#gspark:not(:has(polyline))+.note,#gspark:has(polyline[points=""])+.note{display:none}
+@media(max-width:560px){.bar .logo span{display:none}.bar{padding-inline:8px}
+ h1{font-size:clamp(22px,7vw,30px);line-height:1.1}.card{padding:14px}.btns{flex-wrap:wrap}.btns>button{flex:1 1 auto}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.stats dd{font-size:15px}
+ .check{gap:10px}.chips,.row{flex-wrap:wrap}
+ main{padding-inline:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ table{font-size:13px}}
+
+.toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}</style>
 </head>
 <body>
 <header class="bar">
@@ -505,7 +532,7 @@ fan:'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 10c0-4 1-7 4-7s3 4-2 7M14 12c4 0
 light:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',move:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
 extrude:'M9 3h6v6H9zM7 9h10v4H7zM12 13v3M10 19l2 2 2-2',macro:'M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16',print:'M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z',
 edit:'M4 20h4L20 8l-4-4L4 16zM14 6l4 4',up:'M12 19V5M5 12l7-7 7 7',down:'M12 5v14M19 12l-7 7-7-7',swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',eyeoff:'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.3 3.8M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6',
-upload:'M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',plus:'M12 5v14M5 12h14',stop:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16h.01'};
+download:'M12 4v11M7 10l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',copy:'M9 9h11v11H9zM5 15H4V4h11v1',upload:'M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',plus:'M12 5v14M5 12h14',stop:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16h.01'};
 const icon=(k,cls='',ex='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" ${ex}><path d="${P_[k]}"/></svg>`;
 const NAV=[['dashboard','dash','Dashboard'],['tools','tools','Tools'],['webcam','cam','Webcam & Guard'],['console','console','Console'],['files','files','G-code files'],['history','history','History'],['objects','objects','Objects'],['recovery','recovery','Recovery'],['updates','updates','Updates'],['machine','machine','Machine'],['setup','settings','Settings']];
 $('#nav').innerHTML=NAV.map(([k,i,l])=>`<a href="#${k}" data-i="${k}" title="${l}">${icon(i)}<span>${l}</span><i class="badge" id="nb-${k}" hidden></i></a>`).join('');
@@ -600,7 +627,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  D.screws_tilt_adjust={error:false,max_deviation:null,results:{}};
  Object.assign(D.configfile,{save_config_pending:false,save_config_pending_items:{}});
  const CS=D.configfile.settings;
- Object.assign(CS,{printer:{kinematics:'corexy',max_velocity:500,max_accel:12000,minimum_cruise_ratio:.5,square_corner_velocity:5},
+ Object.assign(CS,{printer:{kinematics:new URLSearchParams(location.search).get('kin')||'corexy',max_velocity:500,max_accel:12000,minimum_cruise_ratio:.5,square_corner_velocity:5},
   stepper_x:{rotation_distance:40,microsteps:32,full_steps_per_rotation:200,position_min:0,position_max:300},stepper_y:{rotation_distance:40,microsteps:32,full_steps_per_rotation:200,position_min:0,position_max:300},
   stepper_z:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200,position_min:-2,position_max:280},stepper_z1:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200},stepper_z2:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200},stepper_z3:{rotation_distance:8,microsteps:16,full_steps_per_rotation:200},
   extruder:{rotation_distance:22.6789511,microsteps:16,full_steps_per_rotation:200},
@@ -684,7 +711,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
     shapers:{zv:{freq:+(f0*1.03).toFixed(1),resp:resp(f0*1.03,9)},mzv:{freq:+(f0*.97).toFixed(1),resp:resp(f0*.97,7)},ei:{freq:+(f0*1.12).toFixed(1),resp:resp(f0*1.12,10)},'2hump_ei':{freq:+(f0*1.31).toFixed(1),resp:resp(f0*1.31,14)}},peaks:[{freq:f0,psd:2.6e4},{freq:+(f0*2.05).toFixed(1),psd:3e3}]}};
   const fa=54+Math.random()*4,fb=fa-1.5-Math.random()*4,a=sum(lor(fa,4,2.4e4),n()),b=sum(lor(fb,4,2.2e4),n());const dot=a.reduce((s,v,i)=>s+v*b[i],0),na=Math.hypot(...a),nb=Math.hypot(...b),sim=+(dot/(na*nb)*100).toFixed(1);
   const sw=ax=>{const sp=[...Array(15)].map((_,i)=>20+i*20),bad=ax==='x'?[140,160]:[100];return{type:'sweep',axis:ax,t:Date.now()/1000,speeds:sp,rms:sp.map(v=>+(90+v*.25+(bad.includes(v)?260+Math.random()*80:Math.random()*25)).toFixed(1)),median:120,resonant_speeds:bad,quiet_speeds:sp.filter(v=>!bad.includes(v)&&v<120)}};
-  return{'shaper_x.json':sh('x',55+Math.random()*4),'shaper_y.json':sh('y',39+Math.random()*4),'belts.json':{type:'belts',t:Date.now()/1000,freq:f,a,b,similarity:sim,peak_a:+fa.toFixed(1),peak_b:+fb.toFixed(1),delta:+(fa-fb).toFixed(1),advice:sim>90&&fa-fb<3?'Belts look evenly tensioned.':`Belt A peaks ${(fa-fb).toFixed(1)} Hz higher: loosen A slightly or tighten B.`},'sweep_x.json':sw('x'),'sweep_y.json':sw('y')}};
+  return{'shaper_x.json':sh('x',55+Math.random()*4),'shaper_y.json':sh('y',39+Math.random()*4),'belts.json':(()=>{const kf=beltFam(cset('printer','kinematics')),pk=(c,h)=>f.map(x=>1e4*Math.exp(-(((x-c)/4)**2))+(h?9e3*Math.exp(-(((x-h)/4)**2)):0)+10);if(kf==='cart')return {type:'belts',kin:'cart',t:Date.now()/1000,freq:f,series:{x:pk(96),y:pk(61,108)},severity:'minor',advice:'Y belt (bed): Two peaks: the belt may be loose, twisted or rubbing.',belts:[{key:'x',label:'X belt',peak:96,sharp:40,status:'ok',advice:'One clean peak: belt looks fine.'},{key:'y',label:'Y belt (bed)',peak:61,sharp:22,status:'minor',advice:'Two peaks: the belt may be loose, twisted or rubbing. Check it runs straight, tighten slightly and test again.'}]};if(kf==='delta')return {type:'belts',kin:'delta',t:Date.now()/1000,freq:f,series:{a:pk(90),b:pk(90.4),c:pk(84)},belts:[{key:'a',label:'Tower A',peak:90},{key:'b',label:'Tower B',peak:90.4},{key:'c',label:'Tower C',peak:84}],looser:'c',spread:6.4,delta:6.4,severity:'major',turns:'1/2',advice:'Tower C rings 6.4 Hz lower than the others: tighten it about 1/2 turn and test again.'};return null})()||{type:'belts',kin:'corexy',t:Date.now()/1000,freq:f,a,b,similarity:sim,peak_a:+fa.toFixed(1),peak_b:+fb.toFixed(1),delta:+(fa-fb).toFixed(1),advice:sim>90&&fa-fb<3?'Belts look evenly tensioned.':`Belt A peaks ${(fa-fb).toFixed(1)} Hz higher: loosen A slightly or tighten B.`},'sweep_x.json':sw('x'),'sweep_y.json':sw('y')}};
  let AN=mkAn();
  const TL={enabled:true,mode:'layermacro',camera:'Chamber cam',hyperlapse_cycle:30,parkhead:true,parkpos:'back_right',park_retract_distance:1,autorender:true,output_framerate:30,constant_rate_factor:23,variable_fps:false,targetlength:10,duplicatelastframe:5,rotation:0,flip_x:false,flip_y:false,previewimage:true,saveframes:false};let TLF=41;
  const TLV=[['timelapse_spotify_keychain_x4_20261126_1412.mp4','spotify_keychain_x4.gcode',86000,6.2e6],['timelapse_benchy_0.2mm_PLA_20261125_0930.mp4','benchy_0.2mm_PLA.gcode',172000,8.9e6],['timelapse_lithophane_family_20261117_2205.mp4','lithophane_family.gcode',890000,14.1e6]].map(([path,src,a,sz])=>({path,src,modified:Date.now()/1000-a,size:sz,permissions:'rw'}));
@@ -935,12 +962,26 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   default:return{}}};
  return self}
 
+/* what changed in the printer's hardware since the last look (after editing printer.cfg and restarting) */
+const HW_KIND=[[/^(fan_generic|heater_fan|controller_fan|temperature_fan|fan)( |$)/,'fan'],[/^output_pin .*(fan|exhaust|vent|blower|filter|nevermore)/i,'fan'],[/^extruder\d*$/,'nozzle'],[/^(heater_bed|heater_generic )/,'heater'],[/^temperature_sensor /,'sensor'],
+ [/^filament_(switch|motion)_sensor /,'filament sensor'],[/^(neopixel|led|dotstar|pca9533|pca9632) /,'light'],[/^(probe|bltouch|beacon|cartographer|smart_effector|probe_eddy_current)/,'probe'],[/^(adxl345|lis2dw|lis3dh|mpu9250|icm20948|bmi160)/,'accelerometer'],
+ [/^(AFC|mmu|ercf|toolchanger|tool )/i,'multi-material'],[/^(tmc\d+) /,'driver'],[/^mcu( |$)/,'board'],[/^(bed_mesh|quad_gantry_level|z_tilt|screws_tilt_adjust)$/,'levelling']];
+function hwDiff(a,b){const kind=k=>(HW_KIND.find(([r])=>r.test(k))||[])[1],nm=k=>k.split(' ').slice(1).join(' ')||k,A=new Set(a),B=new Set(b);
+ const add=b.filter(k=>!A.has(k)&&kind(k)),rem=a.filter(k=>!B.has(k)&&kind(k));if(!add.length&&!rem.length)return '';
+ const f=(l,w)=>l.length?w+' '+l.slice(0,4).map(k=>kind(k)+' '+nm(k)).join(', ')+(l.length>4?' and '+(l.length-4)+' more':''):'';
+ return [f(add,'Found'),f(rem,'Removed')].filter(Boolean).join(' · ')}
+
+/* ---- printer information (Machine page): ID, network, boards, versions ---- */
+function loadMcus(){if(S.mcus||!api)return;S.mcus=[];const ms=(S.objects||[]).filter(o=>o==='mcu'||o.startsWith('mcu '));if(!ms.length)return;const q={};ms.forEach(m=>q[m]=['mcu_version','mcu_constants']);
+ api.rpc('printer.objects.query',{objects:q}).then(r=>{const st=r.status||{};S.mcus=ms.map(m=>({name:m,version:st[m]?.mcu_version||'',chip:st[m]?.mcu_constants?.MCU||''}));refreshRes()}).catch(()=>{})}
+
 async function init(){
- const info=await api.rpc('server.info');
+ const info=await api.rpc('server.info');S.minfo=info;S.mcus=null;
  if(info&&info.klippy_state&&info.klippy_state!=='ready'){S.status.webhooks={state:info.klippy_state,state_message:info.klippy_state_message||'Klipper is not ready'};S.conn=true;render();return}
- S.objects=(await api.rpc('printer.objects.list')).objects||[];
+ const prevObjs=S.objects;S.objects=(await api.rpc('printer.objects.list')).objects||[];
+ if(prevObjs&&prevObjs.length){const ch=hwDiff(prevObjs,S.objects);if(ch)toast(ch,'ok')}
  const subs={};for(const n of S.objects){const t=n.split(' ')[0];
-  if(['webhooks','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','mmu_machine','mmu_encoder mmu_encoder','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^AFC/.test(t)||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
+  if(['webhooks','idle_timeout','toolhead','print_stats','virtual_sdcard','display_status','gcode_move','motion_report','toolchanger','exclude_object','save_variables','probe','bed_mesh','quad_gantry_level','z_tilt','manual_probe','screws_tilt_adjust'].includes(n)||t==='tool'||t.startsWith('tmc')||t.startsWith('autotune_tmc')||['mmu','mmu_machine','mmu_encoder mmu_encoder','system_stats','firmware_retraction','skew_correction','axis_twist_compensation','mcu'].includes(n)||t==='mcu'||t==='gcode_button'||t.startsWith('hall_filament')||/^extruder\d*$/.test(n)||n==='heater_bed'||['heater_generic','temperature_sensor','output_pin'].includes(t)||FAN_T.includes(t)||LED_T.includes(t)||t.startsWith('filament_')||/^AFC/.test(t)||/^gcode_macro _FUSED_/.test(n))subs[n]=null}
  if(S.objects.includes('configfile'))subs.configfile=['settings','save_config_pending','save_config_pending_items'];
  const r=await api.rpc('printer.objects.subscribe',{objects:subs});S.status={};merge(r.status||{});classify();
  try{const ts=await api.rpc('server.temperature_store',{include_monitors:false});const n=Math.min(600,...Object.values(ts).map(v=>(v.temperatures||[]).length));if(n>1&&isFinite(n)){const t1=Date.now();S.tt=[...Array(n)].map((_,i)=>t1-(n-1-i)*1000);S.th={};for(const k in ts)S.th[k]={t:ts[k].temperatures.slice(-n),g:(ts[k].targets||[]).slice(-n)}}}catch(e){}
@@ -949,7 +990,7 @@ async function init(){
 async function start(a,quiet){if(api&&api!==a)api.close();api=a;S.conn=false;S.mode=a.kind;S.tt=[];S.th={};paintBar();
  try{await a.open();await init();if(!quiet)toast(a.kind==='demo'?'Demo printer running: 8-tool toolchanger':'Connected to '+a.url,'ok')}
  catch(e){if(!quiet)toast(e.message,'err');paintBar()}}
-async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script})}catch(e){addLog('!! '+e.message,'err')}}
+async function G(script){addLog(script,'out');try{await api.rpc('printer.gcode.script',{script},/^(PID_CALIBRATE|BED_MESH|SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_|QUAD_GANTRY|Z_TILT|SCREWS_TILT|G28|PROBE|CALIBRATE|AUTOTUNE|DELTA)/im.test(script)?30*60e3:120e3)}catch(e){if(/timed out/.test(e.message))addLog('// still running on the printer: '+script.split('\n')[0],'in');else addLog('!! '+e.message,'err')}}
 /* ---- calibration run pop-up: zooms in when a test starts, own animation per test, live progress, result ---- */
 const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VIBRATION_SWEEP)/i,'shaper','Input shaper',' Shaking the toolhead through 5-130 Hz and measuring the vibration',70],
  [/^FUSED_BELT_TEST/i,'belts','Belt tension','Plucking both belts and comparing their vibration',60],
@@ -958,72 +999,135 @@ const CALRUN=[[/^(SHAPER_CALIBRATE|TEST_RESONANCES|FUSED_RESONANCE_TEST|FUSED_VI
  [/^(QUAD_GANTRY_LEVEL|Z_TILT_ADJUST)/i,'level','Gantry leveling','Probing each corner and lifting the low side',60],
  [/^SCREWS_TILT_CALCULATE/i,'screws','Bed screws','Probing next to each bed screw',40],
  [/^G28\b/i,'home','Homing','Moving each axis to its endstop',25]];
+/* ---- belt test art that matches the printer's kinematics (from [printer] kinematics: in printer.cfg) ---- */
+const beltFam=k=>{k=String(k||'').toLowerCase();return /delta/.test(k)?'delta':/corexy/.test(k)?'corexy':k?'cart':'corexy'};
+const BELT_TXT={corexy:['Belt tension · CoreXY','Shaking along belt A, then belt B, and comparing their vibration',60,['Belt A','Belt B']],
+ cart:['Belt tension · bed slinger','Testing the X belt (toolhead), then the Y belt (bed)',60,['X belt','Y belt']],
+ delta:['Belt tension · delta','Testing towers A, B and C and comparing their belts',90,['Tower A','Tower B','Tower C']]};
+function beltSvg(kin,ph,static_){const f=beltFam(kin),A='var(--ac)',B='var(--ac2,#3cc8ff)',C='#b07cff',on=i=>!static_&&ph===i?' on':'',mu='var(--mu)';
+ const vib=(cls,d,col)=>`<g class="bvib${cls}"><path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+ if(f==='corexy'){/* top view: motors at the back corners, idlers at the front, belts cross at the gantry */
+  return `<svg viewBox="0 0 220 130" class="ba ba-xy ph${ph}"><rect x="14" y="8" width="192" height="114" rx="8" fill="none" stroke="var(--ln)"/>
+  <text x="110" y="126" text-anchor="middle" font-size="7" fill="${mu}" letter-spacing="1">FRONT</text>
+  ${vib(on(0),'M28 18 H186 V60 H124 M28 18 V60 H96',A)}${vib(on(1),'M192 26 H34 V66 H96 M192 26 V66 H124',B)}<circle cx="186" cy="18" r="4" fill="none" stroke="${mu}"/><circle cx="34" cy="26" r="4" fill="none" stroke="${mu}"/>
+  <rect x="22" y="58" width="176" height="8" rx="3" fill="rgba(255,255,255,.08)"/>
+  <g class="bhead"><rect x="96" y="54" width="28" height="18" rx="4" fill="${A}"/><text x="110" y="66" text-anchor="middle" font-size="7" fill="#fff">head</text></g>
+  <circle cx="28" cy="20" r="7" fill="${A}"/><circle cx="192" cy="20" r="7" fill="${B}"/>
+  <text x="28" y="44" font-size="8" fill="${A}" text-anchor="middle">A</text><text x="192" y="44" font-size="8" fill="${B}" text-anchor="middle">B</text></svg>`}
+ if(f==='delta'){/* three towers seen from the front, carriages on each belt, arms to the effector */
+  const T=[[40,A,'A'],[180,B,'B'],[110,C,'C']];
+  return `<svg viewBox="0 0 220 130" class="ba ba-d ph${ph}"><ellipse cx="110" cy="114" rx="80" ry="10" fill="rgba(255,255,255,.05)" stroke="var(--ln)"/>
+  ${T.map(([x,c,n],i)=>`<line x1="${x}" y1="8" x2="${x}" y2="112" stroke="rgba(255,255,255,${i===2?.08:.14})" stroke-width="${i===2?4:6}"/>${vib(on(i),`M${x} 10 V110`,c)}
+   <g class="bcar c${i}${on(i)}"><rect x="${x-9}" y="${i===2?30:40}" width="18" height="12" rx="3" fill="${c}"/><line x1="${x}" y1="${i===2?42:52}" x2="110" y2="84" stroke="${c}" stroke-width="1.6" opacity=".8"/></g>
+   <text x="${x}" y="${i===2?6:126}" text-anchor="middle" font-size="8" fill="${c}">${n}</text>`).join('')}
+  <g class="beff"><circle cx="110" cy="86" r="8" fill="#fff" opacity=".9"/><path d="M106 92 L110 100 L114 92z" fill="${A}"/></g></svg>`}
+ /* bed slinger: X belt on the gantry moves the head, Y belt under the bed moves the bed */
+ return `<svg viewBox="0 0 220 130" class="ba ba-c ph${ph}"><rect x="14" y="8" width="192" height="114" rx="8" fill="none" stroke="var(--ln)"/>
+  <rect x="20" y="22" width="180" height="8" rx="3" fill="rgba(255,255,255,.08)"/>${vib(on(0),'M30 26 H190',A)}<circle cx="30" cy="26" r="6" fill="${A}"/><circle cx="190" cy="26" r="4" fill="none" stroke="${mu}"/>
+  <g class="bhead"><rect x="96" y="17" width="28" height="18" rx="4" fill="${A}"/><text x="110" y="29" text-anchor="middle" font-size="7" fill="#fff">head</text></g>
+  ${vib(on(1),'M110 44 V116',B)}<circle cx="110" cy="116" r="6" fill="${B}"/><circle cx="110" cy="44" r="4" fill="none" stroke="${mu}"/>
+  <g class="bbed"><rect x="62" y="56" width="96" height="48" rx="5" fill="rgba(60,200,255,.12)" stroke="${B}"/><text x="110" y="83" text-anchor="middle" font-size="8" fill="${B}">bed</text></g>
+  <text x="200" y="40" text-anchor="end" font-size="8" fill="${A}">X belt</text><text x="118" y="118" font-size="8" fill="${B}">Y belt</text></svg>`}
+const BELT_CSS=`.ba{width:100%;max-height:170px;display:block}.ba .bvib{transform-box:fill-box;transform-origin:center;opacity:.55;transition:opacity .3s}
+.ba .bvib.on{opacity:1;animation:bvb .085s ease-in-out infinite alternate;filter:drop-shadow(0 0 4px currentColor)}@keyframes bvb{from{transform:translate(0,-1.4px)}to{transform:translate(0,1.4px)}}
+.ba-d .bvib.on{animation-name:bvbx}@keyframes bvbx{from{transform:translate(-1.4px,0)}to{transform:translate(1.4px,0)}}
+.ba-xy.ph0 .bhead{animation:bdA .16s ease-in-out infinite alternate}.ba-xy.ph1 .bhead{animation:bdB .16s ease-in-out infinite alternate}
+@keyframes bdA{from{transform:translate(-3px,-3px)}to{transform:translate(3px,3px)}}@keyframes bdB{from{transform:translate(3px,-3px)}to{transform:translate(-3px,3px)}}
+.ba-c.ph0 .bhead{animation:bdX .14s ease-in-out infinite alternate}.ba-c.ph1 .bbed{animation:bdY .16s ease-in-out infinite alternate}
+@keyframes bdX{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@keyframes bdY{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+.ba-d .bcar.on{animation:bdV .13s ease-in-out infinite alternate}.ba-d.ph0 .beff,.ba-d.ph1 .beff,.ba-d.ph2 .beff{animation:bdE .2s ease-in-out infinite alternate}
+@keyframes bdV{from{transform:translateY(-3px)}to{transform:translateY(3px)}}@keyframes bdE{from{transform:translate(-1.5px,-1px)}to{transform:translate(1.5px,1px)}}
+.bsteps{display:flex;gap:6px;justify-content:center;margin-top:6px}.bsteps span{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mu);transition:all .3s}
+.bsteps span.on{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ink,#fff)}.bsteps span.ok{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.ba *{animation:none!important}}`;
+function beltRun(kin,pct){const f=beltFam(kin),n=BELT_TXT[f][3].length,ph=Math.min(n-1,Math.floor(pct/100*n));
+ return beltSvg(kin,ph)+`<div class="bsteps">${BELT_TXT[f][3].map((t,i)=>`<span class="${i===ph?'on':i<ph?'ok':''}">${i<ph?'✓ ':''}${t}</span>`).join('')}</div>`}
+
+document.head.insertAdjacentHTML('beforeend','<style id="beltcss">'+BELT_CSS+'</style>');
+const crKin=()=>{try{return cset('printer','kinematics')||''}catch(e){return ''}};
 const CR_ART={
- shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><path class="cr-wave" d="M10 34 Q22 4 34 34 T58 34 T82 34 T106 34 T130 34 T154 34 T178 34 T202 34" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="3" stroke-linecap="round"/></svg>`,
- belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><path class="cr-belt a" d="M24 28 Q110 28 196 28" fill="none" stroke="var(--ac)" stroke-width="4"/><path class="cr-belt b" d="M24 74 Q110 74 196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4"/><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
- pid:`<svg viewBox="0 0 220 120"><line x1="10" y1="40" x2="210" y2="40" stroke="var(--mu)" stroke-dasharray="5 5"/><path class="cr-wave" d="M10 108 C40 10 60 10 80 44 S110 72 128 40 S158 30 172 41 S196 42 210 40" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"/><g class="cr-pulse"><path d="M196 74v26a10 10 0 1 0 8 0V74a4 4 0 0 0-8 0z" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg>`,
+ shaper:`<svg viewBox="0 0 220 120"><rect x="10" y="96" width="200" height="6" rx="3" fill="var(--ln)"/><g class="cr-shake"><rect x="88" y="60" width="44" height="34" rx="7" fill="var(--ac)"/><path d="M104 94l6 10 6-10z" fill="var(--ac)"/></g><clipPath id="crcl"><rect x="10" y="6" width="200" height="56"/></clipPath><g clip-path="url(#crcl)"><path class="cr-scope" d="${(()=>{let d='M10 34';for(let x=10;x<=420;x+=2){const f=.05+(x-10)*.00045;d+=' L'+x+' '+(34-22*Math.sin((x-10)*f)*Math.min(1,(x-10)/60)).toFixed(1)}return d})()}" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="2.4" stroke-linejoin="round"/></g></svg>`,
+ belts:`<svg viewBox="0 0 220 120"><circle cx="24" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="40" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="24" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><circle cx="196" cy="86" r="12" fill="none" stroke="var(--mu)" stroke-width="3"/><g class="cr-belt a"><path d="M24 28 L196 28" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round"/></g><g class="cr-belt b"><path d="M24 74 L196 74" fill="none" stroke="var(--ac2,#3cc8ff)" stroke-width="4" stroke-linecap="round"/></g><text x="110" y="52" text-anchor="middle" font-size="11" fill="var(--mu)">A</text><text x="110" y="112" text-anchor="middle" font-size="11" fill="var(--mu)">B</text></svg>`,
+ pid:`<svg viewBox="0 0 220 120"><line x1="10" y1="40" x2="210" y2="40" stroke="var(--mu)" stroke-dasharray="5 5"/><path class="cr-wave" pathLength="1" d="M10 108 C40 10 60 10 80 44 S110 72 128 40 S158 30 172 41 S196 42 210 40" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"/><g class="cr-pulse"><path d="M196 74v26a10 10 0 1 0 8 0V74a4 4 0 0 0-8 0z" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg>`,
  mesh:`<svg viewBox="0 0 220 120">${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<circle class="cr-dot" cx="${30+c*40}" cy="${14+r*23}" r="5" style="animation-delay:${(r*5+(r%2?4-c:c))*0.22}s"/>`).join('')).join('')}</svg>`,
  level:`<svg viewBox="0 0 220 120"><rect x="14" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><rect x="198" y="20" width="8" height="92" rx="3" fill="var(--ln)"/><g class="cr-tilt"><rect x="18" y="52" width="184" height="12" rx="6" fill="var(--ac)"/></g><line x1="18" y1="58" x2="202" y2="58" stroke="var(--ok,#2ee59d)" stroke-dasharray="4 6"/></svg>`,
  screws:`<svg viewBox="0 0 220 120"><rect x="30" y="12" width="160" height="96" rx="10" fill="none" stroke="var(--ln)" stroke-width="3"/>${[[46,28],[174,28],[174,92],[46,92]].map(([x,y],i)=>`<g class="cr-screw" style="transform-origin:${x}px ${y}px;animation-delay:${i*.5}s"><circle cx="${x}" cy="${y}" r="10" fill="var(--pn2,#1b2030)" stroke="var(--ac)" stroke-width="3"/><line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}" stroke="var(--ac)" stroke-width="3"/></g>`).join('')}</svg>`,
  home:`<svg viewBox="0 0 220 120"><path d="M20 100H200M20 100V12" stroke="var(--ln)" stroke-width="4" fill="none"/><g class="cr-home"><rect x="0" y="0" width="30" height="22" rx="5" fill="var(--ac)"/></g></svg>`};
-const CR_CSS=`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);animation:crf .2s}
-.cr.min{inset:auto 16px 16px auto;background:none;backdrop-filter:none}.cr.min .cr-c{width:290px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
-.cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:22px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:crz .38s cubic-bezier(.2,1.3,.4,1)}
-@keyframes crz{from{transform:scale(.6);opacity:0}}@keyframes crf{from{opacity:0}}
-.cr-a{margin:12px 0 6px;border-radius:16px;background:rgba(0,0,0,.25);padding:10px}.cr-a svg{width:100%;height:auto;display:block}
-.cr-bar{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}.cr-bar b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--ac2,#3cc8ff));transition:width .6s}
+const CR_CSS=BELT_CSS+`.cr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:crf .22s var(--e-std,ease) both}
+.cr.min{inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}.cr.min .cr-c{width:300px;padding:12px 14px}.cr.min .cr-a,.cr.min .cr-h{display:none}
+.cr.out{animation:crfo .18s var(--e-std,ease) forwards}.cr.out .cr-c{animation:crzo .18s var(--e-std,ease) forwards}
+.cr-c{width:min(440px,calc(100vw - 32px));padding:20px;border-radius:20px;background:var(--pn,#121726);border:1px solid var(--ln);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 30px 70px rgba(0,0,0,.55);animation:crz .32s var(--e-out,cubic-bezier(.16,1,.3,1)) both;transition:width .32s var(--e-out,ease),padding .32s var(--e-out,ease)}
+@keyframes crz{from{transform:translateY(10px) scale(.96);opacity:0}}@keyframes crf{from{opacity:0}}@keyframes crfo{to{opacity:0}}@keyframes crzo{to{transform:scale(.97);opacity:0}}
+.cr-a{margin:14px 0 6px;border-radius:14px;background:rgba(0,0,0,.22);padding:12px;border:1px solid rgba(255,255,255,.04)}.cr-a svg{width:100%;height:auto;display:block;overflow:visible}
+.cr-bar{position:relative;height:8px;border-radius:8px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px}.cr-bar b{position:relative;display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--ac2,#3cc8ff));transition:width .8s var(--e-std,ease)}
+.cr-bar b:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:crsh 1.6s var(--e-io,ease-in-out) infinite}.cr:not(.run) .cr-bar b:after{display:none}@keyframes crsh{to{transform:translateX(100%)}}
 .cr.done .cr-bar b{background:var(--ok,#2ee59d)}.cr.fail .cr-bar b{background:var(--er,#ef5350)}
-.cr-st{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mu)}.cr-ln{font-family:ui-monospace,monospace;font-size:12px;color:var(--mu);margin-top:6px;min-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cr-shake{animation:crs .09s linear infinite alternate}@keyframes crs{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
-.cr-wave{stroke-dasharray:420;stroke-dashoffset:420;animation:crw 2.4s linear infinite}@keyframes crw{to{stroke-dashoffset:0}}
-.cr-belt.a{animation:crb1 .12s ease-in-out infinite alternate}.cr-belt.b{animation:crb2 .1s ease-in-out infinite alternate}@keyframes crb1{to{d:path("M24 28 Q110 40 196 28")}}@keyframes crb2{to{d:path("M24 74 Q110 84 196 74")}}
-.cr-pulse{animation:crp 1.2s ease-in-out infinite}@keyframes crp{50%{opacity:.4}}
-.cr-dot{fill:var(--ln);animation:crd 5.5s steps(1) infinite}@keyframes crd{0%{fill:var(--ac)}8%,100%{fill:var(--ok,#2ee59d)}}
-.cr-tilt{transform-origin:110px 58px;animation:crt 3s ease-in-out infinite}@keyframes crt{0%{transform:rotate(-6deg)}60%,100%{transform:rotate(0)}}
-.cr-screw{animation:crsc 2s ease-in-out infinite}@keyframes crsc{50%{transform:rotate(180deg)}}
-.cr-home{animation:crh 2.4s ease-in-out infinite}@keyframes crh{0%{transform:translate(150px,40px)}45%{transform:translate(24px,40px)}75%,100%{transform:translate(24px,74px)}}
-.cr-ok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok,#2ee59d);color:#000;font-weight:900;animation:crz .4s}
-@media (prefers-reduced-motion:reduce){.cr *{animation:none!important}}`;
+.cr-st{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mu);font-variant-numeric:tabular-nums}.cr-ln{font-family:ui-monospace,monospace;font-size:12px;color:var(--mu);margin-top:6px;min-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cr-shake{animation:crs .16s ease-in-out infinite alternate}@keyframes crs{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+.cr-scope{animation:crsc2 3.2s linear infinite}@keyframes crsc2{to{transform:translateX(-200px)}}
+.cr-wave{stroke-dasharray:1;stroke-dashoffset:1;animation:crw 3.2s var(--e-io,ease-in-out) infinite}@keyframes crw{70%,100%{stroke-dashoffset:0}}
+.cr-belt{transform-box:fill-box;transform-origin:center}.cr-belt.a{animation:crb .11s ease-in-out infinite alternate}.cr-belt.b{animation:crb .09s ease-in-out infinite alternate}@keyframes crb{from{transform:translateY(-1.6px)}to{transform:translateY(1.6px)}}
+.cr-pulse{animation:crp 1.6s ease-in-out infinite}@keyframes crp{50%{opacity:.45}}
+.cr-dot{fill:var(--ln);transform-box:fill-box;transform-origin:center;animation:crd 5.5s linear infinite}@keyframes crd{0%{fill:var(--ac);transform:scale(1.5)}6%{fill:var(--ok,#2ee59d);transform:scale(1)}100%{fill:var(--ok,#2ee59d)}}
+.cr-tilt{transform-origin:110px 58px;animation:crt 3.2s var(--e-io,ease-in-out) infinite}@keyframes crt{0%{transform:rotate(-5deg)}55%,100%{transform:rotate(0)}}
+.cr-screw{animation:crscr 2.4s var(--e-io,ease-in-out) infinite}@keyframes crscr{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(180deg)}}
+.cr-home{animation:crh 2.6s var(--e-io,ease-in-out) infinite}@keyframes crh{0%{transform:translate(150px,40px)}45%{transform:translate(24px,40px)}75%,100%{transform:translate(24px,74px)}}
+.cr-ok{display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:4px}.cr-ok circle{fill:var(--ok,#2ee59d)}.cr-ok path{fill:none;stroke:#04130c;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;animation:crck .42s .08s var(--e-out,ease) forwards}@keyframes crck{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.cr *,.cr{animation:none!important;transition:none!important}}`;
 let CR=null;
 function crKind(script){const s=String(script||'').trim();if(/^(FUSED_SELFTEST|FUSED_MOTOR_NOISE|FUSED_SETUP)/i.test(s))return null;const lines=s.split('\n').map(x=>x.trim());
  for(const k of CALRUN)for(const l of lines)if(k[0].test(l))return k;return null}
 function crPaint(){if(!CR)return;let el=document.getElementById('crun');if(!el){el=document.createElement('div');el.id='crun';document.body.appendChild(el);
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;el.remove();if(CR.st!=='run')CR=null}});}
- const k=CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
- el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'');
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const a=b.dataset.cr;if(a==='min'){CR.min=!CR.min;crPaint()}else if(a==='close'){CR.closed=true;crOut();if(CR.st!=='run')CR=null}});}
+ const k=CR.k[1]==='belts'?(()=>{const t=BELT_TXT[beltFam(crKin())];return [CR.k[0],'belts',t[0],t[1],t[2]]})():CR.k,el2=el,sec=Math.round((Date.now()-CR.t0)/1000),est=k[4],pct=CR.st==='run'?Math.min(95,Math.round(100*(1-Math.exp(-sec/(est*0.55))))):100;
+ el2.className='cr '+(CR.min?'min ':'')+(CR.st==='done'?'done':CR.st==='fail'?'fail':'run');
  const mm=s=>s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s';
- el2.innerHTML=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<span class="cr-ok">✓</span> ':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
+ const html=`<div class="cr-c" role="dialog" aria-label="${k[2]}"><div class="row sp" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${CR.st==='done'?'<svg class="cr-ok" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="M6.5 11.5l3 3 6-6.5"/></svg>':''}${k[2]}${CR.st==='done'?' done':CR.st==='fail'?' failed':''}</b>
   <span style="display:flex;gap:6px"><button class="mini" data-cr="min" style="min-height:30px">${CR.min?'Expand':'Minimise'}</button><button class="mini" data-cr="close" aria-label="Close" style="min-height:30px">✕</button></span></div>
   <div class="cr-h lbl" style="margin-top:4px">${CR.st==='fail'?(CR.err||'The printer stopped this test. See the console.'):k[3]}</div>
-  ${CR.st==='run'?`<div class="cr-a">${CR_ART[k[1]]||''}</div>`:''}
+  ${CR.st==='run'?`<div class="cr-a">${k[1]==='belts'?beltRun(crKin(),pct):(CR_ART[k[1]]||'')}</div>`:''}
   <div class="cr-bar"><b style="width:${pct}%"></b></div><div class="cr-st"><span>${CR.st==='run'?pct+'% · about '+mm(Math.max(0,est-sec))+' left':CR.st==='done'?'Finished in '+mm(sec):'Stopped after '+mm(sec)}</span><span>${mm(sec)}</span></div>
-  ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`}
+  ${CR.st==='run'&&CR.line?`<div class="cr-ln">${String(CR.line).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`:''}</div>`;
+ if(!el2.firstChild)el2.innerHTML=html;else morph(el2,html)}
 async function crRun(k,promise,lastLine,errCheck){if(CR&&CR.st==='run'){return promise}
  if(!document.getElementById('crcss'))document.head.insertAdjacentHTML('beforeend','<style id="crcss">'+CR_CSS+'</style>');
  CR={k,t0:Date.now(),st:'run',min:false,line:''};const me=CR;crPaint();
  const tick=setInterval(()=>{if(CR!==me||me.st!=='run'||me.closed)return clearInterval(tick);me.line=lastLine()||me.line;crPaint()},1000);
  try{await promise;const e=errCheck();me.st=e?'fail':'done';me.err=e}catch(x){me.st='fail';me.err=x.message}
  clearInterval(tick);if(me.closed){if(CR===me)CR=null;return}crPaint();
- setTimeout(()=>{if(CR===me&&me.st!=='run'){document.getElementById('crun')?.remove();CR=null}},me.st==='done'?3500:9000)}
+ setTimeout(()=>{if(CR===me&&me.st!=='run'){crOut();CR=null}},me.st==='done'?3500:9000)}
+function crOut(){const e=document.getElementById('crun');if(!e)return;e.id='';e.classList.add('out');setTimeout(()=>e.remove(),200)}
 /* ---- flicker-free refresh: patch the DOM instead of replacing it (images do not reload, focus and scroll stay) ---- */
 function morph(el,html){const t=document.createElement('template');t.innerHTML=html;morphKids(el,t.content)}
 function morphKids(a,b){const an=[...a.childNodes],bn=[...b.childNodes];
+ const keyed=bn.length>0&&bn.every(n=>n.nodeType!==1||n.dataset&&n.dataset.k!=null)&&bn.some(n=>n.nodeType===1);
+ if(keyed){const old=new Map();an.forEach(n=>{if(n.nodeType===1&&n.dataset&&n.dataset.k!=null&&!n.classList.contains('leaving'))old.set(n.dataset.k,n);else if(!(n.classList&&n.classList.contains('leaving')))n.remove()});
+  let ref=a.firstChild;for(const y of bn){if(y.nodeType!==1)continue;const x=old.get(y.dataset.k);let node;
+   if(x&&x.nodeName===y.nodeName){old.delete(y.dataset.k);morphAttrs(x,y);morphKids(x,y);node=x}else node=y;
+   while(ref&&ref.classList&&ref.classList.contains('leaving'))ref=ref.nextSibling;
+   if(node!==ref)a.insertBefore(node,ref);else ref=ref.nextSibling}
+  for(const x of old.values()){x.classList.add('leaving');setTimeout(()=>x.remove(),200)}return}
  for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
   if(!x){a.appendChild(y);continue}
   if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&x.id!==y.id)){a.replaceChild(y,x);continue}
   if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
-  if(x.nodeName==='svg'||x.nodeName==='CANVAS'&&x.dataset.keep!=null){if(x.outerHTML!==y.outerHTML)a.replaceChild(y,x);continue}
-  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
-  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}
+  morphAttrs(x,y);
   if((x.nodeName==='INPUT'||x.nodeName==='SELECT'||x.nodeName==='TEXTAREA')&&x!==document.activeElement){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else if(y.hasAttribute('value')&&x.value!==y.getAttribute('value'))x.value=y.getAttribute('value')}
   if(x.nodeName==='SELECT'&&x!==document.activeElement){morphKids(x,y);const sel=y.querySelector('option[selected]');if(sel)x.value=sel.value||sel.textContent;continue}
   morphKids(x,y)}
  for(let i=an.length-1;i>=bn.length;i--)an[i].remove()}
+function morphAttrs(x,y){for(const at of [...x.attributes])if(!y.hasAttribute(at.name)&&!(at.name==='src'&&x.hasAttribute('data-thumb'))&&!(at.name==='open'&&x.nodeName==='DETAILS'))x.removeAttribute(at.name);
+ for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){if(at.name==='value'&&x===document.activeElement)continue;x.setAttribute(at.name,at.value)}}
+/* live panels that refresh every second are patched, not rebuilt: progress, self-test and calibration steps, charts */
+(()=>{const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),M=new Set(['updlg','gspark','gchecks','tchart','recent','flist','objlist','bedmap']);
+ Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){if(this.firstChild&&(M.has(this.id)||this.classList&&this.classList.contains('stw-body')))morph(this,String(v));else d.set.call(this,v)}})})();
 
 /* calibration commands open the run pop-up (not during the guided setup / self-test, which has its own screens) */
 const _G0=G;G=async function(script){const k=crKind(script);if(!k||S.stw||(typeof busyPrint==='function'&&busyPrint()&&k[1]!=='home'))return _G0(script);
- const mark=S.log[S.log.length-1],p=_G0(script);
- crRun(k,p,()=>{for(let i=S.log.length-1;i>=0&&S.log[i]!==mark;i--){const l=S.log[i];if(l.k!=='out'&&String(l.t).trim())return String(l.t).replace(/^\/\/\s*/,'').split('\n')[0]}return ''},
+ const mark=S.log[S.log.length-1],p=_G0(script),busy=()=>(S.status.idle_timeout||{}).state==='Printing';
+ // finished = the request returned AND the printer is no longer busy (a long test can outlive the request)
+ const done=p.then(async()=>{const t=Date.now();await new Promise(r=>setTimeout(r,600));while(busy()&&Date.now()-t<30*60e3)await new Promise(r=>setTimeout(r,1000))});
+ crRun(k,done,()=>{for(let i=S.log.length-1;i>=0&&S.log[i]!==mark;i--){const l=S.log[i];if(l.k!=='out'&&String(l.t).trim())return String(l.t).replace(/^\/\/\s*/,'').split('\n')[0]}return ''},
   ()=>{const i=S.log.indexOf(mark);const e=S.log.slice(i+1).find(l=>l.k==='err');return e?String(e.t).replace(/^!!\s*/,''):''});return p};
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
 async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar()}
@@ -1040,7 +1144,7 @@ function ntcClose(k){const n=NTC.list.find(x=>x.k===k);if(!n)return;NTC.dis[k]=D
  const el=$(`#notices .ntc[data-k="${CSS.escape(k)}"]`);NTC.list=NTC.list.filter(x=>x.k!==k);if(el){el.classList.add('out');setTimeout(paintNtc,190)}else paintNtc()}
 function paintNtc(){const box=$('#notices');if(!box)return;const L=NTC.list.slice(0,NTC.max),more=NTC.list.length-L.length;
  const ago=t=>{const s=Math.round((Date.now()-t)/1000);return s<10?'just now':s<60?s+' s ago':s<3600?Math.round(s/60)+' min ago':new Date(t).toLocaleTimeString()};
- box.innerHTML=(NTC.list.length>1?`<button class="ntc-all" data-act="ntcall">Close all (${NTC.list.length})</button>`:'')+L.map(n=>`<div class="ntc ${n.sev}" data-k="${esc(n.k)}">${icon(n.sev==='det'?'spark':'warn')}<div><b>${esc(n.title)}${n.n>1?`<span class="cnt">×${n.n}</span>`:''}</b><p>${esc(n.msg)}</p><div class="lbl"><span>${ago(n.t)}</span><a href="${esc(n.href)}" data-act="ntcgo" data-k="${esc(n.k)}">${n.href==='#console'?'Open console':'Details'}</a></div></div><button class="nx" data-act="ntcx" data-k="${esc(n.k)}" title="Close" aria-label="Close">${icon('x')}</button></div>`).join('')+(more>0?`<div class="lbl" style="pointer-events:auto;text-align:right">+${more} more in the console</div>`:'')}
+ morph(box,(NTC.list.length>1?`<button class="ntc-all" data-k="_all" data-act="ntcall">Close all (${NTC.list.length})</button>`:'')+L.map(n=>`<div class="ntc ${n.sev}" data-k="${esc(n.k)}">${icon(n.sev==='det'?'spark':'warn')}<div><b>${esc(n.title)}${n.n>1?`<span class="cnt">×${n.n}</span>`:''}</b><p>${esc(n.msg)}</p><div class="lbl"><span>${ago(n.t)}</span><a href="${esc(n.href)}" data-act="ntcgo" data-k="${esc(n.k)}">${n.href==='#console'?'Open console':'Details'}</a></div></div><button class="nx" data-act="ntcx" data-k="${esc(n.k)}" title="Close" aria-label="Close">${icon('x')}</button></div>`).join('')+(more>0?`<div class="lbl" data-k="_more" style="pointer-events:auto;text-align:right">+${more} more in the console</div>`:''))}
 setInterval(()=>{if(NTC.list.length)paintNtc()},30000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&NTC.list.length&&$('#modal').hidden)ntcClose(NTC.list[0].k)});
 const NTC_SRC=[[/^Fused Watch: ([^:]+): (.+?)(?: - (.+))?$/,(m,err)=>[err?'err':'warn','Fused Watch · '+m[1],m[2]+(m[3]?': '+m[3]:''),'#health']],
@@ -1054,7 +1158,7 @@ function ntcLine(raw){const err=/^!!/.test(raw);let ln=raw.replace(/^(\/\/|!!)\s
 let ntcKs='';setInterval(()=>{if(!S.conn)return;const k=kstate();if(k==='ready'){ntcKs='';return}const m=st('webhooks','state_message')||'Klipper is not ready';const key=k+'|'+m;if(key!==ntcKs&&(k==='shutdown'||k==='error')){ntcKs=key;notice('err',k==='shutdown'?'Klipper shutdown':'Klipper error',m.split('\n').slice(0,4).join(' '),{key:'ks|'+ntcKey(m),href:'#console'})}},1500);
 function addLog(t,k){if(k==='in'){parseResp(t);for(const ln of String(t).split('\n'))ntcLine(ln)}if(k==='err')notice('err','Command failed',String(t).replace(/^!!\s*/,''));S.log.push({t:String(t),k});if(S.log.length>500)S.log.shift();for(const b of $$('.log')){b.insertAdjacentHTML('beforeend',`<div class="${k}">${esc(t)}</div>`);b.scrollTop=b.scrollHeight}}
 function toast(msg,k=''){const d=document.createElement('div');d.className='toast '+k;d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),4800)}
-function ask(title,body,ok,danger,extra=''){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${extra}<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns" style="justify-content:flex-end"><button data-r="0">Go back</button><button data-r="1" class="${danger?'danger':'pri'}">${esc(ok)}</button></div></div>`;m.hidden=false;$('[data-r="1"]',m).focus();
+function ask(title,body,ok,danger,extra=''){return new Promise(res=>{let m=document.getElementById('askm');if(!m){m=document.createElement('div');m.id='askm';m.hidden=true;document.body.appendChild(m)}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${extra}<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns" style="justify-content:flex-end"><button data-r="0">Go back</button><button data-r="1" class="${danger?'danger':'pri'}">${esc(ok)}</button></div></div>`;m.hidden=false;$('[data-r="1"]',m).focus();
  m.onclick=e=>{const b=e.target.closest('[data-r]');if(!b&&e.target!==m)return;m.hidden=true;res(!!b&&b.dataset.r==='1')}})}
 
 /* ---------- printer drawing ---------- */
@@ -1163,7 +1267,7 @@ const ledCmd=(n,h,w)=>{const c=[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).t
 const isPwm=n=>!!S.status.configfile?.settings?.[n.toLowerCase()]?.pwm;
 const plrBanner=()=>{if(!plrPending())return'';const v=plrv();return `<div class="banner"><div class="row sp"><b>Power-loss recovery: ${esc(v.plr_file)} stopped at layer ${esc(v.plr_layer)} (Z ${esc(v.plr_z)} mm)</b><div class="btns"><a href="#recovery"><button class="pri">Review and resume</button></a><button data-act="plrclear">Discard</button></div></div></div>`};
 const PANELS={
-status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${S.stView==='3d'?'Show thumbnail':'Show live 3D model'}">${icon(S.stView==='3d'?'files':'layers')}</button>`,b:()=>`<div data-show="job">${S.stView==='3d'?'<div class="st3d"><canvas id="stc" aria-label="Live 3D print view"></canvas><div class="pvload" id="stload">Loading…</div></div>':''}<div class="job ${S.stView==='3d'?'nothumb':''}">${S.stView==='3d'?'':'<div class="tp" data-tp title="Thumbnail fills up as the print progresses"><img class="b" id="stThumb" alt=""><img class="f" id="stThumb2" alt=""><i></i><b data-v="pct"></b></div>'}<div><div class="row sp"><b style="font-size:17px;overflow-wrap:anywhere" data-v="file"></b><span class="pill" data-pill="state" data-v="state"></span></div>
+status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${S.stView==='3d'?'Show thumbnail':'Show live 3D model'}">${icon(S.stView==='3d'?'files':'layers')}</button>`,b:()=>`<div data-show="job">${S.stView==='3d'?'<div class="st3d"><canvas id="stc" aria-label="Live 3D print view"></canvas><div class="pvload" id="stload">Loading…</div></div>':''}<div class="job ${S.stView==='3d'?'nothumb':''}">${S.stView==='3d'?'':'<div class="tp" data-tp title="Thumbnail fills up as the print progresses"><img class="b" id="stThumb" alt=""><img class="f" id="stThumb2" alt=""><i></i><b data-v="pct"></b></div>'}<div><div class="row sp"><b class="jobfn" data-v="file"></b><span class="pill" data-pill="state" data-v="state"></span></div>
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><span class="bar2 pbar" style="flex:1"><b data-w="prog:"></b></span><b data-v="pct" style="min-width:42px;text-align:right"></b></div></div></div>
   <dl class="stats"><div><dt>Speed</dt><dd data-v="speedv"></dd></div><div><dt>Flow</dt><dd data-v="flow"></dd></div><div><dt>Filament</dt><dd data-v="fil"></dd></div><div><dt>Layer</dt><dd data-v="layer"></dd></div><div><dt>Print time</dt><dd data-v="elapsed"></dd></div><div><dt>Left · ETA</dt><dd><span data-v="left"></span> · <span data-v="eta"></span></dd></div></dl>
   <div class="row sp"><div class="btns"><button data-act="pause" data-show="printing">${icon('pause')} Pause</button><button class="pri" data-act="resume" data-show="paused">${icon('play')} Resume</button><button class="danger" data-act="cancel" data-show="busy">${icon('x')} Cancel</button><button data-act="clearjob" data-show="notbusy">Clear</button></div><span class="lbl">Object: <b data-v="curobj"></b></span></div></div>
@@ -1173,7 +1277,7 @@ status:{t:'Status',i:'print',a:()=>`<button class="ib" data-act="st3d" title="${
   r.innerHTML=`<table class="ftable"><tbody>${S.files.slice(0,4).map(f=>`<tr data-act="fdetail" data-f="${esc(f.path)}"><td style="width:56px"><img data-thumb="${esc(f.path)}" alt=""></td><td><b>${esc(f.path)}</b><div class="lbl">${ago(f.modified)}</div></td><td class="num">${icon('play')}</td></tr>`).join('')}</tbody></table>`;loadThumbs(r)}},
 printer:{t:'Printer',i:'tools',b:()=>`<div class="vis">${visual()}</div>`},
 tools:{t:'Tools',i:'tools',a:()=>`<button class="ib" data-act="park" title="Park tool">${icon('home')}</button>`,b:()=>`<div class="toolstrip">${C.tools.map(t=>`<button class="tchip" data-on="${t.i}" data-act="tool" data-i="${t.i}"><b><span class="dot" style="background:${esc(meta[t.i]?.c||'#999')}"></span>${esc(t.name)}</b><span data-v="t0:${esc(t.ext)}" style="font-size:18px;font-weight:600"></span><span class="lbl">→ <span data-v="g:${esc(t.ext)}"></span> · ${esc(meta[t.i]?.m||'')}</span></button>`).join('')}</div>`},
-webcam:{t:'Webcam',i:'cam',b:()=>camTile(0)},
+webcam:{t:'Webcam',i:'cam',b:()=>camMulti()},
 toolhead:{t:'Toolhead',i:'move',a:()=>`<button class="ib" data-act="g" data-g="M84" title="Motors off">${icon('power')}</button>`,b:()=>`<div class="pos">${['X','Y','Z'].map((a,i)=>`<div><span class="lbl">${a}</span><b data-v="pos:${i}"></b></div>`).join('')}</div>
  <div class="row sp" style="align-items:flex-start"><div class="jog"><span></span><button data-act="jog" data-a="Y" data-d="1">Y+</button><span></span><span></span><button class="z" data-act="jog" data-a="Z" data-d="1">Z+</button>
   <button data-act="jog" data-a="X" data-d="-1">X−</button><button data-act="g" data-g="G28 X Y" data-homed="x" title="Home X/Y">${icon('home')}</button><button data-act="jog" data-a="X" data-d="1">X+</button><span></span><button class="z" data-act="g" data-g="G28 Z" data-homed="z">${icon('home')}</button>
@@ -1209,6 +1313,9 @@ const DEF_LAYOUT={cols:[['status','printer','toolhead','extruder','webcam','cons
 let layout=store.get('layout',DEF_LAYOUT);for(const k in PANELS)if(!layout.cols.flat().includes(k)&&!layout.hidden.includes(k))layout.cols[1].push(k);
 const shut=store.get('shut',{});
 const panel=(id)=>{const p=PANELS[id];return `<section class="panel ${shut[id]?'shut':''}" data-panel="${id}"><header><span class="pt">${icon(p.i)}${p.t}</span><span class="pa">${S.edit?`<button class="ib" data-act="pmove" data-p="${id}" data-d="-1" title="Move up">${icon('up')}</button><button class="ib" data-act="pmove" data-p="${id}" data-d="1" title="Move down">${icon('down')}</button><button class="ib hide-s" data-act="pcol" data-p="${id}" title="Other column">${icon('swap')}</button><button class="ib" data-act="phide" data-p="${id}" title="Hide">${icon('eyeoff')}</button>`:(p.a?p.a():'')}<button class="ib" data-act="pshut" data-p="${id}" aria-label="Collapse">${icon('chev','chv')}</button></span></header><div class="pb">${p.b()}</div></section>`};
+const camMulti=()=>{const n=S.cams.length;if(n<2)return camTile(0);const sel=Math.min(+store.get('camSel',0)||0,n-1),grid=!!store.get('camGrid',false);
+ const bar=`<div class="cambar">${S.cams.map((c,k)=>`<button class="mini ${!grid&&k===sel?'pri':''}" data-act="camsel" data-k="${k}">${esc(c.name)}</button>`).join('')}<button class="mini ${grid?'pri':''}" data-act="camgrid">All ${n}</button></div>`;
+ return (grid?`<div class="camgrid2">${S.cams.map((c,k)=>camTile(k)).join('')}</div>`:camTile(sel))+bar};
 const camTile=k=>{const c=S.cams[k];return `<div class="cam"><span>${esc(c?c.name:'No camera')}</span>${c&&S.mode==='live'?(c.service==='mjpegstreamer'||c.service==='mjpegstreamer-adaptive'||!c.service?`<img src="${esc(api.camUrl(c.stream_url))}" alt="${esc(c.name)}">`:`<img data-snap="${esc(api.camUrl(c.snapshot_url))}" alt="${esc(c.name)}">`):camArt(k)}</div>`};
 const camArt=k=>`<svg viewBox="0 0 320 200"><rect width="320" height="200" fill="#141618"/><rect x="0" y="166" width="320" height="34" fill="#2b2e33"/><rect x="${k?125:110}" y="${k?100:116}" width="${k?70:100}" height="${k?66:50}" fill="#ff4f00" opacity=".85"/><path d="M150 ${k?60:52}h20l-4 24h-12z" fill="#c9a24a"/><rect x="130" y="${k?14:6}" width="60" height="46" rx="6" fill="#3a3e44"/>
  <g class="spag" style="opacity:0;transition:opacity .5s"><path d="M90 162c20-40 40 10 60-30s30 30 50-10 30 20 40-20M100 146c30 10 20-40 60-20s20 30 50 0" fill="none" stroke="#ff4f00" stroke-width="3"/></g>
@@ -1285,9 +1392,9 @@ updates:{html:()=>{const vi=S.updates?.version_info||{};const names=Object.keys(
  <p class="note">Updates are blocked while a print is running. Before each update your dashboard settings are saved on the printer and printer.cfg is copied to config/backups.</p>`}},
 machine:{html:()=>S.cfgOpen?`<div class="row sp"><h1 class="mono" style="font-size:20px">${esc(S.cfgOpen.path)}</h1><div class="btns"><button data-act="cfgclose">Close</button><button data-act="cfgsave">${icon('save')} Save</button><button class="pri" data-act="cfgsave" data-r="1">Save &amp; restart</button></div></div>
  <textarea class="ed" id="ed" spellcheck="false" aria-label="Config editor">${esc(S.cfgOpen.text)}</textarea><p class="note">Tab inserts two spaces. "Save &amp; restart" runs FIRMWARE_RESTART so Klipper reloads the config.</p>`
- :`<h1>Machine</h1><div class="cols" style="margin-top:12px"><div class="col"><div class="card" id="sysbox"><h3>System</h3><p class="lbl">Loading…</p></div></div>
+ :`<h1>Machine</h1><div class="cols" style="margin-top:12px"><div class="col"><div class="card"><div data-res="about"></div></div><div class="card" id="sysbox"><h3>System</h3><p class="lbl">Loading…</p></div></div>
  <div class="col"><div class="card"><div class="row sp"><h3>Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><div id="cfglist" style="margin-top:6px"><p class="lbl">Loading…</p></div></div></div></div>`,
- live(){if(S.cfgOpen)return;const sb=$('#sysbox'),cl=$('#cfglist');if(!sb)return;
+ live(){if(S.cfgOpen)return;const sb=$('#sysbox'),cl=$('#cfglist');if(!sb)return;if(!sb.dataset.t||Date.now()-sb.dataset.t>4000)refreshRes();
   if(!sb.dataset.t||Date.now()-sb.dataset.t>4000){sb.dataset.t=Date.now();Promise.all([api.rpc('machine.proc_stats').catch(()=>null),S.sys?Promise.resolve(S.sys):api.rpc('machine.system_info').catch(()=>null)]).then(([p,s])=>{S.proc=p;S.sys=s;const b=$('#sysbox');if(!b)return;const si=s?.system_info||{},mem=p?.system_memory;
    b.innerHTML=`<h3>System</h3><table style="margin-top:6px"><tbody>${[['Host',si.cpu_info?.model||'–'],['OS',si.distribution?.name||'–'],['CPU load',p?.system_cpu_usage?.cpu!=null?Math.round(p.system_cpu_usage.cpu)+'%':'–'],['CPU temperature',p?.cpu_temp!=null?T(p.cpu_temp):'–'],['Memory',mem?`${(mem.used/1e6).toFixed(1)} / ${(mem.total/1e6).toFixed(1)} GB`:'–'],['Uptime',p?.system_uptime?hms(p.system_uptime):'–'],['Klipper objects',S.objects.length]].map(([a,v])=>`<tr><td class="lbl">${a}</td><td class="num">${esc(v)}</td></tr>`).join('')}</tbody></table>`})}
   if(cl&&!cl.dataset.k){cl.dataset.k=1;api.rpc('server.files.list',{root:'config'}).then(l=>{S.cfgList=l.sort((a,b)=>a.path.localeCompare(b.path));const c=$('#cfglist');if(c)c.innerHTML=S.cfgList.map(f=>`<div class="check"><span class="mono" style="overflow-wrap:anywhere">${esc(f.path)}</span><button data-act="cfgopen" data-f="${esc(f.path)}">${icon('edit')} Edit</button></div>`).join('')||'<p class="lbl">No files.</p>'}).catch(e=>{cl.innerHTML=`<p class="lbl">${esc(e.message)}</p>`})}}},
@@ -1575,8 +1682,8 @@ const updView=()=>{const u=S.upr;if(!u)return '';const fin=u.done,err=u.err,dur=
  const steps=UPD_STEPS.filter(x=>x[0]!=='done').map(([k,l,d],i)=>{const stt=err&&i===u.si?'fail':i<u.si||fin?'ok':i===u.si?'run':'wait';return `<li class="up-s ${stt}"><span class="up-i">${stt==='ok'?icon('check'):stt==='fail'?icon('x'):stt==='run'?'<i class="up-spin"></i>':`<b>${i+1}</b>`}</span><span><b>${esc(l)}</b><span class="lbl">${stt==='run'&&u.cur&&/download|install|restart/.test(k)?esc(u.cur)+' · ':''}${esc(k==='backup'&&u.bak?u.bak:k==='save'&&u.saved?`${u.saved} settings saved`:d)}</span></span></li>`}).join('');
  const what=u.names.map(n=>{const c=(u.commits[n]||[]);return `<div class="up-n"><b>${esc(n)}</b> <span class="mono lbl">${esc(u.from[n]||'?')} → ${esc(u.now?.[n]||u.to[n]||'?')}</span>${c.length?`<ul>${c.slice(0,8).map(x=>`<li>${esc(x.subject)}</li>`).join('')}</ul>`:''}</div>`}).join('');
  return `<div class="row sp"><h3>${fin?icon('check'):err?icon('warn'):icon('refresh')} ${fin?'Update complete':err?'Update stopped':'Updating '+esc(u.label)}</h3>${fin||err?`<button class="ib" data-act="updclose" aria-label="Close">${icon('x')}</button>`:''}</div>
-  <div class="up-bar ${fin?'ok':err?'fail':'run'}"><b style="width:${fin?100:u.pct||3}%"></b></div><div class="row sp lbl" style="margin-top:4px"><span>${fin?'Done':err?'Stopped':UPD_STEPS[u.si][1]+'…'}</span><span>${fin?100:u.pct||0}% · ${dur<60?dur+' s':Math.floor(dur/60)+' min '+dur%60+' s'}</span></div>
-  ${fin?`<div class="up-done">${icon('check')}</div>`:''}
+  <div class="up-bar ${fin?'ok':err?'fail':'run'}"><b style="width:${fin?100:u.pct||3}%"></b></div><div class="row sp lbl" style="margin-top:4px"><span>${fin?'Done':err?'Stopped':UPD_STEPS[u.si][1]+'…'}</span><span>${fin?100:Math.round(u.pct||0)}% · ${dur<60?dur+' s':Math.floor(dur/60)+' min '+dur%60+' s'}</span></div>
+  ${!fin&&!err&&u.log.length?`<div class="up-last mono">${esc(u.log[u.log.length-1].m.slice(0,140))}</div>`:''}${fin?`<div class="up-done">${icon('check')}</div>`:''}
   <ol class="up-l">${steps}</ol>
   ${err?`<div class="card" style="border-color:var(--er);margin-top:10px"><b>${esc(err)}</b><p class="lbl" style="margin-top:4px">Nothing is lost: your settings and printer.cfg were saved first${u.bak?' ('+esc(u.bak)+')':''}. You can try again; the log below shows what happened.</p></div>`:''}
   ${fin||err?`<details ${fin?'open':''} style="margin-top:10px"><summary><b>What changed</b></summary>${what}</details>`:''}
@@ -1585,14 +1692,18 @@ const updView=()=>{const u=S.upr;if(!u)return '';const fin=u.done,err=u.err,dur=
 function updPaint(){const u=S.upr;if(!u)return;let d=$('#updlg');if(!d){dlg('<div id="updlg"></div>');d=$('#updlg');const m=$('#modal');m.onclick=e=>{if(e.target.closest('[data-act]'))return};}
  const op=[...d.querySelectorAll('details')].map(x=>x.open);d.innerHTML=updView();d.querySelectorAll('details').forEach((x,i)=>{if(op[i]!==undefined&&i>0)x.open=op[i]})}
 const waitReady=async ms=>{const t=Date.now();while(Date.now()-t<ms){if(S.conn&&kstate()==='ready')return true;await new Promise(r=>setTimeout(r,1500))}return false};
-async function updRun(){const u=S.upr;S.busy=true;try{
+async function updWaitApp(n){const t=Date.now();while(Date.now()-t<15*60e3){await new Promise(r=>setTimeout(r,4000));if(!S.conn)continue;try{await loadUpdates();const v=(S.updates?.version_info||{})[n];if(v&&!updAvail(v)&&!(S.updates?.busy))return true}catch(e){}}return false}
+function updCreep(){clearInterval(S.updCr);S.updCr=setInterval(()=>{const u=S.upr;if(!u||u.done||u.err){clearInterval(S.updCr);return}
+ const cap={save:8,backup:14,download:58,install:86,restart:93,verify:99}[(UPD_STEPS[u.si]||[])[0]]||99;if((u.pct||0)<cap){u.pct=Math.min(cap,(u.pct||0)+Math.max(.15,(cap-(u.pct||0))*.025));updPaint()}},600)}
+async function updRun(){const u=S.upr;S.busy=true;updCreep();try{
   if(u.si<=0){updSet('save');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fused.')&&!/^fused\.(updRun|log)/.test(k)){const v=localStorage.getItem(k);if(v&&v.length<150000)data[k]=v}}
    try{await api.rpc('server.database.post_item',{namespace:'fused',key:'ui_backup',value:{t:Date.now(),version:u.from['fused-os']||'',data}})}catch(e){u.log.push({t:Date.now(),m:'Settings stay saved in this browser ('+e.message+')'})}
    u.saved=Object.keys(data).length;await new Promise(r=>setTimeout(r,500))}
   if(u.si<=1){updSet('backup');const ts=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14),dest=`backups/printer-before-update-${ts.slice(0,8)}_${ts.slice(8,12)}.cfg`;
    try{await api.rpc('server.files.copy',{source:'config/printer.cfg',dest:'config/'+dest});u.bak=dest}catch(e){u.log.push({t:Date.now(),m:'printer.cfg backup skipped: '+e.message})}await new Promise(r=>setTimeout(r,400))}
   if(u.si<=4){updSet('download',{pct:Math.max(u.pct||0,30)});for(const n of u.names){if((u.okn||[]).includes(n))continue;u.cur=n;updPaint();
-    try{await api.rpc('machine.update.upgrade',{name:n})}catch(e){if(/connect|closed|socket|timeout|lost/i.test(e.message)||!S.conn){u.log.push({t:Date.now(),m:n+': the printer restarted during the update, waiting for it…'});updSet('restart')}else throw e}
+    // an update takes minutes (git, pip, apt): wait for Moonraker to finish it, never assume it is done after a timeout
+    try{await api.rpc('machine.update.upgrade',{name:n},25*60e3)}catch(e){if(/connect|closed|socket|timed out|lost|not connected/i.test(e.message)||!S.conn){u.log.push({t:Date.now(),m:n+': the printer restarted during the update, waiting for it…'});updSet('restart');await updWaitApp(n)}else throw e}
     u.okn=[...new Set([...(u.okn||[]),n])];updSave()}}
   updSet('restart',{pct:Math.max(u.pct||0,92)});await waitReady(5000);
   updSet('verify',{pct:95});const ok=await waitReady(180000);await loadUpdates();const vi=S.updates?.version_info||{};u.now={};for(const n of u.names)u.now[n]=vi[n]?.version||u.to[n];
@@ -2178,7 +2289,7 @@ RES.linkdev=()=>{const v=LV();if(!v)return '';const devs=v.devices||[],max=v.max
   <select data-chg="lkrole" data-k="${esc(d.key)}" aria-label="Role">${['owner','viewer'].map(r=>`<option value="${r}" ${d.role===r?'selected':''}>${r==='owner'?'Owner (control)':'Viewer (watch)'}</option>`).join('')}</select>
   <button class="danger" data-act="lkrm" data-k="${esc(d.key)}" data-n="${esc(d.name||'this phone')}">${icon('trash')} Remove</button></div>`).join('')}</div>`:`<p class="lbl" style="margin-top:8px">No phones yet. Paired phones stay connected, even when the printer's IP address changes, until you remove them here or in the app.</p>`)};
 RES.linkst=()=>{const v=LV();if(!v)return '';const st={online:['ok','Online from anywhere'],lan:['','Same Wi-Fi only'],connecting:['warn','Connecting…'],off:['','Off']}[v.state]||['',v.state];
- return `<div class="lstat"><div><span class="lbl">Status</span><b><span class="pill ${st[0]}">${st[1]}</span></b></div><div><span class="lbl">Printer ID</span><b class="mono">${esc(v.printer_id||'–')}</b></div>
+ return `<div class="lstat"><div><span class="lbl">Status</span><b><span class="pill ${st[0]}">${st[1]}</span></b></div><div><span class="lbl">Printer ID</span><b class="mono" style="overflow-wrap:anywhere">${esc(v.printer_id||'–')}</b>${v.printer_id?` <button class="ib" data-act="cpy" data-cp="${esc(v.printer_id)}" title="Copy printer ID" style="min-height:28px;width:28px;padding:0">${icon('copy')}</button>`:''}</div>
   <div><span class="lbl">Relay</span><b class="mono" style="font-size:13px">${esc(v.relay||'not set (same Wi-Fi only)')}</b></div><div><span class="lbl">Local address</span><b class="mono" style="font-size:13px">${esc(v.lan||'–')}</b></div></div>`};
 PAGES.link={html:()=>{const v=LV();if(!v)return `<h1>Connect phone</h1><div class="card" style="margin-top:12px"><p>Phone pairing needs Fused OS 0.11 on the printer and the fused-guard service running.</p><p class="lbl">Update Fused OS on the Updates page, then restart Klipper.</p></div>`;
  return `<div class="row sp"><h1>Connect phone</h1><span class="lbl">Watch and control this printer from anywhere</span></div>
@@ -2203,7 +2314,14 @@ function shaperCard(a){const d=S.an?.[`shaper_${a}.json`];const rc=S.shp[a]?.rec
  ${legend([[PSDC.xyz,'Total'],[PSDC.x,'X'],[PSDC.y,'Y'],[PSDC.z,'Z'],...Object.keys(d.shapers||{}).map(n=>[SHC[n]||'#bbb',n+' '+d.shapers[n].freq+' Hz',1])])}
  ${rc?`<div class="row sp" style="margin-top:10px"><span>Recommended <b style="color:var(--ac)">${esc(rc.name)} @ ${rc.freq} Hz</b></span><button class="pri" data-act="shuse" data-a="${a}" data-n="${esc(rc.name)}" data-f="${rc.freq}">Apply</button></div>`:''}
  <p class="note">Peaks are where the frame rings. One clean peak is ideal; several peaks or a wide hump point to loose parts, a wobbly toolhead or uneven belts.</p></div>`}
-function beltCard(){const b=S.an?.['belts.json'];if(!b)return `<div class="card"><h3>Belt tension (CoreXY)</h3><p class="lbl" style="margin-top:8px">No data yet. Run "Belt test".</p></div>`;const C2=Math.PI*42,v=clamp(b.similarity/100,0,1),col=b.similarity>90?'var(--ok)':b.similarity>80?'var(--wa)':'var(--er)';
+const BELTCOL={a:'#42a5f5',b:'#ef5350',c:'#b07cff',x:'#42a5f5',y:'#ef5350'};
+function beltCardOther(b){const fam=b.kin,ttl=fam==='delta'?'Belt tension (delta towers)':'Belt tension (bed slinger)',ks=Object.keys(b.series||{});
+ return `<div class="card"><div class="row sp"><h3>${ttl}</h3><span class="lbl">${new Date(b.t*1000).toLocaleString([],{dateStyle:'short',timeStyle:'short'})}</span></div>
+ <div class="bltiles">${(b.belts||[]).map(x=>`<div class="blt ${x.status||(fam==='delta'&&b.looser===x.key&&b.severity!=='ok'?'minor':'ok')}"><span class="lbl">${esc(x.label)}</span><b>${(+x.peak).toFixed(1)} Hz</b>${x.advice?`<small>${esc(x.advice)}</small>`:fam==='delta'&&b.looser===x.key&&b.severity!=='ok'?'<small>Lowest: tighten this one</small>':''}</div>`).join('')}</div>
+ <p style="margin:10px 0 0"><b>${esc(b.advice||'')}</b></p>
+ ${chart('ch_belt',{series:ks.map(k=>({x:b.freq,y:b.series[k],color:BELTCOL[k]||'#bbb',w:2})),xmin:0,xmax:200,xunit:'Hz',label:'Belt response'})}${legend(ks.map(k=>[BELTCOL[k]||'#bbb',(b.belts.find(x=>x.key===k)||{}).label||k]))}
+ <p class="note">${fam==='delta'?'The three tower belts are the same length, so their peaks should line up. Tighten the lowest one in small steps and test again.':'X and Y belts are different lengths, so they are not compared with each other. A single sharp peak means the belt is fine; two peaks or a wide hump means loose, twisted or rubbing. On a bed slinger the Y test needs the sensor on the bed (or accel_chip_y).'}</p></div>`}
+function beltCard(){const b=S.an?.['belts.json'];if(!b)return `<div class="card"><h3>Belt tension</h3><p class="lbl" style="margin-top:8px">No data yet. Run "Belt test".</p></div>`;if(b.kin==='cart'||b.kin==='delta')return beltCardOther(b);const C2=Math.PI*42,v=clamp(b.similarity/100,0,1),col=b.similarity>90?'var(--ok)':b.similarity>80?'var(--wa)':'var(--er)';
  return `<div class="card"><div class="row sp"><h3>Belt tension (CoreXY)</h3><span class="lbl">${new Date(b.t*1000).toLocaleString([],{dateStyle:'short',timeStyle:'short'})}</span></div>
  <div class="row" style="gap:16px;margin-top:6px;flex-wrap:nowrap"><svg viewBox="0 0 100 60" width="120" style="flex:none"><path d="M8 52a42 42 0 0 1 84 0" fill="none" stroke="var(--pn2)" stroke-width="9" stroke-linecap="round"/><path d="M8 52a42 42 0 0 1 84 0" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-v)}"/><text x="50" y="50" text-anchor="middle" font-size="18" font-weight="600" fill="var(--ink)">${b.similarity}%</text></svg>
  <div><b>${esc(b.advice)}</b><div class="lbl">Belt A peak ${b.peak_a} Hz · belt B peak ${b.peak_b} Hz · difference ${b.delta} Hz</div></div></div>
@@ -2313,10 +2431,20 @@ PAGES.timelapse={html:()=>{if(!S.tl.settings&&!S.tl.err){loadTl();return '<h1>Ti
  mount(){refreshRes()},live(){refreshRes()}};
 navAdd('webcam',['timelapse','cam','Timelapse']);
 $('#nav').innerHTML=NAV.map(([k,i,l])=>`<a href="#${k}" data-i="${k}" title="${l}">${icon(i)}<span>${l}</span><i class="badge" id="nb-${k}" hidden></i></a>`).join('');
+RES.about=()=>{loadMcus();const v=(typeof LV==='function'&&LV())||{},vi=S.updates?.version_info||{},mx=S.status.toolhead?.axis_maximum||[],mn=S.status.toolhead?.axis_minimum||[],kn=cset('printer','kinematics')||'';
+ const kin={corexy:'CoreXY',cartesian:'Bed slinger (cartesian)',delta:'Delta',corexz:'CoreXZ',hybrid_corexy:'Hybrid CoreXY',limited_corexy:'CoreXY',limited_cartesian:'Bed slinger (cartesian)'}[kn]||kn;
+ const row=(l,val,copy)=>val===''||val==null?'':`<tr><td class="lbl">${l}</td><td style="overflow-wrap:anywhere;text-align:right"><span class="${copy?'mono':''}">${esc(String(val))}</span>${copy?` <button class="ib" data-act="cpy" data-cp="${esc(String(val))}" title="Copy" aria-label="Copy" style="min-height:28px;width:28px;padding:0;vertical-align:middle;margin-left:6px;background:rgba(255,255,255,.08);color:var(--ink);display:inline-grid;place-items:center">${icon('copy')}</button>`:''}</td></tr>`;
+ return `<h3>Printer information</h3><table style="margin-top:6px"><tbody>${row('Name',v.name||'')}${row('Printer ID',v.printer_id||'',true)}${row('Local address',v.lan||'',true)}${row('Relay',v.relay||'',true)}${row('Phones paired',v.devices?v.devices.length+' of '+(v.max_devices||3):'')}
+  ${row('Type',kin)}${row('Build volume',mx.length>2?[0,1,2].map(i=>Math.round((mx[i]||0)-Math.max(0,mn[i]||0))).join(' × ')+' mm':'')}${row('Max speed / accel',cset('printer','max_velocity')?Math.round(cset('printer','max_velocity'))+' mm/s · '+Math.round(cset('printer','max_accel')||0)+' mm/s²':'')}
+  ${(S.mcus||[]).map(m=>row(m.name==='mcu'?'Main board':'Board '+m.name.replace(/^mcu /,''),[m.chip,m.version].filter(Boolean).join(' · ')||'–')).join('')}
+  ${row('Fused OS',vi['fused-os']?.version||'')}${row('Klipper',S.kver||vi.klipper?.version||'')}${row('Moonraker',S.minfo?.moonraker_version||vi.moonraker?.version||'')}${row('Klipper state',S.status.webhooks?.state||'')}</tbody></table>`};
 Object.assign(A,{tlrefresh:()=>{S.tl.settings=null;S.tl.err=null;render()},
  tlrender:async()=>{try{S.tl.render={status:'started',progress:0};refreshRes();await api.rpc('machine.timelapse.render');toast('Rendering started','ok')}catch(e){S.tl.render={status:'error',msg:e.message};refreshRes()}},
+ cpy:async b=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Copied","ok")}catch(e){toast(b.dataset.cp)}},
+ tlshare:async b=>{const u=api.fileUrl('timelapse',b.dataset.f);try{const r=await fetch(u),bl=await r.blob(),fl=new File([bl],b.dataset.f.split('/').pop(),{type:bl.type||'video/mp4'});if(navigator.canShare&&navigator.canShare({files:[fl]}))await navigator.share({files:[fl],title:'Timelapse'});else{await navigator.clipboard.writeText(u);toast('Sharing not available here: link copied','ok')}}catch(e){if(e.name!=='AbortError')toast(e.message,'err')}},
+ tlcopy:async b=>{try{await navigator.clipboard.writeText(api.fileUrl('timelapse',b.dataset.f));toast('Link copied','ok')}catch(e){toast(e.message,'err')}},
  tldel:async b=>{if(!await ask('Delete this video?',b.dataset.f,'Delete',true))return;try{await api.rpc('server.files.delete_file',{path:'timelapse/'+b.dataset.f});const j=b.dataset.f.replace(/\.[^.]+$/,'.jpg');if(S.tl.thumbs?.has(j))api.rpc('server.files.delete_file',{path:'timelapse/'+j}).catch(()=>{});S.tl.videos=null;loadTl(true)}catch(e){toast(e.message,'err')}},
- tlplay:async b=>{const f=b.dataset.f;if(S.mode==='live'&&api.fileUrl){dlg(`<div class="row sp"><h3 style="overflow-wrap:anywhere">${esc(f)}</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div><video src="${esc(api.fileUrl('timelapse',f))}" controls autoplay playsinline style="width:100%;border-radius:8px;margin-top:10px;background:#000"></video><p class="note"><a href="${esc(api.fileUrl('timelapse',f))}" target="_blank" rel="noopener">Open or download the video</a></p>`,true);return}
+ tlplay:async b=>{const f=b.dataset.f;if(S.mode==='live'&&api.fileUrl){dlg(`<div class="row sp"><h3 style="overflow-wrap:anywhere">${esc(f)}</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div><video src="${esc(api.fileUrl('timelapse',f))}" controls autoplay playsinline style="width:100%;border-radius:8px;margin-top:10px;background:#000"></video><div class="btns" style="margin-top:10px;justify-content:flex-end;flex-wrap:wrap"><a href="${esc(api.fileUrl('timelapse',f))}" download="${esc(f.split('/').pop())}"><button class="pri">${icon('download')} Download</button></a><button data-act="tlshare" data-f="${esc(f)}">Share</button><button data-act="tlcopy" data-f="${esc(f)}">Copy link</button></div>`,true);return}
   const src=api.tlSource?api.tlSource(f):null;dlg(`<div class="row sp"><h3>${esc(f)}</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div><div class="fdv" style="aspect-ratio:16/10;margin-top:10px"><canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas><span class="chip" style="position:absolute;left:10px;bottom:10px" id="tlL">Layer –</span></div><p class="note">Demo: the camera video is simulated with a 3D build replay.</p>`,true);
   const v=new Viewer($('#modal canvas'),{mode:'tool',ghost:false,bed:true});DLGV.push(v);if(src){const d=await loadGcode(src);v.set(d);replay(v,d,9000,$('#tlL'))}}});
 function replay(v,d,ms,label){const n=d.layerZ.length,t0=performance.now();v.pp=Infinity;v.o.ghost=false;const step=t=>{if(!v.cv.isConnected)return;const k=Math.min(n-1,Math.floor((t-t0)/ms*n));v.o.maxLayer=k;v.yaw+=.004;v.req();if(label)label.textContent=`Layer ${k+1} / ${n}`;if(k<n-1||v._loop)requestAnimationFrame(step);v._raf=k};requestAnimationFrame(step)}
@@ -2350,6 +2478,7 @@ const guardExtra=()=>`<h2>Camera calibration</h2><div class="cols"><div class="c
   ['Air printing / clog','Heater load: melting plastic costs power. A sustained drop below the learned load while the extruder moves means no flow.'],
   ['Sensors','Fan tachometers, heater power vs temperature trend, TMC over-temperature flags, door switch, filament sensors.']].map(([a,b])=>`<tr><td style="vertical-align:top"><b>${a}</b></td><td class="lbl">${b}</td></tr>`).join('')}</tbody></table></div></div></div>`;
 {const oh=PAGES.webcam.html;PAGES.webcam.html=()=>{const h=oh();return guard()?h.replace('<h2>Detections</h2>',guardExtra()+'<h2>Detections</h2>'):h};const om=PAGES.webcam.mount;PAGES.webcam.mount=()=>{om&&om();const b=$('#calbox');if(!b)return;b.addEventListener('pointerdown',e=>{const r=b.getBoundingClientRect();const p=(S.calPts||[]).slice();if(p.length>=4)p.length=0;p.push([+((e.clientX-r.left)/r.width).toFixed(3),+((e.clientY-r.top)/r.height).toFixed(3)]);S.calPts=p;$('#calov').innerHTML=calSvg()})}}
+Object.assign(A,{camsel:b=>{store.set('camSel',+b.dataset.k);store.set('camGrid',false);render()},camgrid:()=>{store.set('camGrid',!store.get('camGrid',false));render()}});
 Object.assign(A,{calreset:()=>{S.calPts=[];$('#calov').innerHTML=calSvg()},calsave:()=>{const p=S.calPts||[];if(p.length!==4)return toast('Tap all four corners first','err');gvr('_FUSED_GUARD','bed_corners',JSON.stringify(p));toast('Bed corners saved: footprint-aware detection is on','ok')},
  plref:async()=>{const n=($('#plname')?.value||'').trim();if(!n)return toast('Enter a plate name','err');if(await ask('Save reference for "'+n+'"?','Put this plate on the bed, clean and empty, toolhead out of view.','Save'))G(`FUSED_GUARD_REFERENCE PLATE="${n.replace(/"/g,'')}"`)}});
 /* ---- alert sound ---- */
@@ -2786,9 +2915,9 @@ Object.assign(A,{stend:()=>{stEnd('ended because the Fused service was not answe
  stsvc:async b=>{if(b)b.disabled=true;try{await api.rpc('machine.services.restart',{service:'fused-guard'});toast('Fused service restarted','ok');stEnd('the Fused service was restarted');S.stw.phase='prep';stwRender()}catch(e){toast('Could not restart it from here ('+e.message+'). Run: sudo systemctl restart fused-guard','err');if(b)b.disabled=false}}});
 function stwRender(){const w=S.stw;let el=$('#stw');if(!w){el?.remove();$('#stwpill')?.remove();return}
  if(w.phase==='run'){const r=HV()?.report||{},sig=(r.steps||[]).length+'|'+(r.current?.id||'')+'|'+(HV()?.state||'')+'|'+(r.time||'');if(sig!==w.sig){w.sig=sig;w.lastChange=Date.now()}w.lastChange=w.lastChange||Date.now();
-  const cid=r.current?.id||'',lim=ST_QUICK.has(cid)||!cid?75e3:ST_LONG.has(cid)?20*60e3:8*60e3,age=Date.now()-w.lastChange;w.never=w.started&&!r.running&&(+r.time||0)*1000<(w.t0||0)-5000;
+  const cid=r.current?.id||'',lim=ST_QUICK.has(cid)||!cid?75e3:ST_LONG.has(cid)?20*60e3:8*60e3,age=Date.now()-w.lastChange;w.never=w.started&&!r.running&&(+r.started||+r.time||0)*1000<(w.t0||0)-5000;
   w.stuck=!w.stopping&&(age>lim||(w.never&&age>25e3));if(w.stuck)stSvc()}
- const {running,steps,plan}=stwSteps();if(running&&w.phase!=='run'){w.phase='run';w.t0=w.t0||Date.now()}if(!running&&w.phase==='run'&&(w.started||w.stopping)&&HV()?.report&&!HV().report.running&&!w.never){w.phase='done';w.stopping=0}
+ const {running,steps,plan}=stwSteps();if(running&&w.phase!=='run'){w.phase='run';w.t0=w.t0||Date.now()}if(!running&&w.phase==='run'&&(w.started||w.stopping)&&HV()?.report&&!HV().report.running&&!w.never&&((+HV().report.started||+HV().report.time||0)*1000>=(w.t0||0)-5000||w.stopping)){w.phase='done';w.stopping=0}
  if(w.hidden){el?.remove();let p=$('#stwpill');if(!p){document.body.insertAdjacentHTML('beforeend','<button id="stwpill" class="stw-pill" data-act="stshow"></button>');p=$('#stwpill')}p.innerHTML=w.phase==='run'?`<span class="stb run"></span> Self-test ${steps.length}/${plan.length||'…'}`:`${stBadge(HV()?.report?.result==='pass'?'pass':HV()?.report?.result||'wait')} Self-test results`;return}
  $('#stwpill')?.remove();
  if(!el){document.body.insertAdjacentHTML('beforeend','<div id="stw" class="stw" role="dialog" aria-modal="true" aria-label="Printer self-test"><div class="stw-box"><div class="stw-top"><div class="stw-steps"></div><button class="ib" data-act="stclose" aria-label="Close">'+icon('x')+'</button></div><div class="stw-body"></div></div></div>');el=$('#stw')}
@@ -2932,8 +3061,8 @@ RES.mcfg=()=>{const L=S.cfgList;if(!L)return '<p class="lbl">Loading…</p>';if(
 {const oh=PAGES.machine.html;PAGES.machine.html=()=>S.cfgOpen?oh():`<div class="row sp"><h1>Machine</h1><div class="btns"><button data-act="cfgbackup">${icon('save')} Back up printer.cfg</button></div></div>
  <div class="card" style="margin-top:12px" data-res="msys"></div>
  <div class="cols" style="margin-top:12px"><div class="col"><div class="card"><h3>${icon('spark')} Hardware</h3><div data-res="mhw" style="margin-top:8px"></div></div><div class="card"><h3>${icon('machine')} Services</h3><div data-res="msvc" style="margin-top:6px"></div></div></div>
- <div class="col"><div class="card"><div class="row sp"><h3>${icon('files')} Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><input type="search" placeholder="Search files" data-chg="cfgq" data-live="1" style="margin:8px 0" aria-label="Search config files" value="${esc(S.cfgQ)}"><div data-res="mcfg"></div></div></div></div>`;
- PAGES.machine.live=()=>{if(S.cfgOpen)return;const now=Date.now();if(!S._mt||now-S._mt>4000){S._mt=now;Promise.all([api.rpc('machine.proc_stats').catch(()=>null),api.rpc('machine.system_info').catch(()=>null),api.rpc('server.files.get_directory',{path:'gcodes',extended:false}).catch(()=>null),S.kver?null:api.rpc('printer.info').catch(()=>null)]).then(([p,s,d,i])=>{S.proc=p||S.proc;S.sys=s||S.sys;if(d?.disk_usage)S.disk=d.disk_usage;if(i)S.kver=i.software_version;refreshRes()})}
+ <div class="col"><div class="card"><div data-res="about"></div></div><div class="card"><div class="row sp"><h3>${icon('files')} Config files</h3><button class="ib" data-act="cfgrefresh" title="Refresh">${icon('refresh')}</button></div><input type="search" placeholder="Search files" data-chg="cfgq" data-live="1" style="margin:8px 0" aria-label="Search config files" value="${esc(S.cfgQ)}"><div data-res="mcfg"></div></div></div></div>`;
+ PAGES.machine.live=()=>{if(S.cfgOpen||!api||!S.conn)return;const now=Date.now();if(!S._mt||now-S._mt>4000){S._mt=now;Promise.all([api.rpc('machine.proc_stats').catch(()=>null),api.rpc('machine.system_info').catch(()=>null),api.rpc('server.files.get_directory',{path:'gcodes',extended:false}).catch(()=>null),S.kver?null:api.rpc('printer.info').catch(()=>null)]).then(([p,s,d,i])=>{S.proc=p||S.proc;S.sys=s||S.sys;if(d?.disk_usage)S.disk=d.disk_usage;if(i)S.kver=i.software_version;refreshRes()})}
   refreshRes();
   if(!S.cfgList)api.rpc('server.files.list',{root:'config'}).then(l=>{S.cfgList=l.sort((a,b)=>a.path.localeCompare(b.path));refreshRes()}).catch(e=>{S.cfgErr=e.message;S.cfgList=[];refreshRes()})}}
 Object.assign(CH,{cfgbk:e=>{S.cfgHideBk=e.checked;store.set('cfgHideBk',e.checked);refreshRes()},cfgq:e=>{S.cfgQ=e.value;refreshRes();const i=$('input[data-chg=cfgq]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}});
@@ -3035,12 +3164,25 @@ const cfgRO=p=>/^fused\/(fused[^/]*\.cfg|probes\/.*)$/.test(p);
  return `<div class="row sp"><div class="row" style="gap:10px;min-width:0"><button class="ib" data-act="cfgclose" title="Back to Machine">${icon('back')}</button><h1 class="mono" style="font-size:19px;overflow-wrap:anywhere">${esc(c.path)}</h1>${ro?'<span class="pill">Read-only</span>':`<span class="pill warn" id="eddirty" ${c.dirty?'':'hidden'}>Unsaved</span>`}</div>
   <div class="btns"><a href="${esc(api.fileUrl?api.fileUrl('config',c.path):'#')}" download><button>${icon('down')} Download</button></a>${ro?'':`<button data-act="cfgsave">${icon('save')} Save</button><button class="pri" data-act="cfgsave" data-r="1">Save &amp; restart</button>`}</div></div>
  ${ro?`<div class="card" style="margin:10px 0;border-color:color-mix(in srgb,var(--ac) 40%,var(--ln))"><b>This file is part of Fused OS.</b><p class="lbl" style="margin-top:4px">It is updated automatically with every OTA update, so changes here would be lost and would block updates. To change a setting, copy the section into <b>printer.cfg</b> below the <code>[include fused/fused.cfg]</code> line: what you put there wins.</p><div class="btns" style="margin-top:8px"><button data-act="cfgcopysel">${icon('files')} Copy selected text</button><button data-act="cfgopenp">Open printer.cfg</button></div></div>`:''}
- <div class="edw"><div class="edln" id="edln" aria-hidden="true"></div><textarea class="ed" id="ed" spellcheck="false" aria-label="Config editor" ${ro?'readonly':''}>${esc(c.text)}</textarea></div>
+ <div class="edw"><div class="edln" id="edln" aria-hidden="true"></div><div class="edbox"><pre class="edhl" id="edhl" aria-hidden="true"></pre><textarea class="ed" id="ed" spellcheck="false" aria-label="Config editor" ${ro?'readonly':''}>${esc(c.text)}</textarea></div></div>
  <div class="row sp" style="margin-top:6px"><span class="lbl" id="edpos">Line 1, column 1</span><span class="lbl">${ro?'':'Ctrl+S saves · Tab inserts two spaces · "Save & restart" reloads Klipper with the new config'}</span></div>`}}
-{const om=PAGES.machine.mount;PAGES.machine.mount=()=>{om&&om();const ed=$('#ed');if(!ed)return;const ln=$('#edln');
- const nums=()=>{const n=ed.value.split('\n').length;if(ln.dataset.n!=n){ln.dataset.n=n;ln.textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}ln.scrollTop=ed.scrollTop};
+
+/* ---- config editor colours (Klipper / Moonraker .cfg): sections, keys, values, comments, G-code, Jinja, pins */
+function cfgHL(txt){const E=x=>x.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);let inG=false;
+ const val=v=>E(v).replace(/(\{[%{#][\s\S]*?[%}#]\})/g,'<i class="hj">$1</i>').replace(/(^|[\s,=:])(-?\d+(?:\.\d+)?)(?=$|[\s,])/g,'$1<i class="hn">$2</i>').replace(/(^|[\s,!^~])((?:[\w-]+:)?(?:P[A-K]\d{1,2}|gpio\d+|PB\d+))(?=$|[\s,])/g,'$1<i class="hp">$2</i>').replace(/\b(True|False|true|false)\b/g,'<i class="hb">$1</i>');
+ return txt.split('\n').map(l=>{const t=l.trimStart(),ind=l.length-t.length;
+  if(/^\s*[#;]/.test(l))return `<i class="hc">${E(l)}</i>`;
+  let body=l,cm='';const ci=l.search(/\s[#;](?![^{]*[%}]\})/);if(ci>=0&&!inG){body=l.slice(0,ci);cm=l.slice(ci)}
+  if(/^\[[^\]]+\]/.test(t)){inG=false;const m=t.match(/^\[([\w_]+)(\s+[^\]]*)?\]/);return m?`<i class="hs">[<b>${E(m[1])}</b>${m[2]?`<i class="hsn">${E(m[2])}</i>`:''}]</i>${E(t.slice(m[0].length))}`:`<i class="hs">${E(l)}</i>`}
+  if(ind===0&&/^[\w.-]+\s*[:=]/.test(t)){const k=t.match(/^([\w.-]+)(\s*[:=])(.*)$/);inG=/^(gcode|on_[\w]+|.*_gcode)$/.test(k[1]);return `<i class="hk">${E(k[1])}</i><i class="hd">${E(k[2])}</i>${inG?hlG(k[3]):val(k[3])}${cm?`<i class="hc">${E(cm)}</i>`:''}`}
+  if(inG&&ind>0)return hlG(l);
+  return val(body)+(cm?`<i class="hc">${E(cm)}</i>`:'')}).join('\n')+'\n';
+ function hlG(l){const t=l.trimStart(),pre=l.slice(0,l.length-t.length);if(/^[#;]/.test(t))return pre+`<i class="hc">${E(t)}</i>`;if(/^\{[%#]/.test(t))return pre+`<i class="hj">${E(t)}</i>`;
+  const m=t.match(/^([A-Za-z_][\w]*)(.*)$/);if(!m)return E(l);return pre+`<i class="hg">${E(m[1])}</i>`+E(m[2]).replace(/(\{[%{#][\s\S]*?[%}#]\})/g,'<i class="hj">$1</i>').replace(/\b([A-Z_]+)=/g,'<i class="hpar">$1</i>=')}}
+{const om=PAGES.machine.mount;PAGES.machine.mount=()=>{om&&om();const ed=$('#ed');if(!ed)return;const ln=$('#edln');const hlx=$('#edhl');let hT=0;const paintHL=()=>{if(hlx){hlx.innerHTML=cfgHL(ed.value);hlx.scrollTop=ed.scrollTop;hlx.scrollLeft=ed.scrollLeft}};
+ const nums=()=>{const n=ed.value.split('\n').length;if(ln.dataset.n!=n){ln.dataset.n=n;ln.textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}ln.scrollTop=ed.scrollTop;if(hlx){hlx.scrollTop=ed.scrollTop;hlx.scrollLeft=ed.scrollLeft}};
  const pos=()=>{const v=ed.value.slice(0,ed.selectionStart).split('\n');$('#edpos').textContent=`Line ${v.length}, column ${v[v.length-1].length+1}`};
- ed.addEventListener('input',()=>{if(!S.cfgOpen)return;S.cfgOpen.dirty=ed.value!==S.cfgOpen.text;const d=$('#eddirty');if(d)d.hidden=!S.cfgOpen.dirty;nums()});ed.addEventListener('scroll',nums);['keyup','click'].forEach(k=>ed.addEventListener(k,pos));nums()}}
+ ed.addEventListener('input',()=>{if(!S.cfgOpen)return;S.cfgOpen.dirty=ed.value!==S.cfgOpen.text;const d=$('#eddirty');if(d)d.hidden=!S.cfgOpen.dirty;nums();clearTimeout(hT);hT=setTimeout(paintHL,ed.value.length>60000?120:0)});ed.addEventListener('scroll',nums);paintHL();['keyup','click'].forEach(k=>ed.addEventListener(k,pos));nums()}}
 Object.assign(A,{cfgclose:async()=>{if(S.cfgOpen?.dirty&&!await ask('Discard your changes?','The file has unsaved changes.','Discard',true))return;S.cfgOpen=null;render()},
  cfgopen:async b=>{try{const p=b.dataset.f,text=await api.readFile('config',p);S.cfgOpen={path:p,text,dirty:false};render();window.scrollTo(0,0)}catch(e){toast(e.message,'err')}},
  cfgopenp:()=>A.cfgopen({dataset:{f:'printer.cfg'}}),
@@ -3094,7 +3236,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .bp-art .sag{animation:bpsag 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.bp-art .taut{animation:bptaut .14s linear infinite}
 @keyframes bpsag{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(5px) scaleY(1.04)}}@keyframes bptaut{50%{transform:translateY(.7px)}}
 .bp-art .tn{animation:bprot 1.8s linear infinite;transform-box:fill-box;transform-origin:center}.bp-art .tn.ccw{animation-direction:reverse}@keyframes bprot{to{transform:rotate(360deg)}}
-.bp-art .ok-b{animation:bppop .5s cubic-bezier(.2,.8,.2,1) both}@keyframes bppop{from{transform:scale(.2);opacity:0}}
+.bp-art .ok-b{animation:bppop .5s cubic-bezier(.2,.8,.2,1) both}@keyframes bppop{from{transform:scale(.8);opacity:0}}
 .sp-ax{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.sp-ax:last-of-type{border:0}
 .sp-bar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#4caf50 0 70%,#ffb300 70% 85%,#ef5350 85%);margin:18px 0 6px}
 .sp-bar i{position:absolute;top:-6px;width:3px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}.sp-bar i::after{content:attr(data-l);position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;font-style:normal;color:var(--ink2)}
@@ -3125,7 +3267,12 @@ function beltArt(v){const L=v.sev==='ok'?'':v.looser,cls=x=>v.sev==='ok'?'taut':
   <circle cx="42" cy="34" r="9" fill="#3d8bff"/><circle cx="278" cy="34" r="9" fill="#ff8a00"/><circle cx="70" cy="176" r="8" fill="#3d8bff" opacity=".6"/><circle cx="250" cy="176" r="8" fill="#ff8a00" opacity=".6"/>
   <text x="42" y="68" text-anchor="middle" font-size="12" fill="#3d8bff">Belt A</text><text x="278" y="68" text-anchor="middle" font-size="12" fill="#ff8a00">Belt B</text>${tn('A')}${tn('B')}
   ${v.sev==='ok'?'<g class="ok-b"><circle cx="160" cy="70" r="16" fill="#4caf50"/><path d="M152 70l6 6 11-12" stroke="#fff" stroke-width="3" fill="none"/></g>':''}</svg>`}
-function beltPop(b){const v=beltVerdict(b),y=v.looser==='A'?'B':'A',tt={'1/4':'¼','1/2':'½','1':'1'}[v.turns]||v.turns;
+function beltPop(b){if(b.kin==='cart'||b.kin==='delta'){const ok=b.severity==='ok';
+ dlg(`<div class="row sp"><h3>Belt check result</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
+ <div class="bp-hero ${b.severity}"><span class="big">${ok?'✓':'!'}</span><div><b>${esc(ok?(b.kin==='delta'?'Tower belts are matched':'Both belts ring cleanly'):b.kin==='delta'?'Tower '+String(b.looser||'').toUpperCase()+' is looser':'A belt needs a look')}</b><div class="lbl">${esc(b.advice||'')}</div></div></div>
+ <div style="margin-top:10px">${beltSvg(b.kin==='delta'?'delta':'cartesian',-1,true)}</div><p class="lbl" style="text-align:center;margin:6px 0 0">${(b.belts||[]).map(x=>esc(x.label)+' '+(+x.peak).toFixed(1)+' Hz').join(' · ')}</p>
+ <div class="btns" style="justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button data-close>${TX('dismiss')}</button><a href="#resonance"><button data-close>${TX('b_graph')}</button></a><button class="pri" data-act="antest" data-g="FUSED_BELT_TEST" data-close ${busyPrint()?'disabled':''}>${icon('refresh')} ${TX('b_again')}</button></div>`);return}
+ const v=beltVerdict(b),y=v.looser==='A'?'B':'A',tt={'1/4':'¼','1/2':'½','1':'1'}[v.turns]||v.turns;
  dlg(`<div class="row sp"><h3>Belt check result</h3><button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
  <div class="bp-hero ${v.sev}"><span class="big">${v.sev==='ok'?'✓':'!'}</span><div><b>${esc(TX('b_'+v.sev,{x:v.looser,y}))}</b><div class="lbl">${esc(v.sev==='ok'?TX('b_okdo'):TX('b_do',{x:v.looser,t:tt}))}</div></div></div>
  ${beltArt(v)}<p class="lbl" style="text-align:center;margin:6px 0 0">Belt A ${(+b.peak_a).toFixed(1)} Hz · Belt B ${(+b.peak_b).toFixed(1)} Hz · ${Math.round(+b.similarity)}% alike</p>
@@ -3213,7 +3360,7 @@ A.navgrp=b=>{const sh=store.get('navShut',{});sh[b.dataset.g]=!sh[b.dataset.g];s
 paintNav();addEventListener('hashchange',()=>{const a=$('#nav a.on');const g=a&&a.closest('.ng.shut');if(g)g.classList.remove('shut');if(innerWidth<=1180)document.body.classList.remove('open')});
 route();
 const onPrinter=defaultUrl().indexOf('fused.local')<0;
-start(onPrinter?Live(store.get('url',defaultUrl())):Demo());
+start(onPrinter&&!window.FUSED_DEMO&&!/[?&]demo\b/.test(location.search)?Live(store.get('url',defaultUrl())):Demo());
 }
 </script>
 </body>

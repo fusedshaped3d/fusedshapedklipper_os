@@ -300,7 +300,10 @@ async def rpc(method, params):
         src = os.path.join(CFGDIR, params["source"].split("/", 1)[1]); dst = os.path.join(CFGDIR, params["dest"].split("/", 1)[1])
         os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(src, dst); return {"item": {"path": params["dest"]}}
     if method == "server.webcams.list":
-        return {"webcams": []}
+        return {"webcams": [{"name": "cam", "service": "mjpegstreamer", "snapshot_url": "http://127.0.0.1:7125/webcam/?action=snapshot",
+                             "stream_url": "http://127.0.0.1:7125/webcam/?action=stream"},
+                            {"name": "nozzle", "service": "mjpegstreamer", "snapshot_url": "http://127.0.0.1:7125/webcam/?action=snapshot&cam=2",
+                             "stream_url": "http://127.0.0.1:7125/webcam/?action=stream&cam=2"}]}
     if method == "machine.system_info":
         return {"system_info": {"cpu_info": {"model": "Raspberry Pi 4 Model B Rev 1.5"}, "distribution": {"name": "Debian GNU/Linux 13 (trixie)"}, "network": {"wlan0": {"ip_addresses": [{"address": "192.168.1.5"}]}},
                 "available_services": ["klipper", "moonraker", "fused-guard"], "service_state": {"klipper": {"active_state": "active", "sub_state": "running"}, "moonraker": {"active_state": "active", "sub_state": "running"}, "fused-guard": {"active_state": "active", "sub_state": "running"}}}}
@@ -379,6 +382,16 @@ async def h_store(req): return await http_rpc("server.gcode_store", {"count": in
 async def h_proc(req): return await http_rpc("machine.proc_stats", {})
 async def h_tot(req): return await http_rpc("server.history.totals", {})
 async def h_cams(req): return await http_rpc("server.webcams.list", {})
+def cam_jpeg(cam="1"):
+    """A 1920x1080 test frame with a moving bar and the time, so stream tests can see frames change."""
+    import io
+    from PIL import Image, ImageDraw
+    t = time.time(); im = Image.new("RGB", (1920, 1080), (18, 22, 34) if cam == "1" else (10, 40, 30)); d = ImageDraw.Draw(im)
+    x = int((t * 400) % 1920); d.rectangle([x, 400, x + 160, 680], fill=(255, 90, 20))
+    d.text((40, 40), "Fused mock camera %.2f" % t, fill=(255, 255, 255))
+    b = io.BytesIO(); im.save(b, "JPEG", quality=85); return b.getvalue()
+async def h_snap(req):
+    return web.Response(body=cam_jpeg(req.query.get("cam", "1")), content_type="image/jpeg")
 async def h_flist(req): return await http_rpc("server.files.list", dict(req.query))
 async def h_hlist(req): return await http_rpc("server.history.list", dict(req.query))
 async def h_meta(req):
@@ -422,7 +435,7 @@ def main():
     app.router.add_post("/printer/gcode/script", h_gcode); app.router.add_get("/printer/gcode/script", h_gcode)
     app.router.add_get("/printer/objects/query", h_query); app.router.add_get("/printer/objects/list", h_list)
     app.router.add_get("/server/gcode_store", h_store); app.router.add_get("/machine/proc_stats", h_proc)
-    app.router.add_get("/server/history/totals", h_tot); app.router.add_get("/server/webcams/list", h_cams)
+    app.router.add_get("/server/history/totals", h_tot); app.router.add_get("/server/webcams/list", h_cams); app.router.add_get("/webcam/", h_snap)
     app.router.add_get("/server/files/list", h_flist); app.router.add_get("/server/files/metadata", h_meta); app.router.add_get("/server/history/list", h_hlist)
     app.router.add_post("/server/files/upload", h_upload); app.router.add_get("/server/files/{root}/{path:.*}", h_file_get)
     app.router.add_get("/", lambda r: web.FileResponse(os.path.join(REPO, "dashboard", "index.html")))

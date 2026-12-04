@@ -64,6 +64,26 @@ async def main():
         check("unsafe G-code is refused", r.get("code") == "not_allowed", r)
         r = await A.rpc(pid, "machine.reboot")
         check("methods outside the allow-list are refused", r.get("code") == "not_allowed", r)
+        r = await A.rpc(pid, "printer.about")
+        check("printer.about returns the full printer ID", r.get("op") == "result" and r["result"].get("printer_id") == pid, r)
+        tdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "timelapse"); os.makedirs(tdir, exist_ok=True)
+        blob = os.urandom(700_000)
+        with open(os.path.join(tdir, "e2e_test.mp4"), "wb") as fh: fh.write(blob)
+        try:
+            import base64 as _b
+            got, off = b"", 0
+            while True:
+                r = await A.rpc(pid, "server.files.read", {"root": "timelapse", "path": "e2e_test.mp4", "offset": off, "length": 300_000})
+                if r.get("op") != "result": break
+                chunk = _b.b64decode(r["result"]["data"]); got += chunk; off += len(chunk)
+                if not chunk or off >= r["result"]["size"]: break
+            check("timelapse video downloads in chunks, byte for byte", got == blob, len(got))
+            r = await A.rpc(pid, "server.files.read", {"root": "config", "path": "printer.cfg"})
+            check("only timelapse files can be read remotely", r.get("op") == "error", r)
+            r = await A.rpc(pid, "server.files.read", {"root": "timelapse", "path": "../tests/link_e2e.py"})
+            check("paths outside the timelapse folder are refused", r.get("op") == "error", r)
+        finally:
+            os.remove(os.path.join(tdir, "e2e_test.mp4"))
 
         B = Phone("Phone B"); await B.connect(RELAY, "relay")
         _, r = await B.pair(uri)

@@ -55,13 +55,20 @@ def proof(secret_b64, dev):
     return b64e(hmac.new(b64d(secret_b64), dev.encode(), hashlib.sha256).digest())
 
 
+FILE_ROOTS = ("gcodes", "timelapse")
+TL_EXT = (".mp4", ".mkv", ".webm", ".gif", ".jpg", ".jpeg", ".png")
+TL_KEYS = ("enabled", "mode", "autorender", "parkhead", "parkpos", "output_framerate", "hyperlapse_cycle",
+           "variable_fps", "targetlength", "constant_rate_factor", "previewimage", "saveframes")
+
 # Allow-list of what a phone may do. 'r' = viewer and owner, 'w' = owner only.
 RPC = {
     "printer.objects.query": "r", "server.files.list": "r", "server.history.list": "r",
-    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "server.files.thumbnail": "r",
+    "server.history.totals": "r", "server.files.metadata": "r", "camera.snapshot": "r", "camera.info": "r", "server.files.thumbnail": "r",
     "server.gcode_store": "r", "printer.gcode.help": "r", "server.job_queue.status": "r",
     "machine.system_info": "r", "machine.proc_stats": "r", "machine.update.status": "r",
     "printer.photo": "r", "guard.photo": "r", "printer.objects.list": "r", "machine.device_power.devices": "r",
+    "server.files.read": "r", "printer.about": "r", "machine.timelapse.settings": "r", "machine.timelapse.lastframeinfo": "r",
+    "machine.timelapse.render": "w", "machine.timelapse.set": "w",
     "printer.print.pause": "w", "printer.print.resume": "w", "printer.print.cancel": "w",
     "printer.print.start": "w", "printer.emergency_stop": "w", "printer.gcode.script": "w",
     "guard.set": "w", "tools.set": "w", "printer.photo.set": "w", "machine.device_power.post_device": "w",
@@ -75,7 +82,7 @@ GCODE_EXACT = {
     "G0", "G1", "G4", "G28", "G90", "G91", "G92", "M82", "M83", "M84",
     "M104", "M105", "M106", "M107", "M109", "M114", "M115", "M117",
     "M140", "M190", "M204", "M220", "M221", "M400", "M600",
-    "SET_HEATER_TEMPERATURE", "SET_FAN_SPEED", "SET_LED", "SET_PIN",
+    "SET_HEATER_TEMPERATURE", "SET_FAN_SPEED", "SET_TEMPERATURE_FAN_TARGET", "SET_LED", "SET_PIN",
     "SET_VELOCITY_LIMIT", "SET_GCODE_OFFSET", "SET_PRESSURE_ADVANCE",
     "SET_INPUT_SHAPER", "SHAPER_CALIBRATE", "TURN_OFF_HEATERS",
     "PAUSE", "RESUME", "CANCEL_PRINT", "RESPOND", "STATUS",
@@ -94,7 +101,7 @@ GCODE_DENY = {"FIRMWARE_RESTART", "RESTART", "M112", "SHUTDOWN", "RUN_SHELL_COMM
 SERVICES_OK = {"klipper", "moonraker", "fused-guard", "klipper_mcu"}
 STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status": None, "webhooks": ["state", "state_message"],
           "heater_bed": ["temperature", "target"], "extruder": ["temperature", "target", "can_extrude"],
-          "toolhead": ["homed_axes", "extruder", "position"],
+          "toolhead": ["homed_axes", "extruder", "position", "axis_minimum", "axis_maximum"],
           "gcode_macro _FUSED_GUARD": ["state", "last_alert", "enabled", "action", "threshold", "score", "checks", "checks_cfg"],
           "gcode_macro _FUSED_DRY": ["heater", "temp", "left"],
           "gcode_macro _FUSED_PLR": ["active", "file", "z", "layer"],
@@ -102,7 +109,8 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
           "gcode_macro _FUSED_TOOLS": ["spools", "backup", "toolmap", "cal_state"],
           "exclude_object": ["objects", "excluded_objects", "current_object"],
           "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"],
-          "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"]}
+          "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"],
+          "gcode_macro _FUSED_LED": ["brightness", "lights_off"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning",
@@ -173,7 +181,7 @@ class Link(threading.Thread):
         self.watchers = {}                        # device key -> send coroutine (live sessions)
         self.loop = None; self.relay_ws = None; self.state = "off"
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
-        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}
+        self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}; self.cams = {}
         self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
 
     # ------------------------------------------------------------------ dashboard
@@ -310,6 +318,22 @@ class Link(threading.Thread):
                 self.watchers[dev] = reply
             else:
                 self.watchers.pop(dev, None)
+        elif op == "cam":                           # live camera pushed to this phone
+            st = self.cams.get(dev)
+            if m.get("on", True):
+                cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "cam": max(0, int(m.get("cam", 0) or 0)), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
+                       "win": min(4, max(1, int(m.get("win", 2) or 2)))}
+                if st:
+                    st.update(cfg); st["ack_t"] = time.time()
+                else:
+                    st = dict(cfg, on=True, ack=0, ack_t=time.time()); self.cams[dev] = st
+                    asyncio.ensure_future(self.cam_stream(dev, reply, st))
+            elif st:
+                st["on"] = False
+        elif op == "camack":
+            st = self.cams.get(dev)
+            if st:
+                st["ack"] = max(st["ack"], int(m.get("seq", 0) or 0)); st["ack_t"] = time.time()
         elif op == "push_token":
             x["push"] = str(m.get("token") or "")[:4096]; self.store.save()
         elif op == "prefs":                       # which events this phone wants as notifications
@@ -318,6 +342,61 @@ class Link(threading.Thread):
             self.remove(dev, "removed on the phone")
         elif op == "ping":
             await reply({"kind": "box", "box": self.seal(dev, {"op": "pong", "t": time.time()})})
+
+    # ---- camera: one frame, resized and recompressed on the printer (shared by snapshot RPC and the pushed stream)
+    def frame(self, w=640, q=60, cam=0):
+        now = time.time()
+        w = min(max(int(w or 0), 0), 1920); qual = min(max(int(q or 60), 30), 92); cam = max(0, int(cam or 0))
+        key = (w, qual, cam)
+        hit = self._snap_cache.get(key)
+        if hit and now - hit[0] < 0.04:
+            return hit[1]
+        if not isinstance(self._cam_url, list) or now - self._cam_ts > 60:
+            cams = [w for w in self.mr.webcams() if w.get("enabled", True)]
+            urls = [(c.get("snapshot_url") or "/webcam/?action=snapshot") for c in cams] or ["/webcam/?action=snapshot"]
+            self._cam_url, self._cam_ts = [("http://127.0.0.1" + u) if u.startswith("/") else u for u in urls], now
+        url = self._cam_url[min(cam, len(self._cam_url) - 1)]
+        with urllib.request.urlopen(url, timeout=2.5) as r:
+            img = r.read(2_000_000)
+        if w:
+            try:
+                from PIL import Image
+                im = Image.open(io.BytesIO(img))
+                if im.width > w:
+                    im.draft("RGB", (w, w)); im = im.resize((w, max(1, im.height * w // im.width)), Image.BILINEAR)
+                b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=qual); img = b.getvalue()
+            except Exception:
+                pass
+        b64 = base64.b64encode(img).decode()
+        self._snap_cache[key] = (time.time(), b64)
+        if len(self._snap_cache) > 6:
+            self._snap_cache.pop(next(iter(self._snap_cache)))
+        return b64
+
+    async def cam_stream(self, dev, reply, st):
+        """Push frames to one phone without waiting for a request: at most `win` frames in flight,
+        the phone acknowledges each one it has shown, so a slow network gets fewer frames, never a backlog."""
+        loop = asyncio.get_running_loop(); seq = 0
+        try:
+            while st["on"] and time.time() - st["ack_t"] < 15:
+                if seq - st["ack"] >= st["win"]:
+                    await asyncio.sleep(0.01); continue
+                t0 = time.time()
+                try:
+                    jpeg = await loop.run_in_executor(None, self.frame, st["w"], st["q"], st.get("cam", 0))
+                except Exception as e:
+                    await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "err": str(e)[:120]})})
+                    await asyncio.sleep(2); continue
+                seq += 1
+                await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "cam": st.get("cam", 0), "t": time.time(), "jpeg": jpeg})})
+                gap = 1.0 / max(1, st["fps"]) - (time.time() - t0)
+                if gap > 0:
+                    await asyncio.sleep(gap)
+        except Exception as e:
+            log.debug("cam stream ended: %s", e)
+        finally:
+            if self.cams.get(dev) is st:
+                self.cams.pop(dev, None)
 
     async def rpc(self, dev, m):
         meth, params, rid = m.get("method", ""), m.get("params") or {}, m.get("id")
@@ -349,7 +428,70 @@ class Link(threading.Thread):
             objs = p.get("objects") or STATUS
             return self.mr._req("/printer/objects/query?" + "&".join(q(k) + ("=" + ",".join(v) if v else "") for k, v in objs.items()))
         if meth == "server.files.list":
-            return self.mr._req("/server/files/list?root=gcodes")
+            root = str(p.get("root", "gcodes"))
+            if root not in FILE_ROOTS:
+                raise ValueError("folder not allowed")
+            return self.mr._req("/server/files/list?root=" + root)
+        if meth == "server.files.read":               # timelapse videos and their preview images, in chunks
+            root, path = str(p.get("root", "timelapse")), str(p.get("path", "")).lstrip("/")
+            if root != "timelapse" or not path or ".." in path.split("/") or not path.lower().endswith(TL_EXT):
+                raise ValueError("file not allowed")
+            off, ln = max(0, int(p.get("offset", 0))), max(1, min(int(p.get("length", 512_000)), 768_000))
+            req = urllib.request.Request(self.mr.url + "/server/files/timelapse/" + q(path),
+                                         headers={"Range": "bytes=%d-%d" % (off, off + ln - 1)})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read(ln + 1)[:ln]
+                cr = r.headers.get("Content-Range", "")
+                size = int(cr.rsplit("/", 1)[1]) if "/" in cr and cr.rsplit("/", 1)[1].isdigit() else int(r.headers.get("Content-Length", len(data)))
+                if r.status == 200 and off:            # server ignored Range: cut it ourselves
+                    data = b""
+            return {"data": base64.b64encode(data).decode(), "offset": off, "size": size}
+        if meth == "printer.about":                   # everything the phone's "Printer" page shows
+            out = {"printer_id": self.store.d.get("id", ""), "name": self.store.d.get("name") or "", "relay": self.relay or "",
+                   "lan": ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "",
+                   "phones": len(self.store.d.get("devices", [])), "max_phones": MAX_DEVICES}
+            try:
+                with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION")) as f:
+                    out["fused"] = f.read().strip()
+            except Exception:
+                out["fused"] = ""
+            for k, path in (("printer", "/printer/info"), ("server", "/server/info"), ("system", "/machine/system_info")):
+                try:
+                    out[k] = self.mr._req(path)
+                except Exception:
+                    out[k] = {}
+            try:
+                objs = self.mr._req("/printer/objects/list").get("objects", [])
+                mcus = [o for o in objs if o == "mcu" or o.startswith("mcu ")]
+                qs = "&".join(q(m) + "=mcu_version,mcu_constants" for m in mcus) + "&configfile=settings&toolhead=axis_minimum,axis_maximum"
+                st = self.mr._req("/printer/objects/query?" + qs).get("status", {})
+                se = (st.get("configfile") or {}).get("settings") or {}
+                out["mcus"] = [{"name": m, "version": (st.get(m) or {}).get("mcu_version", ""),
+                                "chip": ((st.get(m) or {}).get("mcu_constants") or {}).get("MCU", "")} for m in mcus]
+                out["kinematics"] = (se.get("printer") or {}).get("kinematics", "")
+                out["max_velocity"] = (se.get("printer") or {}).get("max_velocity")
+                out["max_accel"] = (se.get("printer") or {}).get("max_accel")
+                out["axis_max"] = (st.get("toolhead") or {}).get("axis_maximum")
+                out["axis_min"] = (st.get("toolhead") or {}).get("axis_minimum")
+                out["objects"] = len(objs)
+            except Exception:
+                pass
+            try:
+                out["cameras"] = len([w for w in self.mr.webcams() if w.get("enabled", True)])
+            except Exception:
+                out["cameras"] = 0
+            return out
+        if meth == "machine.timelapse.settings":
+            return self.mr._req("/machine/timelapse/settings")
+        if meth == "machine.timelapse.lastframeinfo":
+            return self.mr._req("/machine/timelapse/lastframeinfo")
+        if meth == "machine.timelapse.render":
+            return self.mr._req("/machine/timelapse/render", b"{}")
+        if meth == "machine.timelapse.set":
+            ok = {k: v for k, v in (p or {}).items() if k in TL_KEYS and isinstance(v, (bool, int, float, str))}
+            if not ok:
+                raise ValueError("nothing to change")
+            return self.mr._req("/machine/timelapse/settings?" + "&".join(q(k) + "=" + q(str(v).lower() if isinstance(v, bool) else str(v)) for k, v in ok.items()), b"{}")
         if meth == "server.files.metadata":
             return self.mr._req("/server/files/metadata?filename=" + q(str(p.get("filename", ""))))
         if meth == "server.history.list":
@@ -421,35 +563,16 @@ class Link(threading.Thread):
                 raise ValueError("invalid power device or action")
             return self.mr._req("/machine/device_power/device?device=" + q(dev) + "&action=" + act, b"{}")
         if meth == "camera.snapshot":
-            now = time.time()
-            w = min(max(int(p.get("w", 640) or 0), 0), 1920); qual = min(max(int(p.get("q", 60) or 60), 30), 90)
-            key = (w, qual)
-            hit = self._snap_cache.get(key)
-            if hit and now - hit[0] < 0.12:           # many viewers / pipelined requests share one frame
-                return {"jpeg": hit[1]}
-            if not self._cam_url or now - self._cam_ts > 60:
-                cams = self.mr.webcams()
-                url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
-                if url.startswith("/"):
-                    url = "http://127.0.0.1" + url
-                self._cam_url, self._cam_ts = url, now
-            with urllib.request.urlopen(self._cam_url, timeout=2.5) as r:
-                img = r.read(600_000)
-            if w:                                     # smaller frames = lower latency over the relay
-                try:
-                    from PIL import Image
-                    im = Image.open(io.BytesIO(img)); im.draft("RGB", (w, w))
-                    if im.width > w:
-                        im = im.resize((w, max(1, im.height * w // im.width)))
-                    b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=qual, optimize=False)
-                    img = b.getvalue()
-                except Exception:
-                    pass
-            b64 = base64.b64encode(img).decode()
-            self._snap_cache[key] = (time.time(), b64)
-            if len(self._snap_cache) > 6:
-                self._snap_cache.pop(next(iter(self._snap_cache)))
-            return {"jpeg": b64}
+            return {"jpeg": self.frame(p.get("w", 640), p.get("q", 60), p.get("cam", 0))}
+        if meth == "camera.info":                     # lets the phone play the camera's own stream on the same Wi-Fi
+            cams = [w for w in self.mr.webcams() if w.get("enabled", True)]; c = cams[0] if cams else {}
+            return {"lan_ip": self.lan_ip or self.lan_address(),
+                    "cams": [{"name": w.get("name") or "Camera %d" % (i + 1), "stream": w.get("stream_url") or "", "snapshot": w.get("snapshot_url") or "",
+                              "service": w.get("service", ""), "rotation": w.get("rotation", 0)} for i, w in enumerate(cams)],
+                    "stream": c.get("stream_url") or "/webcam/?action=stream",
+                    "snapshot": c.get("snapshot_url") or "/webcam/?action=snapshot", "service": c.get("service", ""),
+                    "rotation": c.get("rotation", 0), "flip_h": c.get("flip_horizontal", False), "flip_v": c.get("flip_vertical", False),
+                    "push": True}
         if meth == "server.files.thumbnail":
             path = str(p.get("path", "")).lstrip("/")
             if not path or ".." in path.split("/") or not path.lower().endswith((".png", ".jpg", ".jpeg", ".qoi")):
@@ -481,7 +604,12 @@ class Link(threading.Thread):
             path = str(p.get("path", "")).lstrip("/")
             if not path or ".." in path.split("/"):
                 raise ValueError("bad file path")
-            req = urllib.request.Request(self.mr.url + "/server/files/gcodes/" + q(path), method="DELETE")
+            root = "timelapse" if path.startswith("timelapse/") else "gcodes"
+            if root == "timelapse":
+                path = path[len("timelapse/"):]
+                if not path.lower().endswith(TL_EXT):
+                    raise ValueError("file not allowed")
+            req = urllib.request.Request(self.mr.url + "/server/files/" + root + "/" + q(path), method="DELETE")
             with urllib.request.urlopen(req, timeout=10) as r:
                 return json.loads(r.read().decode()).get("result", {})
         if meth == "server.files.upload":

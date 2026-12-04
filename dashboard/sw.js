@@ -1,6 +1,6 @@
 // Fused OS service worker: caches the dashboard shell so it opens instantly and offline.
 // Printer data always comes live from Moonraker (never cached).
-const C='fused-ui-v0.16.0';
+const C='fused-ui-v0.17.2c';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon.svg'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||/^\/(server|printer|machine|access|websocket|webcam)/.test(u.pathname))return;

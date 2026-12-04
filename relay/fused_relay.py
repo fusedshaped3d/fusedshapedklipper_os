@@ -25,7 +25,7 @@ except Exception:
 log = logging.getLogger("fused-relay")
 MAX_DEVICES = 3
 MAX_MSG = 1_000_000
-RATE = 40            # messages per second per socket (burst bucket)
+RATE = 100            # messages per second per socket (burst bucket)
 
 
 def b64d(s):
@@ -226,7 +226,7 @@ def serve_app(connection, request):
         ctype = "application/manifest+json"
     h = Headers([("Content-Type", ctype), ("Content-Length", str(len(body))), ("Cache-Control", "no-cache"),
                  ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
-                 ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws:")])
+                 ("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws:")])
     return Response(200, "OK", h, body)
 
 
