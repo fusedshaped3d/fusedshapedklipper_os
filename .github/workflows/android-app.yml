@@ -26,10 +26,15 @@ jobs:
           mkdir www && cp -r ../app/index.html ../app/manifest.webmanifest ../app/sw.js ../app/*.png ../app/native.js ../app/firebase-config.js ../app/vendor www/
           # the app's own version must be set BEFORE "cap add/sync" copies www into the APK
           VER=$(cat ../VERSION)
-          sed -i "s/const APP_VER='[^']*'/const APP_VER='$VER'/" www/index.html
-          grep -q "const APP_VER='$VER'" www/index.html
+          sed -i "s/const APP_VER='[^']*',APP_BUILD=[0-9]*/const APP_VER='$VER',APP_BUILD=${{ github.run_number }}/" www/index.html
+          grep -q "const APP_VER='$VER',APP_BUILD=${{ github.run_number }}" www/index.html
           npm init -y >/dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/push-notifications@6
+          if [ -z "$FIREBASE_WEB_CONFIG" ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            # no separate web config: use the same Firebase project as push notifications (google-services.json)
+            FIREBASE_WEB_CONFIG=$(echo "$GOOGLE_SERVICES_JSON" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const g=JSON.parse(s),p=g.project_info,c=(g.client||[]).find(x=>x.client_info.android_client_info.package_name==="in.pheonixlogos3d.fused")||g.client[0];process.stdout.write(JSON.stringify({apiKey:c.api_key[0].current_key,authDomain:p.project_id+".firebaseapp.com",projectId:p.project_id,storageBucket:p.storage_bucket,messagingSenderId:p.project_number,appId:c.client_info.mobilesdk_app_id}))})')
+            echo "FusedCloud accounts: using the Firebase project from google-services.json"
+          fi
           if [ -n "$FIREBASE_WEB_CONFIG" ]; then
             # FusedCloud accounts: native Google / GitHub sign-in, then the web SDK signs in with the returned credential
             npm install @capacitor-firebase/authentication@6 firebase@10
@@ -65,9 +70,17 @@ jobs:
           J=android/app/src/main/java/in/pheonixlogos3d/fused; mkdir -p $J
           cp ../app/android/java/*.java $J/
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
-            echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/fused-release.p12; SP="$ANDROID_KEYSTORE_PASS"
-            printf '\nandroid {\n  signingConfigs { fused { storeFile file("fused-release.p12"); storeType "pkcs12"; storePassword "%s"; keyAlias "fused"; keyPassword "%s" } }\n  buildTypes { debug { signingConfig signingConfigs.fused } }\n}\n' "$SP" "$SP" >> android/app/build.gradle
+            # the key: base64 text pasted into the secret (spaces/line breaks ignored)
+            printf '%s' "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > android/app/fused-release.p12
+            # the password goes to a file and gradle reads it from there, so any symbol ($ " \ %) is safe; a stray line break at the end is dropped
+            printf '%s' "$ANDROID_KEYSTORE_PASS" | tr -d '\r\n' > android/app/keystore.pass
+            if ! keytool -list -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused >/dev/null 2>&1; then
+              echo "::error::The signing key could not be opened. Either ANDROID_KEYSTORE_PASS is not the exact password you typed when you made fused-release.p12, or ANDROID_KEYSTORE_B64 is not the full base64 text of that file. Update the secret(s) and run the workflow again."
+              exit 1
+            fi
+            printf '\nandroid {\n  signingConfigs { fused { def pw = file("keystore.pass").text; storeFile file("fused-release.p12"); storeType "pkcs12"; storePassword pw; keyAlias "fused"; keyPassword pw } }\n  buildTypes { debug { signingConfig signingConfigs.fused } }\n}\n' >> android/app/build.gradle
             echo "Signing with the fixed key from ANDROID_KEYSTORE_B64: in-app updates install over the old app"
+            keytool -list -v -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused | grep -E "SHA1:|SHA256:" | sed 's/^/Key fingerprint (add SHA1 in Firebase): /'
           else
             echo "::warning::ANDROID_KEYSTORE_B64 secret not set: APK signed with a temporary key, so each new build needs an uninstall before installing (see app/android/README.md)"
           fi
@@ -91,4 +104,4 @@ jobs:
         run: |
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --prerelease --title "Fused app (latest build)" --notes "Android APK of the Fused phone app. Debug-signed test build."
           gh release upload app-latest Fused-app.apk --clobber
-          gh release edit app-latest --notes "app_version=$(cat VERSION)" --title "Fused app v$(cat VERSION) (latest build)"
+          gh release edit app-latest --notes "app_version=$(cat VERSION) app_build=${{ github.run_number }}" --title "FusedCloud app v$(cat VERSION) build ${{ github.run_number }}"
