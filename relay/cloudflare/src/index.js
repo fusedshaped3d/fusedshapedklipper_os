@@ -225,9 +225,9 @@ export class Hub {
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
     if (req.method !== "POST") return out({ error: "POST only" }, 405);
     const env = this.env;
-    if (!env.FCM_SERVICE_ACCOUNT || !env.FIREBASE_WEB_CONFIG || !env.RESEND_API_KEY) return out({ error: "Email codes are not set up on the relay yet (docs/accounts.md)" }, 503);
-    let b, sa, web;
-    try { b = await req.json(); sa = JSON.parse(env.FCM_SERVICE_ACCOUNT); web = JSON.parse(env.FIREBASE_WEB_CONFIG); } catch (e) { return out({ error: "bad request" }, 400); }
+    if (!env.FCM_SERVICE_ACCOUNT) return out({ error: "Accounts are not set up on the relay yet (FCM_SERVICE_ACCOUNT, docs/accounts.md)" }, 503);
+    let b, sa;
+    try { b = await req.json(); sa = JSON.parse(env.FCM_SERVICE_ACCOUNT); } catch (e) { return out({ error: "bad request" }, 400); }
     this.sql.exec("create table if not exists otp(email text primary key, h text, exp integer, tries integer, last integer, n integer, win integer, purpose text, uid text)");
     const now = Date.now(), pid = sa.project_id, IT = "https://identitytoolkit.googleapis.com/v1";
     const admin = async (path, body) => {
@@ -253,8 +253,8 @@ export class Hub {
       if (op === "send") {
         let email, uid = "";
         if (b.purpose === "login") {                       // the password was already checked by Firebase on the phone
-          const r = await fetch(`${IT}/accounts:lookup?key=${encodeURIComponent(web.apiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: String(b.idToken || "") }) });
-          const j = await r.json(); const u = j.users && j.users[0];
+          let u = null;
+          try { const j = await admin("accounts:lookup", { idToken: String(b.idToken || "") }); u = j.users && j.users[0]; } catch (e) { u = null; }
           if (!u) return out({ error: "Sign in again" }, 401);
           email = String(u.email || "").toLowerCase(); uid = u.localId;
         } else if (b.purpose === "register") {
@@ -263,6 +263,7 @@ export class Hub {
           const ex = await admin("accounts:lookup", { email: [email] });
           if (ex.users && ex.users.length) return out({ error: "An account with this email already exists. Sign in instead." }, 409);
         } else return out({ error: "bad purpose" }, 400);
+        if (!env.RESEND_API_KEY) return out({ error: "Email codes are not set up on the relay yet (RESEND_API_KEY, docs/accounts.md)" }, 503);
         const row = this.sql.exec("select * from otp where email=?", email).toArray()[0];
         if (row && now - row.last < 45000) return out({ error: "Wait a moment before asking for another code" }, 429);
         const win = row && now - row.win < 3600000 ? row.win : now, n = row && row.win === win ? row.n + 1 : 1;

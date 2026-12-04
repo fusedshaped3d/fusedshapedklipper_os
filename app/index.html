@@ -321,16 +321,19 @@ const S={view:'home',cur:null,status:{},online:{},snap:{},photo:{},role:{},nocam
  jogStep:10,extLen:10,queue:{},console:{},macros:{},mesh:{},sys:{},upd:{},swUpd:null,apkUpd:null,aiOpen:false,
  epops:[],errLog:store.get('errLog',[]),startup:null,selfTest:null,calib:null,
  tempHist:{},objs:{},pwr:{},farmGrid:store.get('farmGrid',false),pins:store.get('pins',[]),filCost:store.get('filCost',20),maint:store.get('maint',{}),preCheck:store.get('preCheck',false)};
-const APP_VER='0.17.0',APK_URL='https://github.com/fusedshaped3d/fusedshapedklipper_os/releases/download/app-latest/Fused-app.apk';
+const APP_VER='0.17.0',APP_BUILD=0,APK_URL='https://github.com/fusedshaped3d/fusedshapedklipper_os/releases/download/app-latest/Fused-app.apk';
 const cmpVer=(a,b)=>{const pa=a.split('.').map(Number),pb=b.split('.').map(Number);for(let i=0;i<3;i++){if((pa[i]||0)>(pb[i]||0))return 1;if((pa[i]||0)<(pb[i]||0))return -1}return 0};
 async function checkApkUpd(force=false){
- const last=store.get('apkChk',0);if(!force&&Date.now()-last<3600000)return;
- try{let v='';
-  try{const r=await fetch('https://api.github.com/repos/fusedshaped3d/fusedshapedklipper_os/releases/tags/app-latest',{cache:'no-store'});if(r.ok){const m=/app_version=(\d+\.\d+\.\d+)/.exec((await r.json()).body||'');if(m)v=m[1]}}catch(e){}
-  if(!v){const r=await fetch('https://raw.githubusercontent.com/fusedshaped3d/fusedshapedklipper_os/main/VERSION',{cache:'no-store'});if(!r.ok)return;v=(await r.text()).trim()}
+ const last=store.get('apkChk',0);if(!force&&Date.now()-last<1800000)return;
+ try{let v='',bn=0;
+  try{const r=await fetch('https://api.github.com/repos/fusedshaped3d/fusedshapedklipper_os/releases/tags/app-latest',{cache:'no-store'});if(r.ok){const body=(await r.json()).body||'',m=/app_version=(\d+\.\d+\.\d+)/.exec(body),b=/app_build=(\d+)/.exec(body);if(m)v=m[1];if(b)bn=+b[1]}}catch(e){}
+  if(!v){if(force)toast('Could not check for updates. Check your internet.',1);return}
   store.set('apkChk',Date.now());
-  if(/^\d+\.\d+\.\d+$/.test(v)&&cmpVer(v,APP_VER)>0){S.apkUpd=v;paint();if(!mutedErrs().includes('APP-UPD'))raiseErr('APP-UPD','FusedCloud app v'+v+' is ready. Open Home and tap Update now.','ok')}
-  else if(force)toast('App is up to date (v'+APP_VER+')')}catch(e){}
+  /* newer = higher version, or the same version with a higher build number (every GitHub build counts) */
+  const newer=cmpVer(v,APP_VER)>0||(cmpVer(v,APP_VER)===0&&APP_BUILD>0&&bn>APP_BUILD);
+  if(newer){const label='v'+v+(bn?' (build '+bn+')':'');const was=S.apkUpd;S.apkUpd=label;paint();if(was!==label&&!mutedErrs().includes('APP-UPD'))raiseErr('APP-UPD','FusedCloud app '+label+' is ready. Tap Update now.','ok')}
+  else{S.apkUpd=null;S.epops=(S.epops||[]).filter(x=>x.code!=='APP-UPD');try{renderEpops()}catch(e){}paint();if(force)toast('You have the latest version (v'+APP_VER+(APP_BUILD?' build '+APP_BUILD:'')+')')}}
+ catch(e){if(force)toast('Could not check for updates',1)}
 }
 /* the native updater plugin, found at call time (does not depend on native.js) */
 function updater(){try{const C=window.Capacitor;if(window.FusedUpdater)return window.FusedUpdater;if(!C)return null;
@@ -1458,7 +1461,7 @@ async function accSetProfile(ch){const u=ACC.user;if(!u)return;const next={...(A
 function accPhoto(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),S2=256,k=Math.min(im.width,im.height);c.width=c.height=S2;c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S2,S2);ok(c.toDataURL('image/jpeg',.82));URL.revokeObjectURL(im.src)};im.onerror=()=>no(new Error('Not an image'));im.src=URL.createObjectURL(file)})}
 function avatar(sz){const a=accCached(),n=(a&&a.name)||'';const ph=(ACC.prof&&ACC.prof.photo)||(a&&a.photo);
  return ph?`<img class="avimg" src="${esc(ph)}" alt="" style="width:${sz}px;height:${sz}px">`:n?`<span class="avtx" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${esc(n.slice(0,1).toUpperCase())}</span>`:`<span class="avtx" style="width:${sz}px;height:${sz}px">${ic('user')}</span>`}
-function accountView(){if(!accOn())return `<div class="card acc" style="text-align:center"><img src="logo-mark.png" alt="" style="width:92px;height:auto"><h2 style="margin:6px 0 4px">Sign-in is being set up</h2><p class="lbl" style="margin:0">FusedCloud needs an account, but sign-in isn't switched on in this version of the app yet. The app owner adds the FusedCloud sign-in settings (docs/accounts.md); then update the app and sign in.</p><button data-apkupd style="width:100%;margin-top:14px" class="pri">Check for app update</button></div>`;
+function accountView(){if(!accOn())return `<div class="card acc" style="text-align:center"><img src="logo-mark.png" alt="" style="width:92px;height:auto"><h2 style="margin:6px 0 4px">Sign-in is being set up</h2><p class="lbl" style="margin:0">FusedCloud needs an account, but sign-in isn't switched on in this version of the app yet. The app owner adds the FusedCloud sign-in settings (docs/accounts.md); then update the app and sign in.</p><button data-appchk style="width:100%;margin-top:14px" class="pri">Check for app update</button></div>`;
  if(!ACC.ready){accInit();return '<div class="card"><div class="spin"></div><p class="lbl" style="text-align:center">Loading…</p></div>'}
  const u=ACC.user,busy=ACC.busy?'disabled':'';
  if(u){const p=ACC.prof||{},prov=u.providerData.map(x=>({'google.com':'Google','github.com':'GitHub','password':'Email'})[x.providerId]||x.providerId).join(', ');
@@ -1587,7 +1590,7 @@ async function emailLogin(data){const em=(data.email||'').trim();if(!em||!data.p
   if(/invalid-credential|wrong-password|invalid-login/.test(e.code||''))throw new Error(ex&&ex.exists?'Wrong password. Try again or tap Forgot password.':'Wrong email or password. New here? Tap Register.');throw e}
  toast('Signed in');setTimeout(()=>go('home'),300)}
 
-function apkBanner(){return S.apkUpd?`<div class="card ota"><div class="row sp"><b>App update v${esc(S.apkUpd)}</b><button class="pri" data-apkupd ${S.apkBusy!=null?'disabled':''}>${S.apkBusy!=null?(S.apkBusy>=100?'Opening…':'Downloading '+S.apkBusy+'%'):'Update now'}</button></div><div class="lbl" style="margin-top:4px">Installed v${APP_VER} → new v${esc(S.apkUpd)}. Your printers and settings are kept.</div>${S.apkBusy>0?`<div class="bar"><b style="width:${S.apkBusy}%"></b></div>`:''}</div>`:''}
+function apkBanner(){return S.apkUpd?`<div class="card ota"><div class="row sp"><b>App update ${esc(S.apkUpd)}</b><button class="pri" data-apkupd ${S.apkBusy!=null?'disabled':''}>${S.apkBusy!=null?(S.apkBusy>=100?'Opening…':'Downloading '+S.apkBusy+'%'):'Update now'}</button></div><div class="lbl" style="margin-top:4px">Installed v${APP_VER}${APP_BUILD?" (build "+APP_BUILD+")":""} → new ${esc(S.apkUpd)}. Your printers and settings are kept.</div>${S.apkBusy>0?`<div class="bar"><b style="width:${S.apkBusy}%"></b></div>`:''}</div>`:''}
 const SPD=[['silent','Silent',50,'Quiet, cooler parts'],['std','Standard',100,'As sliced'],['sport','Sport',125,'Faster, slight quality cost'],['ludi','Ludicrous',166,'Fastest, check cooling']];
 function speedCard(p){const id=p.id,sp=Math.round((st(id,'gcode_move','speed_factor')||1)*100),viewer=S.role[id]==='viewer',mode=SPD.find(m=>m[2]===sp),v=st(id,'motion_report','live_velocity'),
  pr=['printing','paused'].includes(st(id,'print_stats','state')),eta=pr&&sp!==100?'':'';
