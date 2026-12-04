@@ -102,7 +102,8 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
           "gcode_macro _FUSED_TOOLS": ["spools", "backup", "toolmap", "cal_state"],
           "exclude_object": ["objects", "excluded_objects", "current_object"],
           "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"],
-          "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"]}
+          "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"],
+          "gcode_macro _FUSED_LED": ["brightness", "lights_off"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning",
@@ -313,7 +314,7 @@ class Link(threading.Thread):
         elif op == "cam":                           # live camera pushed to this phone
             st = self.cams.get(dev)
             if m.get("on", True):
-                cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
+                cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "cam": max(0, int(m.get("cam", 0) or 0)), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
                        "win": min(4, max(1, int(m.get("win", 2) or 2)))}
                 if st:
                     st.update(cfg); st["ack_t"] = time.time()
@@ -336,20 +337,19 @@ class Link(threading.Thread):
             await reply({"kind": "box", "box": self.seal(dev, {"op": "pong", "t": time.time()})})
 
     # ---- camera: one frame, resized and recompressed on the printer (shared by snapshot RPC and the pushed stream)
-    def frame(self, w=640, q=60):
+    def frame(self, w=640, q=60, cam=0):
         now = time.time()
-        w = min(max(int(w or 0), 0), 1920); qual = min(max(int(q or 60), 30), 92)
-        key = (w, qual)
+        w = min(max(int(w or 0), 0), 1920); qual = min(max(int(q or 60), 30), 92); cam = max(0, int(cam or 0))
+        key = (w, qual, cam)
         hit = self._snap_cache.get(key)
         if hit and now - hit[0] < 0.04:
             return hit[1]
-        if not self._cam_url or now - self._cam_ts > 60:
-            cams = self.mr.webcams()
-            url = (cams[0].get("snapshot_url") if cams else "") or "/webcam/?action=snapshot"
-            if url.startswith("/"):
-                url = "http://127.0.0.1" + url
-            self._cam_url, self._cam_ts = url, now
-        with urllib.request.urlopen(self._cam_url, timeout=2.5) as r:
+        if not isinstance(self._cam_url, list) or now - self._cam_ts > 60:
+            cams = [w for w in self.mr.webcams() if w.get("enabled", True)]
+            urls = [(c.get("snapshot_url") or "/webcam/?action=snapshot") for c in cams] or ["/webcam/?action=snapshot"]
+            self._cam_url, self._cam_ts = [("http://127.0.0.1" + u) if u.startswith("/") else u for u in urls], now
+        url = self._cam_url[min(cam, len(self._cam_url) - 1)]
+        with urllib.request.urlopen(url, timeout=2.5) as r:
             img = r.read(2_000_000)
         if w:
             try:
@@ -376,12 +376,12 @@ class Link(threading.Thread):
                     await asyncio.sleep(0.01); continue
                 t0 = time.time()
                 try:
-                    jpeg = await loop.run_in_executor(None, self.frame, st["w"], st["q"])
+                    jpeg = await loop.run_in_executor(None, self.frame, st["w"], st["q"], st.get("cam", 0))
                 except Exception as e:
                     await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "err": str(e)[:120]})})
                     await asyncio.sleep(2); continue
                 seq += 1
-                await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "t": time.time(), "jpeg": jpeg})})
+                await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "cam": st.get("cam", 0), "t": time.time(), "jpeg": jpeg})})
                 gap = 1.0 / max(1, st["fps"]) - (time.time() - t0)
                 if gap > 0:
                     await asyncio.sleep(gap)
@@ -493,10 +493,13 @@ class Link(threading.Thread):
                 raise ValueError("invalid power device or action")
             return self.mr._req("/machine/device_power/device?device=" + q(dev) + "&action=" + act, b"{}")
         if meth == "camera.snapshot":
-            return {"jpeg": self.frame(p.get("w", 640), p.get("q", 60))}
+            return {"jpeg": self.frame(p.get("w", 640), p.get("q", 60), p.get("cam", 0))}
         if meth == "camera.info":                     # lets the phone play the camera's own stream on the same Wi-Fi
-            cams = self.mr.webcams(); c = cams[0] if cams else {}
-            return {"lan_ip": self.lan_ip or self.lan_address(), "stream": c.get("stream_url") or "/webcam/?action=stream",
+            cams = [w for w in self.mr.webcams() if w.get("enabled", True)]; c = cams[0] if cams else {}
+            return {"lan_ip": self.lan_ip or self.lan_address(),
+                    "cams": [{"name": w.get("name") or "Camera %d" % (i + 1), "stream": w.get("stream_url") or "", "snapshot": w.get("snapshot_url") or "",
+                              "service": w.get("service", ""), "rotation": w.get("rotation", 0)} for i, w in enumerate(cams)],
+                    "stream": c.get("stream_url") or "/webcam/?action=stream",
                     "snapshot": c.get("snapshot_url") or "/webcam/?action=snapshot", "service": c.get("service", ""),
                     "rotation": c.get("rotation", 0), "flip_h": c.get("flip_horizontal", False), "flip_v": c.get("flip_vertical", False),
                     "push": True}
