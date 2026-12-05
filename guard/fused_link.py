@@ -209,7 +209,7 @@ class Link(threading.Thread):
         self.var("max_devices", MAX_DEVICES); self.var("state", self.state); self.var("relay", self.relay)
         self.var("lan", ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "")
         self.var("pair", {"expires": int(self.pending["e"]), "qr": "fused/link_qr.svg", "txt": "fused/link_pair_url.txt"} if self.pending and not self.pending["used"] and self.pending["e"] > time.time() else {})
-        self.var("error", "" if nacl else "Install PyNaCl: ~/fused-guard-env/bin/pip install pynacl segno websockets")
+        self.var("error", "" if nacl else "PyNaCl is missing: restart fused-guard to install it (see logs/fused-deps.log)")
 
     def new_code(self):
         if not nacl:

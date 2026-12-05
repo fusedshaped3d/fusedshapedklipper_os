@@ -40,8 +40,11 @@ chmod o+x "$HOME" "$REPO" "$REPO/dashboard" 2>/dev/null || true   # nginx (www-d
 say "Installing Fused Guard service"
 sudo apt-get install -y python3-venv nginx i2c-tools >/dev/null
 [ -d "$HOME/fused-guard-env" ] || python3 -m venv "$HOME/fused-guard-env"
-"$HOME/fused-guard-env/bin/pip" install -q -r "$REPO/guard/requirements.txt" || \
-  "$HOME/fused-guard-env/bin/pip" install -q numpy pillow   # onnxruntime is optional
+"$HOME/fused-guard-env/bin/pip" install -q --upgrade pip >/dev/null 2>&1 || true
+# one at a time: a package that can't build here never blocks the others (fused-guard retries at start)
+grep -vE '^\s*(#|$)' "$REPO/guard/requirements.txt" | sed 's/#.*//' | while read -r req; do
+  "$HOME/fused-guard-env/bin/pip" install -q "$req" || say "WARNING: could not install $req (fused-guard retries when it starts)"
+done
 sed "s|%USER%|$USER|; s|%HOME%|$HOME|g" "$REPO/guard/fused-guard.service" | sudo tee /etc/systemd/system/fused-guard.service >/dev/null
 sudo systemctl daemon-reload && sudo systemctl enable --now fused-guard
 # Fused Revive: allow only "systemctl restart klipper/moonraker" without a password, for automatic recovery

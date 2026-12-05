@@ -921,6 +921,13 @@ def main():
     logging.basicConfig(level=cfg.get("log_level", "INFO"), format="%(asctime)s %(name)s %(message)s")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     log.info("Fused Guard v3 starting")
+    try:   # new packages arrive with Fused OS updates: install anything missing before the services load
+        import fused_deps
+        r = fused_deps.ensure(cfg)
+        if r["failed"]:
+            log.error("Python packages that could not be installed: %s", ", ".join(r["failed"]))
+    except Exception as e:
+        log.error("dependency check failed: %s", e)
     Guard(cfg).run()
 
 
