@@ -1,5 +1,7 @@
 package in.pheonixlogos3d.fused;
 
+import android.app.DownloadManager;
+import android.content.Context;
 import android.content.ContentValues;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -149,6 +151,28 @@ public class FusedUpdater extends Plugin {
                 r.put("where", out.getAbsolutePath());
             }
             call.resolve(r);
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    /**
+     * Hand the download to Android's own Download manager. Its "download complete" notification is
+     * posted by the system, so it is still there after this app is uninstalled: the user taps it and
+     * Android installs the new build. Without this the file would have to be hunted for in Files.
+     */
+    @PluginMethod
+    public void systemDownload(PluginCall call) {
+        try {
+            String url = String.valueOf(call.getString("url", ""));
+            DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) { call.reject("no download manager"); return; }
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+            r.setTitle("FusedCloud update");
+            r.setDescription("Tap when it finishes to install");
+            r.setMimeType("application/vnd.android.package-archive");
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Fused-app.apk");
+            long id = dm.enqueue(r);
+            JSObject o = new JSObject(); o.put("id", id); call.resolve(o);
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
     }
 

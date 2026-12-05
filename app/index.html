@@ -363,30 +363,29 @@ function setupLoad(file){const fr=new FileReader();
    Object.keys(j.data).forEach(k=>{if(k.indexOf('fused.')===0)localStorage.setItem(k,j.data[k])});
    toast('Setup restored');setTimeout(()=>location.reload(),700)}catch(e){toast('That file is not a FusedCloud backup',1)}};
  fr.onerror=()=>toast('Could not read that file',1);fr.readAsText(file)}
-function keyChangeDlg(){const U=updater();let L=document.getElementById('cfl');if(!L){L=document.createElement('div');L.id='cfl';document.body.appendChild(L)}
- const step=(n,done)=>`<span class="kcn${done?' ok':''}">${done?'✓':n}</span>`;
- L.innerHTML=`<div class="dlg cfdlg" role="alertdialog" aria-modal="true" aria-label="One uninstall needed"><div class="card cdlg" style="text-align:left">
-  <div class="cdlg-ic">${ic('info')}</div><h3 style="text-align:center;margin-bottom:4px">One uninstall needed</h3>
-  <p class="lbl">Android will not install this update over the app you have: the two were signed with different keys. This happens once. Do these in order.</p>
-  <div class="kcsteps">
-   <div class="kcrow">${step(1)}<div><b>Save your setup</b><span class="lbl">Printers and settings go to Downloads; the uninstall wipes them from the phone.</span>
-     <button data-kc="save" class="pri" style="margin-top:6px">${ic('dl')} Save my setup</button></div></div>
-   <div class="kcrow">${step(2)}<div><b>Save the update file</b><span class="lbl">To Downloads, so it is still there after the app is gone.</span>
-     <button data-kc="apk" style="margin-top:6px">${ic('dl')} Save the update file</button></div></div>
-   <div class="kcrow">${step(3)}<div><b>Uninstall FusedCloud</b><span class="lbl">Android asks you to confirm.</span>
-     <button data-kc="rm" style="margin-top:6px">${ic('trash')} Uninstall FusedCloud</button></div></div>
-   <div class="kcrow">${step(4)}<div><b>Install it again</b><span class="lbl">Open Files → Downloads → Fused → <b>Fused-app.apk</b> and tap Install.</span></div></div>
-   <div class="kcrow">${step(5)}<div><b>Restore your setup</b><span class="lbl">Open the app, tap <b>Restore setup</b> on the sign-in screen and pick the saved file.</span></div></div>
-  </div>
-  <button data-kc="x" style="width:100%;margin-top:12px">Close</button></div></div>`;
- const close=()=>{L.innerHTML=''},tick=sel=>{const r=L.querySelector(sel)?.closest('.kcrow')?.querySelector('.kcn');if(r){r.textContent='✓';r.classList.add('ok')}};
- L.querySelector('[data-kc=x]').onclick=close;
- L.querySelector('[data-kc=save]').onclick=async()=>{if(await setupSave())tick('[data-kc=save]')};
- L.querySelector('[data-kc=apk]').onclick=async()=>{
-  try{if(U.saveApk){const r=await U.saveApk();toast('Update file saved to '+((r&&r.where)||'Downloads'));tick('[data-kc=apk]');return}}catch(e){}
-  toast('Downloading it with your browser…');setTimeout(()=>{location.href=APK_URL},500)};
+/* The key changed, so Android will not update in place. Everything that can be done for the user is
+   done here without asking: the setup is backed up and the new build is handed to Android's own
+   download manager, whose notification outlives this app. One tap is left: uninstall. */
+async function keyChangeDlg(){const U=updater();let L=document.getElementById('cfl');if(!L){L=document.createElement('div');L.id='cfl';document.body.appendChild(L)}
+ const draw=(body,btns)=>{L.innerHTML=`<div class="dlg cfdlg" role="alertdialog" aria-modal="true" aria-label="Update"><div class="card cdlg" style="text-align:left">
+   <div class="cdlg-ic">${ic('info')}</div><h3 style="text-align:center;margin-bottom:6px">Update needs one uninstall</h3>${body}
+   <div style="display:grid;gap:8px;margin-top:14px">${btns}</div></div></div>`};
+ draw(`<p class="lbl">Android will not install this build over the one you have, because they were signed with different keys. This is the only time. Getting everything ready…</p>
+   <div class="spin" style="margin:14px auto"></div>`,'');
+ let saved=false,queued=false;
+ try{saved=await setupSave()}catch(e){}
+ try{if(U.systemDownload){await U.systemDownload({url:APK_URL});queued=true}else if(U.saveApk){await U.saveApk();queued='file'}}catch(e){}
+ if(!queued){try{if(U.saveApk){await U.saveApk();queued='file'}}catch(e){}}
+ draw(`<p class="lbl">Android will not install this build over the one you have: they were signed with different keys. This is the only time — after it, updates install by themselves again.</p>
+  <ul class="lbl" style="padding-left:18px;margin:10px 0 0">
+   <li>${saved?'✓ Your printers and settings are saved in <b>Downloads/Fused</b>':'⚠ Could not save your setup — printers will have to be paired again'}</li>
+   <li>${queued===true?'✓ The new build is downloading. Android will show <b>FusedCloud update</b> in your notifications':queued==='file'?'✓ The new build is in <b>Downloads/Fused</b>':'⚠ Could not save the new build — it will download in your browser'}</li></ul>
+  <p class="lbl" style="margin-top:10px"><b>Next:</b> tap Uninstall below, confirm it, then tap the finished download${queued===true?' in your notifications':' in Files → Downloads → Fused'}. The app reopens with <b>Restore setup</b> on the first screen.</p>`,
+  `<button data-kc="rm" class="pri">${ic('trash')} Uninstall and continue</button><button data-kc="x">Later</button>`);
+ L.querySelector('[data-kc=x]').onclick=()=>{L.innerHTML=''};
  L.querySelector('[data-kc=rm]').onclick=async()=>{
-  if(!await confirmDlg('Uninstall FusedCloud?','Do this only after saving your setup and the update file. Everything on this phone is removed; your printers themselves are not touched.','Uninstall',true))return;
+  if(!queued){toast('Downloading the update first…');setTimeout(()=>{location.href=APK_URL},500);return}
+  if(!await confirmDlg('Uninstall FusedCloud?','Android removes the app and everything on this phone. Your printers themselves are not touched, and your setup is in Downloads/Fused.','Uninstall',true))return;
   try{await U.uninstall()}catch(e){toast('Open Settings → Apps → FusedCloud → Uninstall',1)}};
 }
 
