@@ -69,21 +69,40 @@ jobs:
           mkdir -p $R/xml && cp ../app/android/file_paths.xml $R/xml/file_paths.xml
           J=android/app/src/main/java/in/pheonixlogos3d/fused; mkdir -p $J
           cp ../app/android/java/*.java $J/
+          # the fixed signing key. If the secrets are unusable we still build, with a loud warning,
+          # so there is always an installable APK; only in-place updates need the fixed key.
+          SIGNED=no; WHY=""
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
-            # the key: base64 text pasted into the secret (spaces/line breaks ignored)
-            printf '%s' "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > android/app/fused-release.p12
-            # the password goes to a file and gradle reads it from there, so any symbol ($ " \ %) is safe; a stray line break at the end is dropped
-            printf '%s' "$ANDROID_KEYSTORE_PASS" | tr -d '\r\n' > android/app/keystore.pass
-            if ! keytool -list -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused >/dev/null 2>&1; then
-              echo "::error::The signing key could not be opened. Either ANDROID_KEYSTORE_PASS is not the exact password you typed when you made fused-release.p12, or ANDROID_KEYSTORE_B64 is not the full base64 text of that file. Update the secret(s) and run the workflow again."
-              exit 1
+            printf '%s' "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n\t' > /tmp/ks.b64
+            if grep -q '[^A-Za-z0-9+/=]' /tmp/ks.b64; then
+              WHY="ANDROID_KEYSTORE_B64 is not the key. It holds other text (it looks like the PowerShell command itself). Run that command in PowerShell first: it copies the key to the clipboard, and you then paste the long block of letters and numbers (starting MIIK...) into the secret."
+            elif ! base64 -d /tmp/ks.b64 > android/app/fused-release.p12 2>/dev/null || [ ! -s android/app/fused-release.p12 ]; then
+              WHY="ANDROID_KEYSTORE_B64 is not complete base64 of fused-release.p12. Copy it again with: [Convert]::ToBase64String([IO.File]::ReadAllBytes(\"C:\fused-keys\fused-release.p12\")) | Set-Clipboard"
+            else
+              # the password goes to a file that gradle reads, so any symbol ($ \" \\ %) is safe; a stray line break is dropped
+              printf '%s' "$ANDROID_KEYSTORE_PASS" | tr -d '\r\n' > android/app/keystore.pass
+              if [ ! -s android/app/keystore.pass ]; then
+                WHY="The ANDROID_KEYSTORE_PASS secret is empty. Add the password you typed when you created fused-release.p12."
+              elif ! keytool -list -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused >/dev/null 2>&1; then
+                WHY="The key could not be opened: ANDROID_KEYSTORE_PASS is not the password of fused-release.p12 (or its alias is not 'fused')."
+              else
+                SIGNED=yes
+              fi
             fi
-            printf '\nandroid {\n  signingConfigs { fused { def pw = file("keystore.pass").text; storeFile file("fused-release.p12"); storeType "pkcs12"; storePassword pw; keyAlias "fused"; keyPassword pw } }\n  buildTypes { debug { signingConfig signingConfigs.fused } }\n}\n' >> android/app/build.gradle
-            echo "Signing with the fixed key from ANDROID_KEYSTORE_B64: in-app updates install over the old app"
-            keytool -list -v -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused | grep -E "SHA1:|SHA256:" | sed 's/^/Key fingerprint (add SHA1 in Firebase): /'
           else
-            echo "::warning::ANDROID_KEYSTORE_B64 secret not set: APK signed with a temporary key, so each new build needs an uninstall before installing (see app/android/README.md)"
+            WHY="ANDROID_KEYSTORE_B64 secret is not set."
           fi
+          if [ "$SIGNED" = yes ]; then
+            printf '\nandroid {\n  signingConfigs { fused { def pw = file("keystore.pass").text; storeFile file("fused-release.p12"); storeType "pkcs12"; storePassword pw; keyAlias "fused"; keyPassword pw } }\n  buildTypes { debug { signingConfig signingConfigs.fused } }\n}\n' >> android/app/build.gradle
+            echo "Signing with the fixed key: in-app updates install over the old app"
+            keytool -list -v -keystore android/app/fused-release.p12 -storetype pkcs12 -storepass:file android/app/keystore.pass -alias fused | grep -E "SHA1:" | sed 's/^/Add this in Firebase (Project settings > Your apps > Add fingerprint): /'
+            echo "### Signed with your fixed key. Updates install over the old app." >> $GITHUB_STEP_SUMMARY
+          else
+            rm -f android/app/fused-release.p12 android/app/keystore.pass
+            echo "::warning::$WHY The APK is signed with a temporary key instead, so this build needs an uninstall before installing, and so will the first build after you fix the secret."
+            { echo "### Temporary signing key used"; echo "$WHY"; echo ""; echo "The APK still works: uninstall FusedCloud once, then install it. Fix the secret for in-place updates."; } >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "APK_SIGNED=$SIGNED" >> $GITHUB_ENV
           VER=$(cat ../VERSION)
           sed -i "s/versionName \"1.0\"/versionName \"$VER\"/; s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
       - name: App icon
@@ -104,4 +123,5 @@ jobs:
         run: |
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --prerelease --title "Fused app (latest build)" --notes "Android APK of the Fused phone app. Debug-signed test build."
           gh release upload app-latest Fused-app.apk --clobber
-          gh release edit app-latest --notes "app_version=$(cat VERSION) app_build=${{ github.run_number }}" --title "FusedCloud app v$(cat VERSION) build ${{ github.run_number }}"
+          NOTE=""; [ "$APK_SIGNED" = yes ] || NOTE="  (temporary signing key: uninstall the old app once before installing)"
+          gh release edit app-latest --notes "app_version=$(cat VERSION) app_build=${{ github.run_number }}$NOTE" --title "FusedCloud app v$(cat VERSION) build ${{ github.run_number }}"
