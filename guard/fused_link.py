@@ -198,7 +198,7 @@ class Link(threading.Thread):
         self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform", "user", "email", "photo")} for x in d["devices"]])
         self.var("max_devices", MAX_DEVICES); self.var("state", self.state); self.var("relay", self.relay)
         self.var("lan", ("%s:%d" % (self.lan_ip, LAN_PORT)) if self.lan and self.lan_ip else "")
-        self.var("pair", {"expires": int(self.pending["e"]), "qr": "fused/link_qr.svg"} if self.pending and not self.pending["used"] and self.pending["e"] > time.time() else {})
+        self.var("pair", {"expires": int(self.pending["e"]), "qr": "fused/link_qr.svg", "txt": "fused/link_pair_url.txt"} if self.pending and not self.pending["used"] and self.pending["e"] > time.time() else {})
         self.var("error", "" if nacl else "Install PyNaCl: ~/fused-guard-env/bin/pip install pynacl segno websockets")
 
     def new_code(self):
@@ -222,9 +222,12 @@ class Link(threading.Thread):
                                              dark="#0b1020", light="#ffffff")
         except Exception as e:
             log.warning("QR not written: %s", e)
-        with open(os.path.join(self.dir, "link_pair.txt"), "w") as fh:   # same text, for copy/paste and tests
+        with open(os.path.join(self.dir, "link_pair.txt"), "w") as fh:   # the fused:// URI, for copy/paste and tests
             fh.write(uri)
         os.chmod(os.path.join(self.dir, "link_pair.txt"), 0o600)
+        with open(os.path.join(self.dir, "link_pair_url.txt"), "w") as fh:  # what the QR holds: a link to send to a phone
+            fh.write(qr_text)
+        os.chmod(os.path.join(self.dir, "link_pair_url.txt"), 0o600)
         self.publish()
 
     def handle_request(self, req):

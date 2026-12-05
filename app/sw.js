@@ -1,5 +1,5 @@
 // Fused app service worker: caches the app shell so it opens instantly; printer data is live only.
-const C='fused-app-v25';
+const C='fused-app-v27';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','favicon-32.png','logo-mark.png','vendor/nacl-fast.min.js','vendor/ed2curve.min.js','vendor/jsQR.js','native.js'];
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
