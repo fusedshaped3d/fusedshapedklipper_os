@@ -273,6 +273,13 @@ The camera checks have been tested on synthetic images only (no false alarm on a
 3. tune the thresholds in `guard.conf`;
 4. for the best spaghetti accuracy, train the YOLO model with `train_guard_model.py` on a public dataset plus 100-300 photos from your own camera, then set `detector = onnx`.
 
+## v0.18.0 - Connect display: pair touch-screen panels by access code
+- **Connect phone → Display** (new tab next to Phone): *Show access code* gives a one-time code like `K7Q2-M9PD`. Type it on the touch panel (Home → Klipper / Fused OS → *Pair Fused OS printer*). **No IP address needed**: the panel finds the printer by its permanent printer ID over mDNS, and finds it again by itself when the printer's IP changes.
+- The **Displays** list shows every paired panel: name, **display ID** (`TP-xxxx-xxxx`), **MAC address**, **IP address**, **Wi-Fi name and signal**, firmware, board, paired date, last seen and online state, with **Rename** and **Remove**. Removing a display cuts it off on its next request.
+- Security: the code never crosses the network (HMAC proof + X25519 key agreement), works once, expires after 10 minutes and locks after 5 wrong tries. Every request from a display is signed (time + nonce + body hash), so copied or replayed requests are refused. Displays can't reach `/access`, `/machine/sudo`, the database or your config files. Up to 4 displays.
+- The printer re-announces itself on the network when DHCP gives it a new IP (phones and displays follow).
+- Protocol: [docs/fused_display_protocol.md](docs/fused_display_protocol.md). Tests: `python3 tests/test_display.py`.
+
 ## v0.17.3 - New branding, safe Z after a power cut, boards, speed-aware time, timelapse
 
 - **New logos**: Fused OS and the **FusedCloud** app each have their own logo. It is used for browser and install icons, the Android launcher, the headers, the loading screen and the first-run screen.
