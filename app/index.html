@@ -134,6 +134,7 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes min{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
 .camcard .cam{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:14px;display:block}
+.camq{position:absolute;right:18px;bottom:18px;display:flex;gap:4px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);padding:3px;border-radius:10px}.camq button{min-height:0;padding:4px 9px;font-size:11.5px;border:0;background:transparent;color:#fff;opacity:.72;border-radius:7px;box-shadow:none}.camq button.on{background:var(--ac);opacity:1;font-weight:700}.camcard:has(.camgrid) .camq,.camcard:has(.camstrip) .camq{bottom:94px}
 .cambadge{position:absolute;left:18px;bottom:18px;max-width:calc(100% - 150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;border-radius:9px;font-size:11.5px;font-weight:600;background:rgba(5,7,13,.72);backdrop-filter:blur(8px);color:#fff;font-variant-numeric:tabular-nums}
 .camq{position:absolute;right:18px;top:18px;display:flex;gap:4px;padding:3px;border-radius:10px;background:rgba(5,7,13,.72);backdrop-filter:blur(8px)}.camq button{min-height:26px;padding:0 8px;font-size:11px;border:0;background:transparent;border-radius:7px;color:#cfd6e6}.camq button.on{background:var(--ac);color:#fff}
 .camsave{position:absolute;right:18px;bottom:18px;min-height:32px;padding:0 10px;font-size:12px;background:rgba(5,7,13,.78)}
@@ -1117,7 +1118,7 @@ function liveTab(p){const id=p.id,s=pstate(id),pr=pct(id),viewer=S.role[id]==='v
  const pos=st(id,'toolhead','position')||[0,0,0],fil=((st(id,'print_stats','filament_used')||0)/1000).toFixed(1),gOn=st(id,'gcode_macro _FUSED_GUARD','enabled')!==false,gSt=st(id,'gcode_macro _FUSED_GUARD','state')||'idle';
  const plr=st(id,'gcode_macro _FUSED_PLR','active'),plrF=st(id,'gcode_macro _FUSED_PLR','file');
  const plrCard=plr&&!viewer?`<div class="card ota"><b>Power-Loss Recovery</b><p class="lbl" style="margin:4px 0 8px">Interrupted print: ${esc(plrF||'Unknown')}</p><div class="grid2"><button class="pri" data-g="FUSED_PLR_RESUME">Resume print</button><button class="danger" data-g="FUSED_PLR_CLEAR">Discard</button></div></div>`:'';
-return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'&&camList(id).length>1&&store.get('camGrid.'+id,false)?camGridH(id):''}${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam ${camList(id).length>1&&store.get('camGrid.'+id,false)?'gridhide':''}" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${camBadge(id)}</span><button id="savecam" class="camsave">Save photo</button>${camStrip(id)}`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${progressCard(p)}${plrCard}${guardCard(id)}${healthCard(id)}
+return `${otaBanner(p)}<div class="card camcard" style="padding:10px;position:relative">${S.snap[id]&&S.snap[id]!=='none'&&camList(id).length>1&&store.get('camGrid.'+id,false)?camGridH(id):''}${S.snap[id]&&S.snap[id]!=='none'?`<img class="cam ${camList(id).length>1&&store.get('camGrid.'+id,false)?'gridhide':''}" id="camimg" src="${S.snap[id]}" alt="Live camera" data-camfs><span class="cambadge" id="cambadge">${camBadge(id)}</span><button id="savecam" class="camsave">Save photo</button>${camQsel()}${camStrip(id)}`:`<div class="cam" style="display:grid;place-items:center;color:var(--mu)"><span>${ic('cam')}&nbsp;${S.snap[id]==='none'?'No camera on this printer':'Loading camera…'}</span></div>`}</div>${progressCard(p)}${plrCard}${guardCard(id)}${healthCard(id)}
  ${speedCard(p)}${quickTiles(p)}
  ${S.pins.length&&!viewer?`<div class="card"><div class="row sp" style="margin-bottom:8px"><b>Pinned shortcuts</b></div><div class="chips">${S.pins.map(m=>`<button data-g="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
  ${(printing||paused)&&!viewer?`<div class="card"><div class="row sp" style="gap:10px;flex-wrap:nowrap"><label class="sw" style="padding:0;flex:1"><span><b>AI detection</b> <span class="lbl">${gOn?esc(gSt):'Off'}</span></span><input type="checkbox" id="aitog" ${gOn?'checked':''}></label></div>${!(st(id,'exclude_object','objects')||[]).length?`<p class="lbl" style="margin:10px 0 0;font-size:12px">${ic('info')} Exclude object isn't available for this file. Turn on <b>Label objects</b> in your slicer (Orca / Prusa / SuperSlicer / Cura) for the next print.</p>`:''}${(st(id,'exclude_object','objects')||[]).length?`<button id="exbtn" style="width:100%;margin-top:10px">${ic('x')} Exclude an object (${(st(id,'exclude_object','excluded_objects')||[]).length}/${(st(id,'exclude_object','objects')||[]).length} excluded)</button>`:''}</div>`:''}
@@ -1754,7 +1755,15 @@ function camStrip(id){const L=camList(id);if(L.length<2)return '';const sel=camS
 function camGridH(id){const L=camList(id),c=S.cam[id]||{},th=c.th||{},sel=camSel(id);return `<div class="camgrid">${L.map((x,i)=>`<button class="cg" data-camsel="${i}">${(i===sel&&S.snap[id])?`<img src="${S.snap[id]}" alt="">`:th[i]?`<img src="${th[i]}" alt="">`:`<span class="camph">${ic('cam')}</span>`}<span class="camnm">${esc(x.name)}</span></button>`).join('')}</div>`}
 function camBadge(id){const c=S.cam[id]||{};return c.mode==='lan'?'Wi-Fi · Live · Full resolution':c.mode==='push'&&c.got?`${printers.find(x=>x.id===id)?.demo?'Demo':'Remote'} · Full HD · ${Math.round(c.fps||0)} fps`:c.mode==='poll'&&S.snap[id]?'Remote · Full HD':'Connecting…'}
 function camStop(pid){const c=S.cam[pid];if(c&&c.mode==='push'&&c.live){const p=printers.find(x=>x.id===pid);if(p)op(p,{op:'cam',on:false});c.live=false}clearInterval(c&&c.ka)}
-function camQ(p){return [1920,82]}   // always full resolution: a slow link gets fewer frames, never a blurrier picture
+function camQ(p){const pref=store.get('camQ','auto');
+ if(pref==='full')return [1920,82];          // sharpest, for a fast link
+ if(pref==='eco')return [640,58];            // fewest bytes, for a weak one
+ /* auto: never send more pixels than the picture on screen can show, then follow the measured rate.
+    Sending a 1920px frame to a 390px view cost bandwidth and Pi time for pixels nobody saw. */
+ const el=document.getElementById('camimg'),dpr=Math.min(3,window.devicePixelRatio||2);
+ const cap=Math.max(640,Math.min(1600,Math.round(((el&&el.clientWidth)||390)*dpr)));
+ const w=Math.max(480,Math.min(cap,S.camAutoW||960));
+ return [w,w<=720?60:w<=1100?70:78]}
 async function camInfo(p){const c=S.cam[p.id]=S.cam[p.id]||{};if(c.info!==undefined)return c.info;try{c.info=await rpc(p,'camera.info',{},4000)}catch(e){c.info=null}return c.info}
 function camProbe(url,ms){return new Promise(r=>{const im=new Image(),t=setTimeout(()=>{im.src='';r(false)},ms);im.onload=()=>{clearTimeout(t);r(im.naturalWidth>0)};im.onerror=()=>{clearTimeout(t);r(false)};im.src=url+(url.includes('?')?'&':'?')+'_='+Date.now()})}
 async function snapLoop(){clearTimeout(S.snT);const p=cur();
@@ -1764,7 +1773,7 @@ async function snapLoop(){clearTimeout(S.snT);const p=cur();
   if(info&&info.lan_ip&&store.get('camLan',true)){const base='http://'+info.lan_ip;c.base=base;if(await camProbe(camAbs(c,camSel(p.id),'snapshot')||base+info.snapshot,1500)){c.mode='lan';c.url=camAbs(c,camSel(p.id),'stream')||base+info.stream;S.snap[p.id]=c.url;S.nocam=0;paint();camThumbs(p);return}}
   c.mode=info&&info.push?'push':'poll';camThumbs(p)}
  if(c.mode==='lan')return;
- if(c.mode==='push'){const [w,q]=camQ(p),ci=camSel(p.id);if(!c.live||c.w!==w||c.q!==q||c.ci!==ci){c.live=true;c.w=w;c.q=q;c.ci=ci;c.t0=Date.now();c.got=0;op(p,{op:'cam',on:true,w,q,cam:ci,fps:15,win:2});clearInterval(c.ka);c.ka=setInterval(()=>{if(c.live)op(p,{op:'cam',on:true,w:c.w,q:c.q,cam:c.ci,fps:15,win:2})},8000)}
+ if(c.mode==='push'){const [w,q]=camQ(p),ci=camSel(p.id);if(!c.live||c.w!==w||c.q!==q||c.ci!==ci){c.live=true;c.w=w;c.q=q;c.ci=ci;c.t0=Date.now();c.got=0;op(p,{op:'cam',on:true,w,q,cam:ci,fps:12,win:3});clearInterval(c.ka);c.ka=setInterval(()=>{if(c.live)op(p,{op:'cam',on:true,w:c.w,q:c.q,cam:c.ci,fps:15,win:2})},8000)}
   S.snT=setTimeout(()=>{if(c.live&&!c.got&&Date.now()-c.t0>3500){camStop(p.id);c.mode='poll';snapLoop()}},3600);return}
  // poll (older printers)
  c.n=c.n||0;c.seq=c.seq||0;c.shown=c.shown||0;const ci=camSel(p.id);
@@ -1777,14 +1786,22 @@ async function snapLoop(){clearTimeout(S.snT);const p=cur();
  S.snT=setTimeout(snapLoop,Date.now()<(c.back||0)?1200:c.n?60:20)}
 document.addEventListener('error',e=>{if(e.target&&e.target.id==='camimg'){const p=cur(),c=p&&S.cam[p.id];if(c&&c.mode==='lan'){c.mode=c.info&&c.info.push?'push':'poll';S.snap[p.id]='';paint();snapLoop()}}},true);
 function b64blob(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))}
-function camShow(p,jpeg){const url='data:image/jpeg;base64,'+jpeg,old=S.snap[p.id],had=old&&old!=='none';S.snap[p.id]=url;const img=$('#camimg');
+/* let the user pick: follow the link (auto), sharpest, or fewest bytes */
+const camQsel=()=>{const cq=store.get('camQ','auto');return `<div class="camq">${[['eco','Smooth'],['auto','Auto'],['full','Sharp']].map(([k,t])=>`<button data-camq="${k}" class="${cq===k?'on':''}">${t}</button>`).join('')}</div>`};
+function camShow(p,jpeg){let url;
+ try{const bin=atob(jpeg),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);url=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}))}
+ catch(e){url='data:image/jpeg;base64,'+jpeg}
+ const old=S.snap[p.id],had=old&&old!=='none';S.snap[p.id]=url;const img=$('#camimg');
+ if(old&&old.indexOf('blob:')===0)setTimeout(()=>{try{URL.revokeObjectURL(old)}catch(e){}},1200);   /* let the painted frame finish with it */
  if(img&&had){img.src=url}else paint();return img}
 function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(m.cam!=null&&m.cam!==c.ci){op(p,{op:'camack',seq:m.seq});return}if(m.err){if(!S.snap[p.id]){S.snap[p.id]='none';paint()}return}
- c.got++;const now=performance.now();c.fps=c.last?(c.fps||0)*.8+(1000/Math.max(1,now-c.last))*.2:0;c.last=now;S.nocam=0;
+ c.got++;const now=performance.now();c.lastGap=c.last?now-c.last:0;c.fps=c.last?(c.fps||0)*.8+(1000/Math.max(1,now-c.last))*.2:0;c.last=now;S.nocam=0;
  const img=camShow(p,m.jpeg),ack=()=>op(p,{op:'camack',seq:m.seq});
  if(img&&img.decode)img.decode().then(ack,ack);else ack();
 
- if(store.get('camQ','auto')==='auto'&&c.got%20===0&&c.fps){S.camAutoW=c.fps<6?Math.max(480,(S.camAutoW||960)-160):c.fps>12?Math.min(1280,(S.camAutoW||960)+160):(S.camAutoW||960);if(S.camAutoW!==c.w)snapLoop()}
+ if(store.get('camQ','auto')==='auto'){const gap=c.lastGap||0;
+  if(gap>700&&(S.camAutoW||960)>480){S.camAutoW=Math.max(480,(S.camAutoW||960)-240);snapLoop()}      /* a long wait: drop at once */
+  else if(c.got%10===0&&c.fps){const w0=S.camAutoW||960;S.camAutoW=c.fps<6?Math.max(480,w0-160):c.fps>11?Math.min(1600,w0+160):w0;if(S.camAutoW!==c.w)snapLoop()}}
  const b=$('#cambadge');if(b)b.textContent=camBadge(p.id)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.cam)for(const k in S.cam)camStop(k);if(!document.hidden){for(const c of Object.values(conns))if(!c.ready)c.reconnect();if(S.view==='printer'&&S.tab==='live')snapLoop()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-rpc],[data-heat],[data-g],[data-apkupd],[data-acc-open],[data-acc],[data-acctab],[data-pw],#acct,[data-brd],[data-copy],[data-about],[data-fseg],[data-tlx],[data-tlplay],[data-tlmode],[data-tft],[data-zstep],[data-theme],[data-qs],[data-qsx],[data-qset],[data-chart],[data-calg],[data-shk],[data-shx],[data-ctrlg],[data-appchk],[data-demorm],[data-demo],[data-camsel],[data-camgrid],[data-pact],[data-reprint],[data-camq],[data-camfs],[data-mdone],[data-gphoto],[data-zoom],[data-ftype],[data-estop],[data-remove],[data-tab],[data-file],[data-reload],[data-galert],[data-jstep],[data-jog],[data-elen],[data-exobj],[data-qdel],[data-restart],[data-svc],[data-gact],[data-otap],[data-xpop],[data-oncepop],[data-pwr],[data-pin],[data-mreset],#exbtn,#drygo,#gsend,#upall,#aitogglelist,#swreload,#sclose,#sonce,#calibx,#ststart,#stquick,#ststop,#runst,#unmuteall,#clrerrs,#farmtog,#savecam,#spset,#savecfg');if(!t)return;const p=cur();
