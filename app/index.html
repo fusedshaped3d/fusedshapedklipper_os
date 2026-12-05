@@ -326,7 +326,7 @@ const S={view:'home',cur:null,status:{},online:{},snap:{},photo:{},role:{},nocam
 const APP_VER='0.17.0',APP_BUILD=0,APK_URL='https://github.com/fusedshaped3d/fusedshapedklipper_os/releases/download/app-latest/Fused-app.apk';
 const cmpVer=(a,b)=>{const pa=a.split('.').map(Number),pb=b.split('.').map(Number);for(let i=0;i<3;i++){if((pa[i]||0)>(pb[i]||0))return 1;if((pa[i]||0)<(pb[i]||0))return -1}return 0};
 async function checkApkUpd(force=false){
- const last=store.get('apkChk',0);if(!force&&Date.now()-last<1800000)return;
+ const last=store.get('apkChk',0);if(!force&&Date.now()-last<600000)return;
  try{let v='',bn=0;
   try{const r=await fetch('https://api.github.com/repos/fusedshaped3d/fusedshapedklipper_os/releases/tags/app-latest',{cache:'no-store'});if(r.ok){const body=(await r.json()).body||'',m=/app_version=(\d+\.\d+\.\d+)/.exec(body),b=/app_build=(\d+)/.exec(body);if(m)v=m[1];if(b)bn=+b[1]}}catch(e){}
   if(!v){if(force)toast('Could not check for updates. Check your internet.',1);return}
@@ -1339,11 +1339,18 @@ function setPage(p,k){const id=p.id,sys=()=>splitCards(sysTab(p)),pick=(cs,r)=>c
    <div class="grid2" style="margin-top:12px"><button data-appchk>Check for app update</button>${printers.some(x=>x.demo)?'<button data-demorm>Remove demo printer</button>':''}</div>
    <p class="lbl" style="margin:10px 0 0">Fused by PHEONIXLOGOS 3D · Klipper, Moonraker and Fused OS.</p></div>`;
   default:return ''}}
-function sheetHTML(){const p=cur(),k=S.sheet;if(!p||!k)return '';const pg=SET_PAGES.find(x=>x[0]===k);
+function sheetHTML(){const p=cur(),k=S.sheet;if(!k)return '';const pg=SET_PAGES.find(x=>x[0]===k);
+ /* with no printer open (a fresh install has none) Settings still has to open: account, app update, backup */
+ if(!p)return `<div class="sh-bg" data-shx></div><section class="sh" role="dialog" aria-label="Settings"><div class="sh-grab"></div>
+  <div class="sh-top"><span class="sh-t">Settings</span><button class="ib" data-shx aria-label="Close">${ic('x')}</button></div>
+  <div class="sh-body"><div class="sh-who"><b>FusedCloud</b><span class="lbl">${printers.length?'Open a printer for its settings':'No printer added yet'}</span></div>
+   ${accMenu()||updRow()+backupRowsOnly()}
+   <div class="sh-list" style="margin-top:12px"><button class="sh-it" data-shx data-addp><span class="sh-ic">${ic('cam')}</span><span class="sh-tx"><b>Add a printer</b><span class="lbl">Scan the code on the printer's Connect phone page</span></span><span class="sh-ch">${ic('chev')}</span></button></div>
+   <p class="lbl" style="margin:12px 0 0;text-align:center">Fused by PHEONIXLOGOS 3D · ${appVerTxt()}</p></div></section>`;
  return `<div class="sh-bg" data-shx></div><section class="sh" role="dialog" aria-label="Settings"><div class="sh-grab"></div>
   <div class="sh-top">${k==='menu'?`<span class="sh-t">Settings</span>`:`<button class="ib" data-shk="menu" aria-label="Back">${ic('back')}</button><span class="sh-t">${esc(pg?pg[1]:'')}</span>`}<button class="ib" data-shx aria-label="Close">${ic('x')}</button></div>
   <div class="sh-body">${k==='menu'?`<div class="sh-who"><b>${esc(p.n||p.id)}</b><span class="lbl">${esc(pstate(p.id)[1])}</span></div><div class="sh-list">${SET_PAGES.map(([k,t,i,d])=>`<button class="sh-it" data-shk="${k}"><span class="sh-ic">${ic(i)}</span><span class="sh-tx"><b>${t}</b><span>${d}</span></span><span class="sh-ch">${ic('chev')}</span></button>`).join('')}</div>${accMenu()}`:setPage(p,k)}</div></section>`}
-function paintSheet(){let el=document.getElementById('sheet');const h=S.view==='printer'?sheetHTML():'';
+function paintSheet(){let el=document.getElementById('sheet');const h=sheetHTML();
  if(!h){if(el&&!el.classList.contains('leaving')){el.classList.add('leaving');setTimeout(()=>el.remove(),220)}return}
  if(!el||el.classList.contains('leaving')){el?.remove();el=document.createElement('div');el.id='sheet';document.body.appendChild(el);el.innerHTML=h;el._k=S.sheet;document.body.classList.add('noscroll');return}
  if(el._k!==S.sheet){el._k=S.sheet;const b=el.querySelector('.sh-body');morph(el,h);const nb=el.querySelector('.sh-body');if(nb){nb.scrollTop=0;nb.animate&&nb.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.16,1,.3,1)'})}}else morph(el,h)}
@@ -1577,11 +1584,14 @@ async function accAct(a){const v=id=>($('#'+id)||{}).value||'';ACC.msg='';
 
 /* account row + Log out at the bottom of the Settings menu */
 function accMenu(){if(!accOn())return '';const a=accCached();
- if(!a||!a.name)return `<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic">${ic('user')}</span><span class="sh-tx"><b>Sign in</b><span class="lbl">Optional · show your name and photo on printers</span></span><span class="sh-ch">${ic('chev')}</span></button></div>`;
+ if(!a||!a.name)return backupRows()+`<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic">${ic('user')}</span><span class="sh-tx"><b>Sign in</b><span class="lbl">Optional · show your name and photo on printers</span></span><span class="sh-ch">${ic('chev')}</span></button></div>`;
  return `<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic av0">${avatar(30)}</span><span class="sh-tx"><b>${esc(a.name)}</b><span class="lbl">${esc(a.email||(a.user?'@'+a.user:'Account'))}</span></span><span class="sh-ch">${ic('chev')}</span></button>
   <button class="sh-it sh-out" data-acc="logout"><span class="sh-ic">${ic('logout')}</span><span class="sh-tx"><b>Log out</b><span class="lbl">Paired printers stay on this phone</span></span></button></div>`+backupRows()}
 /* a backup keeps paired printers and settings through a reinstall, which otherwise wipes them */
-const backupRows=()=>`<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-bk="save"><span class="sh-ic">${ic('dl')}</span><span class="sh-tx"><b>Back up setup</b><span class="lbl">Printers and settings to a file in Downloads</span></span></button>
+const appVerTxt=()=>'v'+APP_VER+(APP_BUILD?' · build '+APP_BUILD:'');
+const updRow=()=>`<div class="sh-list" style="margin-top:12px"><button class="sh-it" ${S.apkUpd?'data-apkupd':'data-appchk'} ${S.apkBusy!=null?'disabled':''}><span class="sh-ic">${ic('dl')}</span><span class="sh-tx"><b>${S.apkUpd?'Update to '+esc(S.apkUpd):'App version '+appVerTxt()}</b><span class="lbl">${S.apkBusy!=null?'Downloading… '+S.apkBusy+'%':S.apkUpd?'Tap to download and install':'Tap to check for a new version'}</span></span>${S.apkUpd?`<span class="sh-ch">${ic('chev')}</span>`:''}</button></div>`;
+const backupRows=()=>updRow()+backupRowsOnly();
+const backupRowsOnly=()=>`<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-bk="save"><span class="sh-ic">${ic('dl')}</span><span class="sh-tx"><b>Back up setup</b><span class="lbl">Printers and settings to a file in Downloads</span></span></button>
  <label class="sh-it" style="cursor:pointer"><span class="sh-ic">${ic('refresh')}</span><span class="sh-tx"><b>Restore setup</b><span class="lbl">From a backup file</span></span><input type="file" accept="application/json,.json" id="bkfile" hidden></label></div>`;
 
 /* ---- tools come from the printer's own config: [extruderN], klipper-toolchanger [tool ...], T<n> macros ---- */
@@ -1716,7 +1726,7 @@ function printerView(){const p=cur();if(!p)return home();if(S.tab==='sys'){S.tab
  const head=`<div class="card"><div class="phead">${img?`<img class="pav" src="${img}" alt="">`:`<span class="pav">${esc(ini)}</span>`}<div style="flex:1;min-width:0"><div class="row sp" style="flex-wrap:nowrap;gap:8px"><span class="pn">${esc(p.n||p.id)}</span><span class="pill ${o?'':s_[0]}">${s_[1]}</span></div><div class="pm"><span class="tag"><span class="dot ${o?'off':''}"></span>${o?'Offline':p.demo?'Demo printer':ep.mode==='relay'?'Remote':'Wi-Fi'}</span><span class="tag">${role}</span>${st(p.id,'toolhead','extruder')&&String(st(p.id,'toolhead','extruder'))!=='extruder'?`<span class="tag">Tool ${esc(String(st(p.id,'toolhead','extruder')).replace('extruder','T')||'T0')}</span>`:''}<span class="tag">${temp(p.id,'extruder')} · ${temp(p.id,'heater_bed')}</span></div></div></div></div>`;
  return head+tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}</div>`}
 function render(){if(mustLogin()&&S.view!=='account'){S.view='account';S.sheet=null;S.qs=null;if(accOn())accInit()}
- if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?pTitle(cur()):S.view==='account'?'Account':'FusedCloud';$('#back').hidden=S.view==='home'||mustLogin();$('#gear').hidden=S.view!=='printer';$('#fab').hidden=S.view!=='home'||printers.length>=20||mustLogin();{const av=$('#acct');if(av){av.hidden=S.view==='account'||!accOn();const h_=avatar(30);if(av._h!==h_){av._h=h_;av.innerHTML=h_}}}
+ if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?pTitle(cur()):S.view==='account'?'Account':'FusedCloud';$('#back').hidden=S.view==='home'||mustLogin();$('#gear').hidden=S.view==='account';$('#fab').hidden=S.view!=='home'||printers.length>=20||mustLogin();{const av=$('#acct');if(av){av.hidden=S.view==='account'||!accOn();const h_=avatar(30);if(av._h!==h_){av._h=h_;av.innerHTML=h_}}}
  {const V=$('#view'),h=S.view==='printer'?printerView():S.view==='account'?apkBanner()+accountView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const bf=$('#bkfile')||$('#bkfile2');if(bf&&!bf._w){bf._w=1;bf.onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)setupLoad(f)}}
  const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  for(const r of document.querySelectorAll('.sld input[type=range]'))slFill(r);
@@ -1785,6 +1795,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
  if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);toast('Copied')}catch(x){const ta=document.createElement('textarea');ta.value=t.dataset.copy;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast(t.dataset.copy)}ta.remove()}return}
  if(t.id==='acct'||t.dataset.accOpen!==undefined){go('account');accInit();return}
  if(t.dataset.acctab){const e_=($('#acce')||{}).value;if(e_)ACC.pre={email:e_};ACC.tab=t.dataset.acctab;ACC.msg='';render();return}
+ if(t.dataset.addp!==undefined){S.sheet=null;paintSheet();setTimeout(scanner,220);return}
  if(t.dataset.bk==='save'){setupSave();return}
  if(t.dataset.pw){const f=$('#'+t.dataset.pw);if(f){const show=f.type==='password';f.type=show?'text':'password';t.innerHTML=ic(show?'eyeoff':'eye');t.setAttribute('aria-label',show?'Hide password':'Show password');t.title=show?'Hide password':'Show password';try{f.focus();f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}return}
  if(t.dataset.acc){accAct(t.dataset.acc);return}
@@ -1894,6 +1905,7 @@ $('#fab').onclick=scanner;$('#gear').onclick=()=>{S.sheet='menu';paintSheet()};$
 const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComponent(location.hash.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>pair(t),300)}};fromLink();addEventListener('hashchange',fromLink);
 if(window.FUSED_DEMO||/[?&]demo\b/.test(location.search)){demoAdd(false);setTimeout(()=>go('printer','DEMO-PRINTER'),300)}
 S.zstep=store.get('zstep',0.01);S.zPending=store.get('zPending',{});try{const c=store.get('statusCache',{});for(const k in c)if(!S.status[k]&&Date.now()-c[k].t<7*864e5){S.status[k]=c[k].d;(S.stale=S.stale||{})[k]=c[k].t}}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkApkUpd(false)});   /* coming back to the app is the moment to look */
 printers.forEach(conn);render();if(accCached())setTimeout(accInit,1500);setTimeout(()=>{runStartupTest(false);checkApkUpd(false)},400);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const nw=r.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){S.swUpd=r;paint()}})})}).catch(()=>{});
 </script>
