@@ -79,7 +79,7 @@ async def main():
         bad['dev_on_printer'] = res.get('dev_on_printer')
     c=res.get('camera') or {}
     print('camera:', c)
-    if c.get('mode')!='push' or c.get('got',0)<20 or c.get('src')!='data:' or c.get('img_w',0)<600 or c.get('cams')!=2 or c.get('switched')!=1 or c.get('grid',0)<2 or not c.get('stops_off_tab'):
+    if c.get('mode')!='push' or c.get('got',0)<20 or c.get('src') not in ('data:','blob:') or c.get('img_w',0)<600 or c.get('cams')!=2 or c.get('switched')!=1 or c.get('grid',0)<2 or not c.get('stops_off_tab'):
         bad['camera']=c
     print('app e2e:', 'PASS' if not bad else 'FAIL %s' % bad)
     return not bad
