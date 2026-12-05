@@ -1,10 +1,11 @@
+# Installed by Moonraker on every Fused OS update (and by install.sh).
+# Keep this list to packages that install on every Pi: one failing package makes pip skip all of them.
+# Optional packages (onnxruntime for detector = onnx, nfcpy for NFC tags) are installed by fused-guard
+# itself when guard.conf asks for them - see guard/fused_deps.py.
 numpy>=1.24
 pillow>=10.0
-# for detector = onnx
-onnxruntime>=1.17
-nfcpy>=1.0.4   # optional, NFC spool tags
-# Fused Link (phone app pairing / remote access)
+# Fused Link (phone app pairing / remote access) and Fused Display (touch panels)
 pynacl>=1.5
 websockets>=12.0
 segno>=1.6
-zeroconf>=0.130   # optional: find the printer by ID on the LAN
+zeroconf>=0.130
