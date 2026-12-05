@@ -1418,7 +1418,8 @@ function boardsPage(p){const id=p.id,B=BRD[id];loadBoards(p);if(S.sheet==='board
   ${(h.throttled||[]).length?`<p class="brdwarn">${ic('info')} Power or heat throttling: ${esc(h.throttled.join(', '))}. Use a stronger 5 V supply or better cooling.</p>`:''}</div>`;
  return head+(d.boards||[]).map(card).join('')+host+`<p class="lbl" style="text-align:center;font-size:12px">Updates every 5 seconds</p>`}
 
-/* ================= FusedCloud account (optional): Google, GitHub, email + password =================
+/* ================= FusedCloud account (sign-in required): Google, email + password =================
+   GitHub sign-in is written below but its button is hidden until the provider is set up in Firebase.
    Uses Firebase Authentication + Firestore (users/{uid}, usernames/{name}). The app works the same without an account;
    signing in sets your name and photo, which every paired printer shows in Fused OS → Connect phone. */
 const ACC={ready:false,err:'',busy:false,tab:'in',user:null,prof:null,msg:''};
@@ -1564,7 +1565,8 @@ function hwPage(p){const id=p.id,h=S.hw&&S.hw[id];if(!h||!h.list){loadHw(p);retu
   +sec('Boards','sys',mcus.map(k=>[k==='mcu'?'Main board':nm(k),'']),null)
   +sec('Klipper features','info',extras.map(k=>[k.replace(/_/g,' '),'']),null)}
 
-/* ---- 6-digit email codes (sent and checked by the FusedCloud relay; see relay/cloudflare /auth) ---- */
+/* ---- relay check: is this email already an account? Lets a new email go to Register instead of
+   'wrong password'. Optional - sign-in works without the relay (see relay/cloudflare /auth). ---- */
 const AUTH_URL=()=>(window.FUSED_AUTH_URL||DEFAULT_RELAY).replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/+$/,'');
 async function authCall(path,body){let r;try{r=await fetch(AUTH_URL()+'/auth/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw new Error('Could not reach the FusedCloud server. Check your internet.')}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('Server error '+r.status));return j}
