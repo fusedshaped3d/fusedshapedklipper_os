@@ -55,6 +55,7 @@ main{padding:clamp(10px,3vw,16px) clamp(10px,3vw,16px) calc(92px + env(safe-area
 .scan{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-rows:1fr auto}
 .scan video{width:100%;height:100%;object-fit:cover}.scan .frame{position:absolute;left:50%;top:42%;width:min(70vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 3px var(--ac),0 0 30px var(--ac)}
 .scan .frame::after{content:"";position:absolute;left:8%;right:8%;height:3px;background:var(--ac);box-shadow:0 0 14px var(--ac);animation:sl 2.2s ease-in-out infinite}@keyframes sl{0%,100%{top:8%}50%{top:92%}}
+.kcsteps{display:grid;gap:12px;margin-top:12px}.kcrow{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start}.kcn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--in);color:var(--ink)}.kcn.ok{background:var(--ac);color:#fff}.kcrow .lbl{display:block;font-size:12px}
 .btnlike{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border-radius:12px;background:var(--in);color:var(--ink);font-weight:600;cursor:pointer;border:1px solid var(--ln2,rgba(255,255,255,.12))}
 .scan .foot{padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#05070d;display:grid;gap:10px}
 .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:92vw;padding:12px 16px;border-radius:14px;background:rgba(18,24,40,.96);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 1px var(--ln);animation:tin .28s var(--e-out) both}
@@ -343,8 +344,52 @@ function updater(){try{const C=window.Capacitor;if(window.FusedUpdater)return wi
 async function apkInstall(){const U=updater();
  if(!U){toast('Opening the download in your browser…');setTimeout(()=>{location.href=APK_URL},400);return}   // app links to other sites open in the browser
  S.apkBusy=0;paint();let h;try{h=U.addListener('progress',e=>{S.apkBusy=Math.max(1,e.percent||1);paint()})}catch(e){}
- try{await U.download({url:APK_URL});S.apkBusy=100;paint();const r=await U.install();if(r&&r.needsPermission)raiseErr('UPD-102','','warn');else toast('Tap Install in the Android screen')}
+ try{await U.download({url:APK_URL});S.apkBusy=100;paint();
+  /* Android refuses to install over an app signed with another key; say so instead of letting it fail with "App not installed" */
+  let chk=null;try{chk=U.installCheck?await U.installCheck():null}catch(e){}
+  if(chk&&chk.known&&chk.sameKey===false){S.apkBusy=null;paint();return keyChangeDlg()}
+  const r=await U.install();if(r&&r.needsPermission)raiseErr('UPD-102','','warn');else toast('Tap Install in the Android screen')}
  catch(e){raiseErr('UPD-101',e.message)}S.apkBusy=null;try{h&&h.remove&&h.remove()}catch(e){}paint()}
+
+/* ---- one-time key change: back up, uninstall, install again (the file stays downloaded) ---- */
+const setupDump=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('fused.')===0)o[k]=localStorage.getItem(k)}
+ return JSON.stringify({app:'FusedCloud',ver:APP_VER,saved:new Date().toISOString(),data:o})};
+async function setupSave(){const U=updater(),name='FusedCloud-setup-'+new Date().toISOString().slice(0,10)+'.json',text=setupDump();
+ try{if(U&&U.saveText){const r=await U.saveText({name,text});toast('Saved to '+((r&&r.where)||'Downloads'));return true}}catch(e){}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Backup saved');return true}catch(e){}
+ toast('Could not save the backup',1);return false}
+function setupLoad(file){const fr=new FileReader();
+ fr.onload=()=>{try{const j=JSON.parse(String(fr.result));if(!j||j.app!=='FusedCloud'||!j.data)throw new Error('x');
+   Object.keys(j.data).forEach(k=>{if(k.indexOf('fused.')===0)localStorage.setItem(k,j.data[k])});
+   toast('Setup restored');setTimeout(()=>location.reload(),700)}catch(e){toast('That file is not a FusedCloud backup',1)}};
+ fr.onerror=()=>toast('Could not read that file',1);fr.readAsText(file)}
+function keyChangeDlg(){const U=updater();let L=document.getElementById('cfl');if(!L){L=document.createElement('div');L.id='cfl';document.body.appendChild(L)}
+ const step=(n,done)=>`<span class="kcn${done?' ok':''}">${done?'✓':n}</span>`;
+ L.innerHTML=`<div class="dlg cfdlg" role="alertdialog" aria-modal="true" aria-label="One uninstall needed"><div class="card cdlg" style="text-align:left">
+  <div class="cdlg-ic">${ic('info')}</div><h3 style="text-align:center;margin-bottom:4px">One uninstall needed</h3>
+  <p class="lbl">Android will not install this update over the app you have: the two were signed with different keys. This happens once. Do these in order.</p>
+  <div class="kcsteps">
+   <div class="kcrow">${step(1)}<div><b>Save your setup</b><span class="lbl">Printers and settings go to Downloads; the uninstall wipes them from the phone.</span>
+     <button data-kc="save" class="pri" style="margin-top:6px">${ic('dl')} Save my setup</button></div></div>
+   <div class="kcrow">${step(2)}<div><b>Save the update file</b><span class="lbl">To Downloads, so it is still there after the app is gone.</span>
+     <button data-kc="apk" style="margin-top:6px">${ic('dl')} Save the update file</button></div></div>
+   <div class="kcrow">${step(3)}<div><b>Uninstall FusedCloud</b><span class="lbl">Android asks you to confirm.</span>
+     <button data-kc="rm" style="margin-top:6px">${ic('trash')} Uninstall FusedCloud</button></div></div>
+   <div class="kcrow">${step(4)}<div><b>Install it again</b><span class="lbl">Open Files → Downloads → Fused → <b>Fused-app.apk</b> and tap Install.</span></div></div>
+   <div class="kcrow">${step(5)}<div><b>Restore your setup</b><span class="lbl">Open the app, tap <b>Restore setup</b> on the sign-in screen and pick the saved file.</span></div></div>
+  </div>
+  <button data-kc="x" style="width:100%;margin-top:12px">Close</button></div></div>`;
+ const close=()=>{L.innerHTML=''},tick=sel=>{const r=L.querySelector(sel)?.closest('.kcrow')?.querySelector('.kcn');if(r){r.textContent='✓';r.classList.add('ok')}};
+ L.querySelector('[data-kc=x]').onclick=close;
+ L.querySelector('[data-kc=save]').onclick=async()=>{if(await setupSave())tick('[data-kc=save]')};
+ L.querySelector('[data-kc=apk]').onclick=async()=>{
+  try{if(U.saveApk){const r=await U.saveApk();toast('Update file saved to '+((r&&r.where)||'Downloads'));tick('[data-kc=apk]');return}}catch(e){}
+  toast('Downloading it with your browser…');setTimeout(()=>{location.href=APK_URL},500)};
+ L.querySelector('[data-kc=rm]').onclick=async()=>{
+  if(!await confirmDlg('Uninstall FusedCloud?','Do this only after saving your setup and the update file. Everything on this phone is removed; your printers themselves are not touched.','Uninstall',true))return;
+  try{await U.uninstall()}catch(e){toast('Open Settings → Apps → FusedCloud → Uninstall',1)}};
+}
+
 const ERR_MAP={
  'FG-101':['Spaghetti detected','AI Guard detected loose filament strings on the build plate.'],
  'FG-102':['Build plate issue','Build plate missing, shifted, or improperly seated.'],
@@ -1511,7 +1556,8 @@ function accountView(){if(!accOn())return `<div class="card acc" style="text-ali
   ${t==='up'?`<label class="lbl accf">Type the password again${pwBox('accp2','new-password','')}</label>`:''}
   <button class="pri" data-acc="${t==='up'?'register':'login'}" style="width:100%;margin-top:12px" ${ACC.busy?'disabled':''}>${ACC.busy?'Please wait…':'Continue'}</button>
   ${t==='in'?`<button class="lnk" data-acc="forgot" style="width:100%;margin-top:6px">Forgot password?</button>`:''}
-  ${t==='in'?`<p class="lbl" style="font-size:12px;margin:8px 0 0;text-align:center">New to FusedCloud? Tap <b>Register</b> to create your account.</p>`:''}</div>`}
+  ${t==='in'?`<p class="lbl" style="font-size:12px;margin:8px 0 0;text-align:center">New to FusedCloud? Tap <b>Register</b> to create your account.</p>`:''}  <label class="lnk" style="display:block;text-align:center;margin-top:12px;cursor:pointer">Reinstalled the app? Restore setup<input type="file" accept="application/json,.json" id="bkfile2" hidden></label>
+</div>`}
 const GOOGLE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.4-1.6 4-5.4 4-3.3 0-5.9-2.7-5.9-6s2.6-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.6 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.2 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.7 7.5l3.2 2.3C7.7 8 9.7 6.1 12 6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.6 14.6 2.6 12 2.6 8.4 2.6 5.3 4.6 3.7 7.5z" opacity=".9"/><path fill="#4285F4" d="M21 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1.1 2.4-2.2 3.1l3.3 2.6c1.9-1.8 2.5-4.5 2.5-8z"/><path fill="#FBBC05" d="M6.4 14.2c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2L3.2 7.9C2.6 9.2 2.2 10.6 2.2 12s.4 2.8 1 4.1l3.2-1.9z"/></svg>';
 const GITHUB_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4 18.3 4.3 18.3 4.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>';
 const ACC_ERR=e=>({'auth/invalid-credential':'Wrong email or password','auth/wrong-password':'Wrong email or password','auth/user-not-found':'No account with that email','auth/email-already-in-use':'An account with this email already exists. Sign in instead.','auth/invalid-email':'That email address looks wrong','auth/weak-password':'Password is too weak','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection','auth/popup-closed-by-user':'Sign-in was closed','auth/account-exists-with-different-credential':'This email already uses another sign-in method. Use that one.'})[e.code]||(e.message||String(e)).replace(/^Firebase: /,'');
@@ -1534,7 +1580,10 @@ async function accAct(a){const v=id=>($('#'+id)||{}).value||'';ACC.msg='';
 function accMenu(){if(!accOn())return '';const a=accCached();
  if(!a||!a.name)return `<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic">${ic('user')}</span><span class="sh-tx"><b>Sign in</b><span class="lbl">Optional · show your name and photo on printers</span></span><span class="sh-ch">${ic('chev')}</span></button></div>`;
  return `<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-acc-open><span class="sh-ic av0">${avatar(30)}</span><span class="sh-tx"><b>${esc(a.name)}</b><span class="lbl">${esc(a.email||(a.user?'@'+a.user:'Account'))}</span></span><span class="sh-ch">${ic('chev')}</span></button>
-  <button class="sh-it sh-out" data-acc="logout"><span class="sh-ic">${ic('logout')}</span><span class="sh-tx"><b>Log out</b><span class="lbl">Paired printers stay on this phone</span></span></button></div>`}
+  <button class="sh-it sh-out" data-acc="logout"><span class="sh-ic">${ic('logout')}</span><span class="sh-tx"><b>Log out</b><span class="lbl">Paired printers stay on this phone</span></span></button></div>`+backupRows()}
+/* a backup keeps paired printers and settings through a reinstall, which otherwise wipes them */
+const backupRows=()=>`<div class="sh-list" style="margin-top:12px"><button class="sh-it" data-bk="save"><span class="sh-ic">${ic('dl')}</span><span class="sh-tx"><b>Back up setup</b><span class="lbl">Printers and settings to a file in Downloads</span></span></button>
+ <label class="sh-it" style="cursor:pointer"><span class="sh-ic">${ic('refresh')}</span><span class="sh-tx"><b>Restore setup</b><span class="lbl">From a backup file</span></span><input type="file" accept="application/json,.json" id="bkfile" hidden></label></div>`;
 
 /* ---- tools come from the printer's own config: [extruderN], klipper-toolchanger [tool ...], T<n> macros ---- */
 const hwList=id=>(S.hw&&S.hw[id]&&S.hw[id].list)||null;
@@ -1669,7 +1718,8 @@ function printerView(){const p=cur();if(!p)return home();if(S.tab==='sys'){S.tab
  return head+tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}</div>`}
 function render(){if(mustLogin()&&S.view!=='account'){S.view='account';S.sheet=null;S.qs=null;if(accOn())accInit()}
  if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?pTitle(cur()):S.view==='account'?'Account':'FusedCloud';$('#back').hidden=S.view==='home'||mustLogin();$('#gear').hidden=S.view!=='printer';$('#fab').hidden=S.view!=='home'||printers.length>=20||mustLogin();{const av=$('#acct');if(av){av.hidden=S.view==='account'||!accOn();const h_=avatar(30);if(av._h!==h_){av._h=h_;av.innerHTML=h_}}}
- {const V=$('#view'),h=S.view==='printer'?printerView():S.view==='account'?apkBanner()+accountView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
+ {const V=$('#view'),h=S.view==='printer'?printerView():S.view==='account'?apkBanner()+accountView():home(),key=S.view+':'+S.cur+':'+S.tab;if(V._k!==key){const anim=V._k!=null;V._k=key;V.innerHTML=h;if(anim&&V.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)V.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'})}else morph(V,h)}const bf=$('#bkfile')||$('#bkfile2');if(bf&&!bf._w){bf._w=1;bf.onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)setupLoad(f)}}
+ const pn=$('#pname');if(pn)pn.onchange=()=>store.set('name',pn.value.trim().slice(0,40));const fq=$('#fq');if(fq)fq.oninput=()=>{S.fq=fq.value;clearTimeout(S.fqT);S.fqT=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
  for(const r of document.querySelectorAll('.sld input[type=range]'))slFill(r);
  {const fc=$('#fcur');if(fc&&!fc._b){fc._b=1;fc.onchange=()=>{store.set('filCur',fc.value);render()}}}
  {const ap=$('#accphoto');if(ap&&!ap._b){ap._b=1;ap.onchange=async()=>{const f=ap.files[0];if(!f)return;try{const d=await accPhoto(f);await accSetProfile({photo:d});toast('Photo updated')}catch(e){toast(ACC_ERR(e),1)}}}}
@@ -1736,6 +1786,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
  if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);toast('Copied')}catch(x){const ta=document.createElement('textarea');ta.value=t.dataset.copy;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast(t.dataset.copy)}ta.remove()}return}
  if(t.id==='acct'||t.dataset.accOpen!==undefined){go('account');accInit();return}
  if(t.dataset.acctab){const e_=($('#acce')||{}).value;if(e_)ACC.pre={email:e_};ACC.tab=t.dataset.acctab;ACC.msg='';render();return}
+ if(t.dataset.bk==='save'){setupSave();return}
  if(t.dataset.pw){const f=$('#'+t.dataset.pw);if(f){const show=f.type==='password';f.type=show?'text':'password';t.innerHTML=ic(show?'eyeoff':'eye');t.setAttribute('aria-label',show?'Hide password':'Show password');t.title=show?'Hide password':'Show password';try{f.focus();f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}return}
  if(t.dataset.acc){accAct(t.dataset.acc);return}
  if(t.dataset.brd&&p){loadBoards(p,true);return}
