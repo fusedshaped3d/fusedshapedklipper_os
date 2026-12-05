@@ -175,11 +175,15 @@ class Link(threading.Thread):
         super().__init__(daemon=True, name="fused-link")
         self.cfg, self.mr, self.dir = cfg, mr, data_dir
         self.store = Store(os.path.join(data_dir, "identity.json"))
+        from fused_display import Displays, PORT as DISPLAY_PORT
+        self.display_port = int(cfg.get("display_port", DISPLAY_PORT) or DISPLAY_PORT) if hasattr(cfg, "get") else DISPLAY_PORT
+        self.displays = Displays(self.store, self.publish_displays, mr_url=getattr(mr, "url", "http://127.0.0.1:7125"),
+                                 say=getattr(mr, "say", None))
         self.relay = resolve_relay(cfg.get("link_relay", "") or "")
         self.lan = cfg.getboolean("link_lan", True) if hasattr(cfg, "getboolean") else True
         self.pending = None                       # current QR: {"c": secret, "e": expiry, "used": False}
         self.watchers = {}                        # device key -> send coroutine (live sessions)
-        self.loop = None; self.relay_ws = None; self.state = "off"
+        self.loop = None; self.relay_ws = None; self.state = "off"; self.zc = None
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
         self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}; self.cams = {}
         self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
@@ -192,8 +196,14 @@ class Link(threading.Thread):
         except Exception as e:
             log.debug("could not set %s: %s", k, e)
 
+    def publish_displays(self):
+        v = self.displays.view()
+        self.var("displays", v["displays"]); self.var("display_code", v["display_code"])
+        self.var("max_displays", v["max_displays"]); self.var("display_port", self.display_port if self.lan else 0)
+
     def publish(self):
         d = self.store.d
+        self.publish_displays()
         self.var("printer_id", d["id"]); self.var("name", d.get("name") or "")
         self.var("devices", [{k: x.get(k) for k in ("key", "name", "role", "added", "seen", "platform", "user", "email", "photo")} for x in d["devices"]])
         self.var("max_devices", MAX_DEVICES); self.var("state", self.state); self.var("relay", self.relay)
@@ -242,6 +252,15 @@ class Link(threading.Thread):
             x = self.store.device(k)
             if x and r in ("owner", "viewer"):
                 x["role"] = r; self.store.save(); self.publish()
+        elif req == "display_pair":                         # show a code for a touch-screen panel
+            self.displays.show_code()
+        elif req == "display_cancel":
+            self.displays.cancel_code()
+        elif req.startswith("display_remove:"):
+            self.displays.remove(req[15:])
+        elif req.startswith("display_rename:"):            # display_rename:<id>=<name>
+            k, _, n = req[15:].partition("=")
+            self.displays.rename(k, n)
         elif req == "reset":                                # factory reset of the link: new ID, no phones
             for x in list(self.store.d["devices"]):
                 self.remove(x["key"], "printer was reset")
@@ -250,6 +269,7 @@ class Link(threading.Thread):
             except Exception:
                 pass
             self.store = Store(self.store.path); self.pending = None
+            self.displays.store = self.store; self.store.d.setdefault("displays", []); self.displays.code = None
             self.relay_resend_hello()
             self.publish()
 
@@ -915,16 +935,33 @@ class Link(threading.Thread):
             return ""
 
     def advertise(self):
-        """mDNS: the app finds the printer by ID on the LAN even when its IP address changes."""
+        """mDNS: phones and displays find the printer by ID on the LAN even when its IP address changes."""
         try:
             from zeroconf import Zeroconf, ServiceInfo
             import socket
             info = ServiceInfo("_fused._tcp.local.", "%s._fused._tcp.local." % self.store.d["id"],
                                addresses=[socket.inet_aton(self.lan_ip)], port=LAN_PORT,
-                               properties={"id": self.store.d["id"], "k": self.store.pk})
-            zc = Zeroconf(); zc.register_service(info); return zc
+                               properties={"id": self.store.d["id"], "k": self.store.pk, "d": str(self.display_port),
+                                           "n": (self.store.d.get("name") or "")[:40]})
+            if getattr(self, "zc", None):
+                self.zc.update_service(info)
+            else:
+                self.zc = Zeroconf(); self.zc.register_service(info)
+            return self.zc
         except Exception as e:
             log.info("mDNS not available (%s): the app falls back to the last known address", e)
+
+    def check_address(self):
+        """DHCP gave the printer a new IP: announce the new address so paired devices follow it."""
+        if not self.lan:
+            return
+        ip = self.lan_address()
+        if ip and ip != self.lan_ip:
+            log.info("LAN address changed %s -> %s", self.lan_ip or "-", ip)
+            self.lan_ip = ip
+            if nacl:
+                self.advertise()
+            self.publish()
 
     async def main(self):
         self.loop = asyncio.get_running_loop()
@@ -945,10 +982,13 @@ class Link(threading.Thread):
                 if req:
                     self.var("request", "")
                     await loop.run_in_executor(None, self.handle_request, req)
+                self.displays.tick()
                 if self.pending and not self.pending["used"] and self.pending["e"] < time.time():
                     self.pending = None; self.publish()
-                if time.time() - last_pub > 60:
-                    last_pub = time.time(); await loop.run_in_executor(None, self.publish)
+                if time.time() - last_pub > 30:
+                    last_pub = time.time()
+                    await loop.run_in_executor(None, self.check_address)
+                    await loop.run_in_executor(None, self.publish)
             except Exception as e:
                 log.debug("dashboard poll: %s", e)
             await asyncio.sleep(1.5)
@@ -959,6 +999,8 @@ class Link(threading.Thread):
         if not nacl:
             log.warning("PyNaCl missing: phone pairing disabled")
         self.publish()
+        if self.lan and nacl:
+            self.displays.start(self.display_port)            # touch-screen panels (LAN only)
         zc = self.advertise() if self.lan and self.lan_ip and nacl else None
         try:
             asyncio.run(self.main())
