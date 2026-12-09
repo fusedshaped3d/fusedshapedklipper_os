@@ -10,6 +10,7 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 
 ## Contents
 - [What Fused OS does](#what-fused-os-does)
+- [Detailed Feature Guide](#detailed-feature-guide)
 - [Repository structure](#repository-structure)
 - [New printer: install step by step](#new-printer-install-step-by-step)
 - [Dashboard across All Platforms](#dashboard-across-all-platforms-desktop-tablet-kiosk--mobile)
@@ -32,6 +33,61 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 | **Calibration** | Input shaper, belt tension with animated results, motor noise tuning (TMC), PID, bed mesh, screws tilt, Z offset, mandatory first-time setup wizard |
 | **Multi-tool / multi-colour** | Toolchanger (up to 8 tools), spools, backup spool on runout; full Happy Hare and AFC support (ERCF, Box Turtle, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS); auto-detects CFS, ACE, extra nozzles, fans, filament sensors and heaters |
 | **Updates** | Printer: OTA from the Updates page. Phone: one-tap "Update now" inside the app |
+
+## Detailed Feature Guide
+
+### 1. Dashboard, 3D Preview & Multi-Platform UI
+- **Adaptive Nova interface (`dashboard/index.html`):** Auto-discovers Klipper objects from Moonraker (`extruder`..`extruderN`, `toolchanger`, heaters, fans, LEDs, `exclude_object`, macros) and builds the UI dynamically—no manual dashboard config needed.
+- **Four form factors out of the box:** 2/3-column **Desktop** layout, **Tablet** collapsible icon rail (`761–1180 px`), **Touchscreen Kiosk** (`#kiosk`, `scripts/kiosk.sh`), and **Mobile** bottom-bar layout.
+- **Live 3D G-code preview (`#preview`) & Thumbnail progress:** Parses G-code in a background thread, renders the model in each tool's filament colour, ghosts unprinted layers, tracks the live nozzle, highlights excluded objects in red, and fills the job thumbnail upward as the print progresses.
+- **Print Farm (`#printers`):** Monitor and switch between multiple Klipper printers (Fused OS, Mainsail, or Fluidd) from one screen with live camera feeds and custom printer models.
+- **Built-in Demo Mode:** Opening `dashboard/index.html` offline runs a simulated 8-tool toolchanger with live printing, Guard alerts, PLR, and calibration demos.
+
+### 2. Fused Link, Fused Cloud Panel & Phone App (`app/`, `relay/`)
+- **Zero-port-forwarding remote access:** Printers and phones connect *outbound* to the Fused Relay (`relay/cloudflare/` on Cloudflare Workers or `relay/fused_relay.py` in Docker), or directly over LAN on port `7130` via mDNS.
+- **End-to-end encryption:** Uses `Ed25519` identity keys and sealed `NaCl` boxes (`tweetnacl` + `ed2curve` in JS, `PyNaCl` on the printer). The relay never sees printer status, camera frames, or commands.
+- **QR pairing & roles:** One-time signed QR codes (`fused://pair` or `https://<relay>/#pair=...`, valid 10 minutes) pair up to **3 phones per printer** with **Owner** (full control) or **Viewer** (read-only) permissions.
+- **Phone App (`app/` & Android APK):** Installable PWA & native APK with **Live / Files / History / Controls** tabs, camera snapshots, G-code upload/start, presets, timelapse playback/download, emergency stop confirmation, and encrypted **Firebase (FCM)** push notifications while the app is closed.
+- **Connect Display (`v0.18.0`):** Pair up to **4 touchscreen panels** using a one-time access code (e.g. `K7Q2-M9PD`) over mDNS with signed requests (`docs/fused_display_protocol.md`)—no static IP required.
+
+### 3. AI Guard v4, Evidence Fusion & Machine Behaviour (`guard/`)
+- **Camera quality gating (`guard/fused_vision.py`):** Grades brightness (`dark_level`), sharpness (`blur_ratio`), and frozen frames before scoring so poor lighting never causes false pauses.
+- **192-zone background model + toolhead masking:** Learns normal appearance per zone, masks out the moving toolhead using live Klipper coordinates, and requires `3 of 5` abnormal frames before triggering.
+- **Full print-failure coverage:**
+  - *Pre-print (`FUSED_GUARD_PREFLIGHT`):* Missing/moved build plate (FFT phase correlation), wrong plate type, and foreign objects.
+  - *In-print:* Spaghetti/blobs (high-entropy tangled edges), AI first-layer coverage/stray-plastic score, detached/air printing, purge-chute fill, and optional **YOLO11n ONNX** (`guard/train/train_guard_model.py`).
+- **Evidence fusion & fast confirmation:** Combines rising camera spaghetti scores with extruder heater-load drops to catch clogs/air-printing faster, polling every `1 s` when a score rises.
+- **One-tap alert feedback:** Alert modals include the snapshot, detection box, confidence %, and **Cancel print / Watch camera / False alarm, resume / Resume** (false alarms adapt sensitivity and relearn the scene).
+
+### 4. 1 Hz Fault Watch, Predictive Health & Self-Test (`guard/fused_watch.py`, `guard/fused_health.py`)
+- **Online heater thermal models:** Learns `dT/dt = a·power − b·(T − ambient)` via recursive least squares (RLS) per heater to detect loose cartridges, stuck MOSFETs (triggers `M112`), ageing heaters, missing silicone socks, loose thermistors, frozen sensors, and bad PID tuning.
+- **Motor & driver watch:** Monitors TMC `ola`/`olb` (open coil), short-circuit flags, over-temperature (`otpw`/`ot`), StallGuard load trends, and skipped steps (`FUSED_STEP_REF` / `FUSED_STEP_CHECK`).
+- **Predictive wear forecasting:** Builds per-printer baselines (median & MAD), detects slow drift with CUSUM and Mahalanobis distance, and forecasts remaining hours via Theil-Sen + Mann-Kendall.
+- **Guided Self-Test (`FUSED_SELFTEST`):** Runs **Prepare → Calibrations → Live Checklist → Results & Fixes** across controllers, sensors, camera, homing repeatability, motors, probe/mesh, tach fans, accelerometer, tool pickups, and heaters.
+
+### 5. Fused Revive & Atomic Power-Loss Recovery (`klipper/fused_plr.cfg`)
+- **Fused Revive (`guard/fused_revive.py`):** Automatically recovers from Klipper shutdowns or Moonraker crashes (`FIRMWARE_RESTART` → `RESTART` → `systemctl restart`) up to `revive_max` times/hour, keeping heaters off for safety.
+- **Atomic Power-Loss Recovery:** Writes layer state (`plr_snap`: file, byte offset, Z, E, tool, offsets, mesh profile, excluded objects) in a single atomic operation. On resume (`FUSED_PLR_RESUME`), it homes X/Y, **re-probes Z beside the print** (compensating for beds that drop when unpowered), purges, and restarts at the exact interrupted layer.
+
+### 6. Multi-Toolchanger, Smart Preheat, NFC & MMU/AFC (`klipper/fused_tools.cfg`)
+- **Up to 8 tools:** Per-tool status cards, print hours, change counts, filament usage, heat-up time tracking, and nozzle wear bars.
+- **Camera tool offsets (`FUSED_TOOL_CAL`):** Uses an upward-facing USB microscope (`nozzle_cam_url`) with gradient-voting circle detection and `0.5 mm` calibration moves to measure X/Y offsets automatically.
+- **Smart preheat & backup spool:** Look-ahead indexing preheats the next tool just in time, drops idle tools to standby, turns off unused tools, and automatically switches to a matching material/colour tool on runout (`FUSED_RUNOUT`).
+- **OpenSpool NFC (`guard/fused_nfc.py`):** Read and write OpenSpool NFC tags via a PN532 reader.
+- **MMU / AFC support:** Integrates with Happy Hare and AFC units (ERCF, Box Turtle, Tradrack, EMU, ViViD, Night Owl, QuattroBox, Angry Beaver, 3MS, KMS) with 3D spool lanes, filament-path diagrams, and automatic colour matching.
+
+### 7. Calibration, Bed Mesh, Motor Noise & Tuning (`klipper/fused_calib.cfg`)
+- **Mandatory/on-demand Full Setup:** Runs checks → leveling → belts → motor noise → input shaper → PID → bed mesh → tool offsets in one guided pass, backing up `printer.cfg` before saving.
+- **Resonance Lab (`#resonance`) & Motor Noise (`FUSED_MOTOR_NOISE`):** Plots X/Y frequency responses, compares CoreXY/bed-slinger/delta belt tension (`FUSED_BELT_TEST`), and sweeps TMC chopper settings against accelerometer vibration to save the quietest profile (`FUSED_MOTOR_NOISE_UNDO` to revert).
+- **Bed Mesh (`#heightmap`) & Tuning (`#tuning`):** Supports `FUSED_MESH MODE=adaptive|rapid|full`, 3D height maps, eddy-probe templates (`klipper/probes/`), and in-browser test-print G-code generators (PA lines, flow, temp tower, max flow, retraction, XY skew) with result calculators.
+
+### 8. Smart Maintenance, Status LEDs & Filament Dryer
+- **Usage-based maintenance:** Tracks print hours, X/Y travel (km), filament (m), abrasive filament, hot-end hours above 250 °C, prints, and tool changes, alerting when the first threshold is reached (`FUSED_MAINT_DONE`, `FUSED_MAINT_STATUS`).
+- **Status LEDs (`klipper/fused_led.cfg`) & Dryer (`klipper/fused_dry.cfg`):** Progress-bar/tool-colour LED modes with idle auto-off and automatic wake-up, plus built-in filament dryer presets (PLA, PETG, TPU, PA/PC, PVA).
+
+### 9. Architecture: Custom-Built vs. External Integrations
+- **Built in this repository:** The Nova dashboard & 3D previewer (`dashboard/`), Fused phone app (`app/`), Python & Cloudflare relays (`relay/`), all `fused-guard` AI/physics/health/link modules (`guard/`), the Klipper macro pack (`klipper/`), and the mock Klipper/Moonraker E2E test suite (`tests/`).
+- **External base & optional plugins:** Runs on **Klipper** and **Moonraker** (keeping Mainsail/Fluidd on port 81) and auto-detects **klipper-toolchanger**, **Happy Hare / AFC**, **klipper_tmc_autotune**, **Crowsnest**, **Spoolman**, **Tailscale**, and **Firebase (FCM)** when installed.
 
 ## Repository structure
 
