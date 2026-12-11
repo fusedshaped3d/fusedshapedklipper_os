@@ -274,6 +274,9 @@ Settings are kept in `/etc/default/fused-touch`, so updates never reset them. An
 ### Updates (OTA)
 The screen is part of Fused OS, so **More › Software update** (or the dashboard's Updates page, or the phone app) updates the screen along with everything else. After an update the screen notices the new version within two minutes and restarts itself, but only when no print is running. Until then, More shows "Screen x.y ready".
 
+### Printer pictures
+The printer images in `dashboard/printers/` (and their marker positions and identification rules) come from [HelixScreen](https://github.com/prestonbrown/helixscreen) and are distributed under GPL-3.0 as separate files; see `dashboard/printers/README.md`. Printer names and product imagery belong to their makers.
+
 ### Compared with HelixScreen
 Fused Touch covers HelixScreen's everyday features: an adaptive layout for any resolution and rotation; motion, temperature presets, fans, speed, flow and Z offset; exclude objects with a plate map; bed mesh, QGL, Z tilt, screws, input shaper and PID calibration; firmware retraction; power devices; LEDs; print history; thumbnails; screen sleep; in-app updates; and toolchangers. The full dashboard (**More › Full Fused OS**) adds the 3D bed mesh, temperature graphs, belt tuning, timelapse settings, console and spool data. Since v0.21 it also has Happy Hare and AFC filament units, Spoolman with a spool wizard, live temperature graphs and a first-run setup wizard. Not in Fused Touch yet: Anycubic ACE and Creality CFS units, 3D G-code preview on the screen, a drag-and-drop widget dashboard, Bluetooth label printers, sound alerts, and languages other than English.
 
@@ -571,6 +574,16 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.25.0 - Print Status screen and real printer pictures
+- **Print Status screen** while printing, laid out after HelixScreen's:
+  - model card (thumbnail or camera, layer, filament used)
+  - printer card: a picture of the printer with live chips on dashed leader lines (light, chamber, part fan, nozzle and bed with heater power and ✓ at target), plus the speed and flow card
+  - bottom bar: percent, time left, progress, elapsed time and finish clock, loaded filament, "Up next"
+  - buttons: Pause, Tune, More, Cancel
+- **Real printer pictures.** 88 printer images (Voron, Creality, QIDI, Anycubic, Sovol, RatRig, Elegoo and more) with marker positions, and the printer-identification rules for 111 models, from HelixScreen (GPL-3.0, see `dashboard/printers/README.md`). The picture is picked automatically from printer.cfg, or chosen under More › Screen › Choose printer.
+- **Your own printer photo:** upload it in the dashboard (Settings › Touchscreen › Printer photo), then on the screen tap the nozzle, fan, bed corners, chamber and light once (More › Screen › Use my photo). The chips then sit on your own machine.
+- Where there is no picture, a new 3D-style drawing of the printer is used, built from printer.cfg (frame type, tool docks, filament unit).
 
 ## v0.24.0 - HelixScreen-style status chips and filament path
 - **Heater tiles show state:** red while heating, green at target, amber if a heater drifts during a print, with heater power % in the corner. Tap any one to set it.
