@@ -1,30 +1,89 @@
 #!/bin/bash
-# Fused OS touchscreen mode: opens the dashboard full-screen on the printer's own display at boot.
-# Works with DSI and HDMI screens on Raspberry Pi OS Lite / Debian (no desktop needed: uses cage).
-#   ./kiosk.sh             install and enable
-#   ./kiosk.sh --rotate 90 rotate the screen (0, 90, 180, 270)
-#   ./kiosk.sh --remove    disable
+# Fused Touch: the printer's own touchscreen (replaces KlipperScreen / HelixScreen).
+# Opens Fused OS full-screen at boot on any DSI, HDMI or SPI (DRM) screen, any size, landscape or portrait.
+# The layout adapts to the screen by itself; only the physical rotation is set here.
+#
+#   ./kiosk.sh                    install (or reinstall) and start
+#   ./kiosk.sh --rotate 90        turn the screen and its touch input: 0, 90, 180 or 270
+#   ./kiosk.sh --output HDMI-A-1  pick the display when several are connected (default: the first one)
+#   ./kiosk.sh --url http://...   show another printer (default: this one)
+#   ./kiosk.sh --status           show what is set and whether it runs
+#   ./kiosk.sh --remove           stop and remove it (KlipperScreen can be enabled again)
+#
+# Settings live in /etc/default/fused-touch, so OTA updates of Fused OS keep them.
 set -e
-ROT=0; [ "$1" = "--rotate" ] && ROT="$2"
-if [ "$1" = "--remove" ]; then sudo systemctl disable --now fused-kiosk.service; exit 0; fi
-sudo apt-get install -y cage chromium || sudo apt-get install -y cage chromium-browser
+CONF=/etc/default/fused-touch
+[ -f "$CONF" ] && . "$CONF"
+ROT=${FT_ROTATE:-0}; OUT=${FT_OUTPUT:-}; URL=${FT_URL:-http://localhost/?touch=1}
+while [ $# -gt 0 ]; do case "$1" in
+  --rotate) ROT="$2"; shift;; --output) OUT="$2"; shift;; --url) URL="$2"; shift;;
+  --status) cat "$CONF" 2>/dev/null; systemctl --no-pager status fused-touch.service | head -5; exit 0;;
+  --remove) sudo systemctl disable --now fused-touch.service fused-kiosk.service 2>/dev/null || true
+            sudo rm -f /etc/systemd/system/fused-touch.service /usr/local/bin/fused-touch-session; sudo systemctl daemon-reload
+            echo "Fused Touch removed."; exit 0;;
+  *) echo "Unknown option $1"; exit 1;; esac; shift; done
+case "$ROT" in 0|90|180|270) ;; *) echo "Rotation must be 0, 90, 180 or 270"; exit 1;; esac
+case "$URL" in *touch=1*) ;; *\?*) URL="$URL&touch=1";; *) URL="$URL/?touch=1";; esac
+
+echo "== Installing the screen software (cage, Chromium, wlr-randr)"
+sudo apt-get update -qq
+sudo apt-get install -y cage wlr-randr seatd >/dev/null
+sudo apt-get install -y chromium >/dev/null 2>&1 || sudo apt-get install -y chromium-browser >/dev/null
 BIN=$(command -v chromium || command -v chromium-browser)
-case "$ROT" in 90) TR=90;; 180) TR=180;; 270) TR=270;; *) TR=0;; esac
-sudo tee /etc/systemd/system/fused-kiosk.service >/dev/null <<UNIT
+
+# Other screen UIs fight over the display: turn them off (they stay installed).
+for s in KlipperScreen helixscreen fused-kiosk; do
+  systemctl list-unit-files 2>/dev/null | grep -q "^$s.service" && { echo "== Turning off $s"; sudo systemctl disable --now "$s.service" || true; }
+done
+
+sudo tee "$CONF" >/dev/null <<EOF
+# Fused Touch settings (kiosk.sh writes this; edit and run: sudo systemctl restart fused-touch)
+FT_ROTATE=$ROT
+FT_OUTPUT=$OUT
+FT_URL=$URL
+EOF
+
+# The session runs inside cage: turn the panel (wlroots turns touch with it), then open the screen.
+sudo tee /usr/local/bin/fused-touch-session >/dev/null <<'EOF'
+#!/bin/bash
+. /etc/default/fused-touch
+OUT=${FT_OUTPUT:-$(wlr-randr 2>/dev/null | awk '/^[A-Za-z]/{print $1; exit}')}
+[ -n "$OUT" ] && [ "${FT_ROTATE:-0}" != 0 ] && wlr-randr --output "$OUT" --transform "$FT_ROTATE" || true
+# wait for the printer's web server so the screen never shows a browser error page
+for i in $(seq 60); do curl -fs -o /dev/null "${FT_URL%%\?*}" && break; sleep 1; done
+exec "$(command -v chromium || command -v chromium-browser)" --kiosk --app="$FT_URL" \
+  --ozone-platform=wayland --touch-events=enabled --disable-pinch --overscroll-history-navigation=0 \
+  --noerrdialogs --disable-infobars --disable-session-crashed-bubble --hide-crash-restore-bubble \
+  --disable-features=Translate,TouchpadOverscrollHistoryNavigation --password-store=basic \
+  --check-for-update-interval=31536000 --user-data-dir="$HOME/.config/fused-touch" \
+  --disk-cache-dir=/tmp/fused-touch-cache --enable-gpu-rasterization
+EOF
+sudo chmod +x /usr/local/bin/fused-touch-session
+
+sudo tee /etc/systemd/system/fused-touch.service >/dev/null <<UNIT
 [Unit]
-Description=Fused OS touchscreen
-After=network-online.target moonraker.service
+Description=Fused Touch (printer touchscreen)
+After=network-online.target moonraker.service nginx.service seatd.service systemd-user-sessions.service
+Wants=seatd.service
+Conflicts=getty@tty7.service
 [Service]
 User=$USER
-Environment=WLR_LIBINPUT_NO_DEVICES=1
 PAMName=login
 TTYPath=/dev/tty7
-ExecStartPre=/bin/sleep 5
-ExecStart=/usr/bin/cage -s -- $BIN --kiosk --noerrdialogs --disable-infobars --disable-pinch --overscroll-history-navigation=0 --check-for-update-interval=31536000 --ozone-platform=wayland http://localhost/?kiosk=1#kiosk
+StandardInput=tty
+Environment=XDG_RUNTIME_DIR=/run/user/$(id -u)
+Environment=WLR_LIBINPUT_NO_DEVICES=1
+ExecStart=/usr/bin/cage -s -d -- /usr/local/bin/fused-touch-session
 Restart=always
+RestartSec=3
 [Install]
 WantedBy=graphical.target
 UNIT
-[ "$TR" != 0 ] && echo "Rotate the panel with: wlr-randr --output DSI-1 --transform $TR (add to the unit if needed)"
-sudo systemctl daemon-reload && sudo systemctl enable --now fused-kiosk.service
-echo "Touchscreen mode on. Screen sleep and big buttons are set in Settings > Touchscreen mode."
+sudo usermod -aG video,input,render,tty "$USER" 2>/dev/null || true
+sudo systemctl enable --now seatd.service 2>/dev/null || true
+sudo systemctl set-default graphical.target >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable fused-touch.service >/dev/null
+sudo systemctl restart fused-touch.service
+echo "== Fused Touch is on. Rotation $ROT°, output ${OUT:-auto}, $URL"
+echo "   Size, sleep and other screen options: on the screen under More › Screen."
