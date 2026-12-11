@@ -495,6 +495,10 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.19.1 - Safe start for "Continue on the part"
+- The slicer's start G-code no longer runs when continuing on a part: it could home Z or probe in the middle of the bed and hit the part. A safe start replaces it (see *Continue on the part* below). The part outline now comes from the slicer's object list, so the start G-code's purge line no longer counts as the part.
+- Temperatures given only to `PRINT_START` (e.g. `PRINT_START EXTRUDER=220 BED=60`) are restored.
+
 ## v0.19.0 - Print setup before every print, print a layer range, new app look
 
 - **Print setup screen (Fused OS and the app).** Every print start (file list, file details, Print again, Upload & print) opens one screen first:
@@ -504,7 +508,7 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
   - **What to print**: whole print, *Continue on the part* or *Print a section* (below)
   - **Options**: speed mode (Silent 50 %, Normal, Sport 150 %, Ludicrous 170 %), AI Guard, timelapse, and "the plate is clean" must be ticked to start
 - **Print a layer range** (`guard/fused_range.py`, `klipper/fused_range.cfg`). A new file is written to `gcodes/fused_range/`; the original is untouched.
-  - *Continue on the part*: after a failed or stopped print, continue on the part still on the plate from any layer. The start G-code runs as usual, then the nozzle goes **up above the part before it moves sideways**, and the tool, every tool's temperature, fan, speed/flow, pressure advance and acceleration are put back as they were at that layer.
+  - *Continue on the part*: after a failed or stopped print, continue on the part still on the plate from any layer. The slicer's start G-code (homing Z, probing, adaptive mesh, purge line: all of which could hit the part) is **replaced by a safe start** (`FUSED_RANGE_START`): heat the bed, go up, home X/Y, measure Z with the probe at a spot at least `z_clear` from the part (or use an off-bed Z endstop, or trust the height if Z was still homed), load the bed mesh, purge in the corner. Then the tool, every tool's temperature (also from `PRINT_START EXTRUDER=… BED=…`), fan, speed/flow, pressure advance and acceleration are put back as they were at that layer. It uses the power-loss recovery settings (`_FUSED_PLR`: `z_lift`, `z_recover`, `z_clear`, `probe_xy`, `purge_x/y`).
   - *Print a section* ("Z cut"): print layers A–B as a new piece on an empty plate. Every height is moved down so layer A prints as the first layer, at half speed for adhesion. Test the top of a tall model, reprint a broken part, or split a model that is too tall.
   - *Stop after layer B* works with both; the slicer's end G-code still runs.
   - Layers are found from `SET_PRINT_STATS_INFO`, `;LAYER_CHANGE`/`;Z:` (Orca, Prusa, Bambu), `;LAYER:` (Cura), or from Z moves for any other file. Console: `FUSED_PRINT_RANGE FILE=part.gcode FROM=120 TO=200 MODE=resume|cut`.

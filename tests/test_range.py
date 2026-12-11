@@ -76,7 +76,7 @@ def simulate(text, part_top):
 ok = True
 def check(name, cond, msg=""):
     global ok
-    print(("PASS " if cond else "FAIL ") + name + (" " + msg if msg and not cond else ""))
+    print(("PASS " if cond else "FAIL ") + name + (" " + str(msg) if msg and not cond else ""))
     ok &= bool(cond)
 
 d = tempfile.mkdtemp()
@@ -113,4 +113,61 @@ for kind, txt, n in [("orca_abs", orca(), 40), ("orca_rel", orca(absE=False), 40
     check(kind + " cut: stops after B and runs end G-code", "stop after layer %d" % B in t and (("PRINT_END" in t) if kind.startswith("orca") else ("M84" in t)))
     if kind.startswith("orca"):
         check(kind + " cut: layer numbers restart at 1", "CURRENT_LAYER=1" in t and ("CURRENT_LAYER=%d\n" % (B - A + 1)) in t and "TOTAL_LAYER=%d" % (B - A + 1) in t)
+
+# ---- "continue on the part": the slicer start is replaced by the safe start
+def orca_macro_only(n=30):
+    t = orca(n=n, tools=(0,))
+    return t.replace("M140 S60\nM104 S220 T0\nM109 S220 T0\n", "").replace("PRINT_START EXTRUDER=220 BED=60", "PRINT_START EXTRUDER=225 BED=65\nG28\nBED_MESH_CALIBRATE ADAPTIVE=1")
+p = os.path.join(d, "macro_only.gcode"); open(p, "w").write(orca_macro_only()); info = scan(p)
+out = os.path.join(d, "mo_res.gcode"); build(p, out, 15, None, "resume", info); t = open(out).read()
+head = t.split("Fused OS: restore", 1)[0]
+check("resume: slicer start removed (no G28, mesh, PRINT_START, purge line)", not re.search(r"^(G28|BED_MESH_CALIBRATE|PRINT_START|G1 X100 Y5 E10)", head, re.M), head[:400])
+check("resume: object list and thumbnails kept", "EXCLUDE_OBJECT_DEFINE" in head and "; thumbnail begin" in head)
+check("resume: safe start with the part outline", re.search(r"^FUSED_RANGE_START Z=3\.000 BED=65 PARTS=90,90,110,110$", t, re.M) is not None, re.findall(r"^FUSED_RANGE_START.*$", t, re.M))
+rest = t.split("Fused OS: restore", 1)[1].split("---- layer", 1)[0]
+check("resume: bed from PRINT_START params", "M140 S65" in rest, rest)
+check("resume: later temperature change in the file wins", "HEATER=extruder TARGET=215" in rest, rest)
+t2 = open(build(p, os.path.join(d, "mo_res2.gcode"), 2, None, "resume", info)["out"]).read().split("Fused OS: restore", 1)[1].split("---- layer", 1)[0]
+check("resume: hotend temperature from PRINT_START params", "HEATER=extruder TARGET=225" in t2, t2)
+check("resume: purge away from the part after heating", rest.index("_FUSED_RANGE_PURGE") > rest.index("TEMPERATURE_WAIT"))
+check("resume: tool picked again", "\nT0\n" in rest)
+check("cut: keeps the slicer start (empty plate)", "PRINT_START EXTRUDER=225" in open(build(p, os.path.join(d, "mo_cut.gcode"), 15, 20, "cut", info)["out"]).read())
+
+# ---- FUSED_RANGE_START rendered with Klipper's template rules
+import configparser, jinja2
+env = jinja2.Environment("{%", "%}", "{", "}")
+raw = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "klipper", "fused_range.cfg")).read()
+cp = configparser.RawConfigParser(strict=False, inline_comment_prefixes=(";", "#"))
+cp.read_string("\n".join(l[:l.find("#")] if "#" in l else l for l in raw.splitlines()))
+tpl = env.from_string(cp.get("gcode_macro FUSED_RANGE_START", "gcode"))
+class A(dict):                       # like Klipper's status objects: missing keys are undefined
+    def __getattr__(self, k):
+        try:
+            return self[k]
+        except KeyError:
+            raise AttributeError(k)
+def printer(homed, probe=True):
+    th = A(homed_axes=homed, position=A(z=3.4), axis_minimum=A(x=0, y=0, z=0), axis_maximum=A(x=300, y=300, z=250), extruder="extruder")
+    pc = A(bed_mesh=A(mesh_min=[20, 20], mesh_max=[280, 280]))
+    if probe: pc["probe"] = A(x_offset=0, y_offset=25, z_offset=1.2)
+    return A({"toolhead": th, "configfile": A(settings=pc), "save_variables": A(variables=A()),
+              "gcode_macro _FUSED_PLR": A(z_lift=3.0, z_recover="auto", z_clear=25.0, probe_xy="", z_endstop_off_bed=False),
+              "bed_mesh": A(profile_name="", profiles={"default": {}})})
+def lines(pr, **kw):
+    return [l.strip() for l in tpl.render(printer=pr, params=dict(Z="3.000", BED="65", PARTS="90,90,110,110", **kw)).splitlines() if l.strip()]
+L = lines(printer("xyz"))
+check("start, Z known: heat bed, go up, no homing", L[1:3] == ["M140 S65.0", "M190 S65.0"] and any(l.startswith("G1 Z6.4") for l in L) and not any(l.startswith("G28") for l in L), L)
+check("start: loads the saved mesh", "BED_MESH_PROFILE LOAD=default" in L)
+L = lines(printer(""))
+i_set, i_up, i_home, i_probe = L.index("SET_KINEMATIC_POSITION Z=3.0000"), L.index("G1 Z3.0 F600"), L.index("G28 X Y"), L.index("PROBE SAMPLES=1")
+check("start, Z lost: set Z, lift, then home X/Y, then probe", i_set < i_up < i_home < i_probe, L)
+mv = [l for l in L if l.startswith("G1 X")][0]
+x, y = [float(v) for v in re.findall(r"[XY](-?[\d.]+)", mv)]
+dist = max(0, 90 - x, x - 110, 0) ** 2 + max(0, 90 - y, y - 110, 0) ** 2; ny = y + 25
+dist2 = max(0, 90 - x, x - 110) ** 2 + max(0, 90 - ny, ny - 110) ** 2
+check("start: probe spot is far from the part (nozzle and probe)", min(dist, dist2) ** .5 >= 25, mv)
+check("start: Z set from the probe beside the part", any(l.startswith("_FUSED_PLR_ZSET WHO=range") for l in L))
+L = lines(printer("", probe=False))
+check("start, no probe: trusts the height and says so", any("is trusted" in l for l in L) and not any(l.startswith("PROBE") for l in L), L)
+
 print("ALL PASS" if ok else "SOME FAILED"); sys.exit(0 if ok else 1)
