@@ -13,6 +13,7 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 - [Detailed Feature Guide](#detailed-feature-guide)
 - [Repository structure](#repository-structure)
 - [New printer: install step by step](#new-printer-install-step-by-step)
+- [Fused Touch: the printer's touchscreen](#fused-touch-the-printers-touchscreen)
 - [Dashboard across All Platforms](#dashboard-across-all-platforms-desktop-tablet-kiosk--mobile)
 - [Fused Cloud Panel & Fused Link](#fused-cloud-panel--fused-link-app--relay)
 - [Calibration, Bed Mesh & Printer Movement](#calibration-bed-mesh--printer-movement-klipperfused_calibcfg)
@@ -199,6 +200,70 @@ The installer links the config pack into `~/printer_data/config/fused/`, adds `[
 **Step 8 — Set up your slicer** (see [Slicer setup](#slicer-setup)) and the phone app (below).
 
 **Step 9 — Keep it updated:** dashboard → *Updates* → *Check for updates* → *Update*. The phone app updates itself from inside the app.
+
+## Fused Touch: the printer's touchscreen
+
+Fused Touch replaces KlipperScreen and HelixScreen. It is a full-screen, finger-first screen built into Fused OS, so it runs on the same printer connection as the dashboard and the FusedCloud app. It shares their print setup, layer-range printing, Fused Guard, Revive, tool data, alerts and phone pairing.
+
+**Any screen, any orientation.** Every size is worked out from the screen itself. The shorter usable side sets one unit, and every button, text and gap is a multiple of it. Landscape screens get a side bar; portrait screens get a bottom bar. Tested at 480×272, 480×800, 800×480, 1024×600, 1280×720, 720×1280 and 1920×1080. Buttons never go below about 5.5 units (about 9 mm). No keyboard is needed: everything uses steppers, presets and lists.
+
+**Buttons follow your printer.** Fused Touch reads Klipper's objects and macros. A button appears only when the hardware or macro behind it exists:
+
+| Shown when the printer has | Feature |
+|---|---|
+| more than one extruder / `[toolchanger]` | Tools page (T0–T7 with spool colour, material, temperature, pick up) |
+| `[quad_gantry_level]`, `[z_tilt]`, `[bed_mesh]`, `[screws_tilt_adjust]`, a probe, `[resonance_tester]` | matching entries in Calibrate |
+| `[exclude_object]` with 2+ parts | Skip a part, on a tappable map of the plate |
+| `LOAD_FILAMENT` / `UNLOAD_FILAMENT` macros | Load and Unload buttons |
+| `[firmware_retraction]` | Retraction in Tune |
+| LEDs or light pins, `[power]` devices in Moonraker | Light and power cards |
+| fans, heaters, a chamber sensor, filament sensors | their cards, chips and warnings |
+| a camera | live view while printing (otherwise the model picture) |
+| Fused Link | FusedCloud app pairing with QR code |
+| your own macros | Macros list |
+
+**Pages**
+- **Home:** while printing, camera or model with a progress ring, layer, time left, finish time and filament used. It also has Pause/Stop, speed modes (Silent 50 %, Normal, Sport 150 %, Ludicrous 170 %), Tune and Skip a part. When idle: Print a file, Home, Preheat, Load filament, Calibrate, Light, Camera, Phone app and recent files.
+- **Print:** thumbnails, newest first, plus history. Tapping a file opens the full-screen print setup, with filament check, whole print, continue on the part, print a section, speed, Guard and the "plate is clean" check.
+- **Control:** temperatures (±1/±10, Off, material presets), move (jog with steps of 0.1–50 mm, home, motors off, live Z offset), fans, lights and power devices.
+- **Tools:** every tool, plus load/unload and filament sensors.
+- **More:**
+  - FusedCloud app (QR pairing, printer ID, status, paired phones)
+  - Calibrate, Print history and Macros
+  - Software update (OTA)
+  - AI Guard, Self-test and Maintenance
+  - Full Fused OS
+  - Restart firmware
+  - Screen settings: size, sleep, camera or model picture
+- **Always:** the STOP button (emergency stop, with confirmation) and a screen lock (hold to unlock) are on every page. A full-screen error page with Restart firmware appears when Klipper stops. The screen sleeps (black) after the set time; the first tap only wakes it.
+
+### Install on the printer
+
+1. Connect the screen.
+   - **HDMI:** plug it in.
+   - **DSI:** official 7" and similar screens work out of the box on Raspberry Pi OS Bookworm. For others, add the panel's overlay to `/boot/firmware/config.txt` as the maker says (for example `dtoverlay=vc4-kms-dsi-7inch`) and reboot.
+   - **SPI (3.5" etc.):** use a DRM driver (`panel-mipi-dbi` or the maker's KMS driver), not the old fbtft framebuffer.
+2. Install Fused OS as above, then turn the screen on. Either:
+   ```bash
+   ~/fused-os/scripts/install.sh --kiosk     # during install
+   ~/fused-os/scripts/kiosk.sh               # or any time later
+   ```
+   This installs `cage` (a minimal Wayland kiosk), Chromium and `wlr-randr`, turns off KlipperScreen/HelixScreen if present, and starts `fused-touch.service` at boot.
+3. If the screen is mounted sideways or upside down:
+   ```bash
+   ~/fused-os/scripts/kiosk.sh --rotate 90           # 0, 90, 180, 270; the touch input turns with it
+   ~/fused-os/scripts/kiosk.sh --output HDMI-A-1     # only if several displays are connected
+   ```
+   The layout switches between landscape and portrait by itself.
+4. Check it with `~/fused-os/scripts/kiosk.sh --status`. To go back, run `kiosk.sh --remove`, then re-enable KlipperScreen if you want it.
+
+Settings are kept in `/etc/default/fused-touch`, so updates never reset them. Any phone, tablet or browser can also open `http://fused.local/?touch=1`. The dashboard has a switch under Settings › Touchscreen mode.
+
+### Updates (OTA)
+The screen is part of Fused OS, so **More › Software update** (or the dashboard's Updates page, or the phone app) updates the screen along with everything else. After an update the screen notices the new version within two minutes and restarts itself, but only when no print is running. Until then, More shows "Screen x.y ready".
+
+### Compared with HelixScreen
+Fused Touch covers HelixScreen's everyday features: an adaptive layout for any resolution and rotation; motion, temperature presets, fans, speed, flow and Z offset; exclude objects with a plate map; bed mesh, QGL, Z tilt, screws, input shaper and PID calibration; firmware retraction; power devices; LEDs; print history; thumbnails; screen sleep; in-app updates; and toolchangers. The full dashboard (**More › Full Fused OS**) adds the 3D bed mesh, temperature graphs, belt tuning, timelapse settings, console and spool data. Not in Fused Touch yet: third-party MMU backends (AFC, Happy Hare), 3D G-code preview on the screen, Bluetooth label printers, and languages other than English.
 
 ## Phone app: install, pair, use
 
@@ -494,6 +559,21 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.20.0 - Fused Touch, the printer's own touchscreen
+- New full-screen touch interface (replaces KlipperScreen/HelixScreen). It adapts to any resolution and to landscape or portrait, and shows only the features the printer's config supports. See [Fused Touch](#fused-touch-the-printers-touchscreen).
+- New pages and tools on it:
+  - FusedCloud pairing with QR code
+  - Skip-a-part plate map
+  - Tune (speed, flow, Z offset, pressure advance, retraction)
+  - print history, power devices, macros, calibrations and OTA update
+  - screen lock, sleep, emergency stop, error page
+- Dialogs, including print setup, become full-screen on the touchscreen, with the Start button pinned to the bottom.
+- `scripts/kiosk.sh` rewritten:
+  - rotation of the screen and touch input, output choice, and a status command
+  - settings in `/etc/default/fused-touch`, kept across updates
+  - turns off other screen UIs and waits for the web server before opening
+- The screen restarts itself after an OTA update once the printer is idle.
 
 ## v0.19.1 - Safe start for "Continue on the part"
 - The slicer's start G-code no longer runs when continuing on a part: it could home Z or probe in the middle of the bed and hit the part. A safe start replaces it (see *Continue on the part* below). The part outline now comes from the slicer's object list, so the start G-code's purge line no longer counts as the part.

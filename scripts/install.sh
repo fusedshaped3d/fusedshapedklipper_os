@@ -5,7 +5,7 @@
 #   ~/fused-os/scripts/install.sh            # dashboard on port 80
 #   PORT=8888 ~/fused-os/scripts/install.sh  # or another port
 #   install.sh --tailscale                   # also set up remote access (no port forwarding)
-#   install.sh --kiosk                       # also open the dashboard on the printer's touchscreen
+#   install.sh --kiosk                       # also start Fused Touch on the printer's touchscreen
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 CFG="$HOME/printer_data/config"
