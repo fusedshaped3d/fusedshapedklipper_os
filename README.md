@@ -219,6 +219,8 @@ Fused Touch replaces KlipperScreen and HelixScreen. It is a full-screen, finger-
 | LEDs or light pins, `[power]` devices in Moonraker | Light and power cards |
 | fans, heaters, a chamber sensor, filament sensors | their cards, chips and warnings |
 | a camera | live view while printing (otherwise the model picture) |
+| Happy Hare `[mmu]` (ERCF, Tradrack, 3MS, Night Owl, ViViD…) or AFC `[AFC]` (Box Turtle, Night Owl, QuattroBox…) | Filament unit: gate/lane grid, load, eject, select, check, unload, home/prep, recover/resume, material and colour per gate |
+| Spoolman in moonraker.conf | Spools with weight left, spool in use, New spool wizard, spool per gate |
 | Fused Link | FusedCloud app pairing with QR code |
 | your own macros | Macros list |
 
@@ -226,7 +228,15 @@ Fused Touch replaces KlipperScreen and HelixScreen. It is a full-screen, finger-
 - **Home:** while printing, camera or model with a progress ring, layer, time left, finish time and filament used. It also has Pause/Stop, speed modes (Silent 50 %, Normal, Sport 150 %, Ludicrous 170 %), Tune and Skip a part. When idle: Print a file, Home, Preheat, Load filament, Calibrate, Light, Camera, Phone app and recent files.
 - **Print:** thumbnails, newest first, plus history. Tapping a file opens the full-screen print setup, with filament check, whole print, continue on the part, print a section, speed, Guard and the "plate is clean" check.
 - **Control:** temperatures (±1/±10, Off, material presets), move (jog with steps of 0.1–50 mm, home, motors off, live Z offset), fans, lights and power devices.
-- **Tools:** every tool, plus load/unload and filament sensors.
+- **Tools / Filament:** the multi-colour unit, if there is one: every gate with colour, material, tool and grams left. Tap a gate to load, eject, select, check, change its material or colour, or pick its spool. Below that: Spoolman's spool in use, every tool, load/unload and filament sensors. On a single-extruder printer this tab is called Filament.
+- **Spoolman (More › Spoolman):** all spools with what is left, and the spool in use. **New spool** needs no keyboard: pick the material, colour and size and it is added to Spoolman. The filament type is reused if it exists. Picking a spool for a gate also sets the gate's material and colour.
+- **Live graph:** Control › Temperature shows the last minutes of every heater that is on, with dashed targets. The same graph appears in the setup wizard while PID tuning runs.
+- **Setup wizard:** shown on first start (and More › Setup):
+  - welcome and text size
+  - what was found in printer.cfg (tools, probe, QGL/Z tilt, mesh, input shaper, MMU, Spoolman, camera, lights, fans, sensors)
+  - self-test
+  - calibrations in the right order (home, QGL/Z tilt, nozzle and bed PID, mesh, input shaper)
+  - phone pairing
 - **More:**
   - FusedCloud app (QR pairing, printer ID, status, paired phones)
   - Calibrate, Print history and Macros
@@ -263,7 +273,7 @@ Settings are kept in `/etc/default/fused-touch`, so updates never reset them. An
 The screen is part of Fused OS, so **More › Software update** (or the dashboard's Updates page, or the phone app) updates the screen along with everything else. After an update the screen notices the new version within two minutes and restarts itself, but only when no print is running. Until then, More shows "Screen x.y ready".
 
 ### Compared with HelixScreen
-Fused Touch covers HelixScreen's everyday features: an adaptive layout for any resolution and rotation; motion, temperature presets, fans, speed, flow and Z offset; exclude objects with a plate map; bed mesh, QGL, Z tilt, screws, input shaper and PID calibration; firmware retraction; power devices; LEDs; print history; thumbnails; screen sleep; in-app updates; and toolchangers. The full dashboard (**More › Full Fused OS**) adds the 3D bed mesh, temperature graphs, belt tuning, timelapse settings, console and spool data. Not in Fused Touch yet: third-party MMU backends (AFC, Happy Hare), 3D G-code preview on the screen, Bluetooth label printers, and languages other than English.
+Fused Touch covers HelixScreen's everyday features: an adaptive layout for any resolution and rotation; motion, temperature presets, fans, speed, flow and Z offset; exclude objects with a plate map; bed mesh, QGL, Z tilt, screws, input shaper and PID calibration; firmware retraction; power devices; LEDs; print history; thumbnails; screen sleep; in-app updates; and toolchangers. The full dashboard (**More › Full Fused OS**) adds the 3D bed mesh, temperature graphs, belt tuning, timelapse settings, console and spool data. Since v0.21 it also has Happy Hare and AFC filament units, Spoolman with a spool wizard, live temperature graphs and a first-run setup wizard. Not in Fused Touch yet: Anycubic ACE and Creality CFS units, 3D G-code preview on the screen, a drag-and-drop widget dashboard, Bluetooth label printers, sound alerts, and languages other than English.
 
 ## Phone app: install, pair, use
 
@@ -559,6 +569,13 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.21.0 - Fused Touch: filament units, Spoolman, live graphs, setup wizard
+- **Filament units on the screen:** Happy Hare (ERCF, Tradrack, 3MS, Night Owl, ViViD and others) and AFC (Box Turtle, Night Owl, QuattroBox and others). Gate/lane grid; load, eject, select, check, unload, home/prep, recover/resume; material and colour per gate.
+- **Spoolman:** spool list with weight left, choose the spool in use, a no-keyboard New spool wizard (material → colour → size), and a spool per gate (sets the gate's material and colour too).
+- **Live temperature graph** on Control › Temperature and in the setup wizard during PID.
+- **First-run setup wizard** on the screen: text size, detected hardware, self-test, calibrations in order, phone pairing.
+- The demo printer now answers Spoolman list/create calls and stores a gate's spool ID.
 
 ## v0.20.0 - Fused Touch, the printer's own touchscreen
 - New full-screen touch interface (replaces KlipperScreen/HelixScreen). It adapts to any resolution and to landscape or portrait, and shows only the features the printer's config supports. See [Fused Touch](#fused-touch-the-printers-touchscreen).
