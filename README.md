@@ -570,6 +570,9 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.21.1 - Fused Touch portrait fix
+- On narrow portrait screens (for example a BTT PI TFT50 turned to 480×800) the print stats show as 2×2 instead of a squeezed row of four.
+
 ## v0.21.0 - Fused Touch: filament units, Spoolman, live graphs, setup wizard
 - **Filament units on the screen:** Happy Hare (ERCF, Tradrack, 3MS, Night Owl, ViViD and others) and AFC (Box Turtle, Night Owl, QuattroBox and others). Gate/lane grid; load, eject, select, check, unload, home/prep, recover/resume; material and colour per gate.
 - **Spoolman:** spool list with weight left, choose the spool in use, a no-keyboard New spool wizard (material → colour → size), and a spool per gate (sets the gate's material and colour too).
