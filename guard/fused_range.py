@@ -58,6 +58,10 @@ META = {
     "first_h": re.compile(r"^;\s*(?:first_layer_height|initial_layer_print_height)\s*=\s*(.+)$"),
 }
 R_OBJ = re.compile(r"^EXCLUDE_OBJECT_DEFINE\b.*\bNAME=(\S+)", re.I)
+R_START = re.compile(r"^_?(?:PRINT_START|START_PRINT|START|PRINT_BEGIN)\w*\b(.*)$", re.I)
+R_KV = re.compile(r"\b([A-Z][A-Z0-9_]*)=([-\d.]+)", re.I)
+# kept from the slicer's start G-code in "continue on the part": no motion, heating or probing
+R_KEEP = re.compile(r"^(EXCLUDE_OBJECT_DEFINE|SET_PRINT_STATS_INFO|M73|M486|DEFINE_OBJECT)\b", re.I)
 
 
 def _split(v):
@@ -89,6 +93,8 @@ def scan(path, cache_dir=None):
     last_ext_off, after_ext_end = 0, None
     cur_tool = 0
     zline = None
+    obox = [1e9, 1e9, -1e9, -1e9]          # union of the slicer's object outlines
+    in_layers = False
     off = 0
     with open(path, "rb") as f:
         for raw in f:
@@ -103,10 +109,10 @@ def scan(path, cache_dir=None):
                         p_[1] = float(m.group(1))
                     pend = []
                 if R_LAYCH.match(line):
-                    laych.append([lo, None]); pend.append(laych[-1])
+                    laych.append([lo, None]); pend.append(laych[-1]); in_layers = True
                 m = R_CURA.match(line)
                 if m:
-                    cura.append([lo, None]); pend.append(cura[-1])
+                    cura.append([lo, None]); pend.append(cura[-1]); in_layers = True
                 if len(meta) < len(META) and off < 3_000_000 or off > st.st_size - 400_000:
                     for k, r in META.items():
                         if k not in meta:
@@ -122,10 +128,13 @@ def scan(path, cache_dir=None):
                 t = next(g for g in mt.groups() if g is not None)
                 cur_tool = int(t or 0); tools.add(cur_tool)
             if R_SPSI.match(u):
-                spsi.append([lo, None]); pend.append(spsi[-1])
+                spsi.append([lo, None]); pend.append(spsi[-1]); in_layers = True
             m = R_OBJ.match(u)
             if m:
                 objs.append(m.group(1).strip('"\''))
+                for xs, ys in re.findall(r"\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]", u.split("POLYGON=", 1)[1] if "POLYGON=" in u.upper() else ""):
+                    obox[0], obox[1] = min(obox[0], float(xs)), min(obox[1], float(ys))
+                    obox[2], obox[3] = max(obox[2], float(xs)), max(obox[3], float(ys))
             if u[:4].upper() in ("G90 ", "G90") or u.upper() == "G90":
                 absmode = True
             elif u.upper().startswith("G91"):
@@ -158,7 +167,7 @@ def scan(path, cache_dir=None):
                         e = a["E"]
                     if de > 0 and ("X" in a or "Y" in a):
                         last_ext_off = lo; after_ext_end = None
-                        if absmode:
+                        if absmode and (in_layers or len(auto) > 1):   # the start G-code's purge line is not the part
                             if "X" in a:
                                 xmin, xmax = min(xmin, a["X"]), max(xmax, a["X"])
                             if "Y" in a:
@@ -187,7 +196,7 @@ def scan(path, cache_dir=None):
             return None
     res = {"file": path, "size": st.st_size, "mtime": st.st_mtime, "src": src, "layers": layers, "footer": footer,
            "tools": sorted(tools) or [0], "objects": objs, "max_accel": accel or None,
-           "bounds": [round(xmin, 1), round(ymin, 1), round(xmax, 1), round(ymax, 1)] if xmax > xmin else None,
+           "bounds": [round(v, 1) for v in obox] if obox[2] > obox[0] else [round(xmin, 1), round(ymin, 1), round(xmax, 1), round(ymax, 1)] if xmax > xmin else None,
            "max_z": layers[-1][1] if layers else None, "slicer": meta.get("slicer"), "time": meta.get("time"),
            "type": per("filament_type"), "colour": per("colour"), "used_mm": [num(x) for x in per("used_mm")],
            "used_g": [num(x) for x in per("used_g")], "temp": [num(x) for x in per("temp")], "temp1": [num(x) for x in per("temp1")],
@@ -253,6 +262,17 @@ class State:
             self.fan = 0.0 if m.group(1) == "7" else float(m.group(2) or 255)
         if U.startswith("SET_FAN_SPEED") and "FAN=FAN " in U + " ":
             pass
+        m = R_START.match(u)
+        if m:                     # temperatures given to the start macro: PRINT_START EXTRUDER=220 BED=60 T3_TEMP=240
+            for k, val in R_KV.findall(m.group(1)):
+                K, val = k.upper(), float(val)
+                t = re.match(r"^(?:T|TOOL|EXTRUDER)(\d)_?TEMP$", K)
+                if "BED" in K:
+                    self.bed = val
+                elif t:
+                    self.temps["extruder" if t.group(1) == "0" else "extruder" + t.group(1)] = val
+                elif K in ("EXTRUDER", "EXTRUDER_TEMP", "HOTEND", "HOTEND_TEMP", "NOZZLE", "NOZZLE_TEMP", "TEMP", "EXTRUDER_TEMPERATURE"):
+                    self.temps.setdefault("extruder", val)
         for k, r in REPLAY:
             if r.match(u):
                 self.replay[k] = u
@@ -307,7 +327,9 @@ def build(path, out, a, b=None, mode="resume", info=None, lift=3.0, cut_speed=50
             if u:
                 stt.feed(u)
             if lo < head_end:
-                w.write(R_TOTAL.sub(lambda m: m.group(1) + str(total), line) if "TOTAL_LAYER" in line.upper() else line)
+                keep = mode == "cut" or not u or u.startswith(";") or R_KEEP.match(u)   # resume: the slicer start (home, probe, purge) is replaced
+                if keep:
+                    w.write(R_TOTAL.sub(lambda m: m.group(1) + str(total), line) if "TOTAL_LAYER" in line.upper() else line)
                 if lo + len(raw) >= head_end:
                     tool_at_head = stt.tool
         if tool_at_head is None and head_end == 0:
@@ -315,20 +337,36 @@ def build(path, out, a, b=None, mode="resume", info=None, lift=3.0, cut_speed=50
         # ---- restore the state of layer a
         zs = za - dz
         w.write("\n; ---- Fused OS: restore the printer as it was at layer %d (Z=%.3f%s) ----\n" % (a, za, ", printed at Z=%.3f" % zs if dz else ""))
+        tools = info.get("tools") or [0]
+        tool = stt.tool if stt.tool is not None else (tools[0] if len(tools) > 1 or tools[0] else None)
+        bed = stt.bed or info.get("bed")
+        if mode == "resume":
+            b_ = info.get("bounds")
+            w.write("FUSED_RANGE_START Z=%.3f BED=%g%s\n" % (za, bed or 0, " PARTS=%g,%g,%g,%g" % tuple(b_) if b_ else ""))
         w.write("G90\n")
         w.write("G1 Z%.3f F600 ; above the part before any sideways move\n" % (zs + lift))
-        if stt.tool is not None and stt.tool != tool_at_head:
-            w.write("T%d\n" % stt.tool)
+        if tool is not None and (mode == "resume" or tool != tool_at_head):
+            w.write("T%d\n" % tool)
             w.write("G90\nG1 Z%.3f F600\n" % (zs + lift))
+        stt.tool = tool if tool is not None else stt.tool
+        cur = "extruder" if not stt.tool else "extruder%d" % stt.tool
+        if not stt.temps.get(cur):                    # no temperature in the file's commands: use the slicer's setting
+            ts = info.get("temp") or []
+            i_ = tools.index(stt.tool) if stt.tool in tools else 0
+            tv = (ts[i_] if i_ < len(ts) else None) or (ts[0] if ts else None)
+            if tv:
+                stt.temps[cur] = tv
         for h, t in sorted(stt.temps.items()):
             if t and t > 0:
                 w.write("SET_HEATER_TEMPERATURE HEATER=%s TARGET=%g\n" % (h, t))
-        cur = "extruder" if not stt.tool else "extruder%d" % stt.tool
         tc = stt.temps.get(cur)
         if tc and tc > 0:
             w.write("TEMPERATURE_WAIT SENSOR=%s MINIMUM=%g\n" % (cur, tc - 2))
-        if stt.bed:
-            w.write("M140 S%g\n" % stt.bed)
+        if mode == "resume":
+            w.write("_FUSED_RANGE_PURGE MM=15\n")
+            w.write("G90\nG1 Z%.3f F600\n" % (zs + lift))
+        if bed:
+            w.write("M140 S%g\n" % bed)
         if stt.fan is not None:
             w.write("M106 S%d\n" % round(stt.fan))
         for k in ("M220", "M221", "PA", "M900", "M204", "SVL"):
