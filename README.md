@@ -572,6 +572,13 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.24.0 - HelixScreen-style status chips and filament path
+- **Heater tiles show state:** red while heating, green at target, amber if a heater drifts during a print, with heater power % in the corner. Tap any one to set it.
+- **Live speed and flow tile** while printing (mm/s and mm³/s, from Klipper's motion report).
+- **Print overlay:** time elapsed, finish clock, and "Up next" from the job queue.
+- **Filament path view** for Happy Hare and AFC units: spools in the box with material, lines merging into the hub and buffer, then the toolhead. The loaded lane is drawn in its colour and animates while loading or unloading. Tap a spool to edit that gate. The selected lane's spool and weight show below.
+- Taps are never lost to a live redraw: the screen pauses updating for a moment while a finger is down.
+
 ## v0.23.0 - Printer picture, auto-switching, finished screen, calibration screen, animations
 - **Live printer picture** (our own drawing, built from printer.cfg): CoreXY, bed-slinger or delta frame, tool docks with spool colours for toolchangers, a filament unit box with its gates. The toolhead moves with the real position, the bed and nozzle glow as they heat, and the part grows with the print. Home switches between Printer, Camera and Model.
 - **Print start jumps to Home**, wherever it was started (this screen, the dashboard or the phone app).

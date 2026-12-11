@@ -16,7 +16,7 @@ async def main():
       n=f'{w}x{h}';F="window.__fused"
       async def shot(k):await pg.screenshot(path=f'{OUT}/n_{n}_{k}.png')
       await pg.click('#ft [data-t=go][data-p=tools]');await pg.wait_for_timeout(1200);await shot('tools')
-      await pg.click('#ft .ft-gate >> nth=2');await pg.wait_for_timeout(600);await shot('gate')
+      await pg.locator('#ft .ft-path g[data-t=gate]').nth(2).locator('circle').first.click(force=True);await pg.wait_for_timeout(600);await shot('gate')
       await pg.click('#ft [data-t=gset][data-k=color][data-vv="#2f7dff"]');await pg.wait_for_timeout(1200)
       print(n,'gate2 colour now',await pg.evaluate(F+".S.status.mmu.gate_color[2]"))
       await pg.click('#ft [data-t=spfor]');await pg.wait_for_timeout(1500);await shot('spools')
