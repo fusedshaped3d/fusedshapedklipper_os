@@ -295,7 +295,107 @@ header.top{background:var(--hdr)!important}.sh,.qsh{background:var(--bg2)}
 .hmain{min-width:0}.hname{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px}.hmeta{font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .pill{flex:none;white-space:nowrap;font-size:11.5px}
 .pstats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.pstats b{white-space:nowrap}
 .hcost select{appearance:none;-webkit-appearance:none;background:rgba(4,8,18,.75);color:var(--ink,#fff);border:1px solid rgba(140,170,255,.2);border-radius:12px;text-align:center;font-size:16px;padding:0}html[data-theme=daylight] .hcost select{background:#f1f4f9}.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;margin-top:10px}.tbtn{display:grid;gap:2px;justify-items:center;padding:8px 4px;min-height:58px;border-radius:12px;border:1.5px solid transparent}.tbtn b{font-size:15px}.tbtn span{font-size:11px;color:var(--mu)}.tbtn.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}.ledsw{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.3);flex:none}.ledsw.sm{width:10px;height:10px;margin-right:5px;vertical-align:-1px}
-.hwsec .row b{display:flex;align-items:center;gap:8px}.hwsec .row b .ic{width:16px;height:16px;color:var(--ac)}.hwr{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ln2,rgba(255,255,255,.06));font-size:14px}.hwr:first-of-type{border-top:0}.hwn{font-weight:600;min-width:0;overflow-wrap:anywhere}.hwr .lbl{text-align:right;flex:none;max-width:55%}.hwsec .lnk{margin-top:6px;display:inline-flex;align-items:center;gap:4px;padding:0}.otpic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin:0 auto;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}.otpic .ic{width:26px;height:26px}.otpin{display:block;width:100%;margin-top:16px;min-height:60px;text-align:center;font-size:30px!important;letter-spacing:12px;font-weight:800;font-variant-numeric:tabular-nums;border-radius:14px;border:1px solid var(--ln);background:var(--in);color:inherit}.accnm{gap:8px}.accnm .accf{margin-top:10px}</style>
+.hwsec .row b{display:flex;align-items:center;gap:8px}.hwsec .row b .ic{width:16px;height:16px;color:var(--ac)}.hwr{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ln2,rgba(255,255,255,.06));font-size:14px}.hwr:first-of-type{border-top:0}.hwn{font-weight:600;min-width:0;overflow-wrap:anywhere}.hwr .lbl{text-align:right;flex:none;max-width:55%}.hwsec .lnk{margin-top:6px;display:inline-flex;align-items:center;gap:4px;padding:0}.otpic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin:0 auto;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}.otpic .ic{width:26px;height:26px}.otpin{display:block;width:100%;margin-top:16px;min-height:60px;text-align:center;font-size:30px!important;letter-spacing:12px;font-weight:800;font-variant-numeric:tabular-nums;border-radius:14px;border:1px solid var(--ln);background:var(--in);color:inherit}.accnm{gap:8px}.accnm .accf{margin-top:10px}/* print setup sheet */
+.ap-ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:grid;align-items:end;justify-items:center;animation:apfade .2s ease both}
+@keyframes apfade{from{opacity:0}}@keyframes apup{from{transform:translateY(40px);opacity:.4}}
+.ap-sheet{width:min(640px,100%);max-height:94dvh;display:grid;grid-template-rows:auto auto 1fr auto;background:var(--sf,#0d1220);border-radius:22px 22px 0 0;border:1px solid var(--ln);border-bottom:0;box-shadow:0 -20px 60px -20px #000;animation:apup .28s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+.ap-grab{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);margin:8px auto 0}
+.ap-head{display:flex;gap:12px;align-items:center;padding:10px 16px 12px;border-bottom:1px solid var(--ln2)}.ap-head img,.ap-ph{width:64px;height:64px;border-radius:14px;object-fit:contain;background:#04060c;flex:none;display:grid;place-items:center;color:var(--mu)}
+.ap-ht{flex:1;min-width:0}.ap-ht h2{margin:1px 0 4px;font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ap-facts{display:flex;gap:6px;flex-wrap:wrap}.ap-facts span{font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--ink2)}
+.ap-body{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 8px}
+.ap-sec{padding:14px 0;border-bottom:1px solid var(--ln2)}.ap-sec:last-child{border-bottom:0}.ap-sec h3{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.01em;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ap-note{display:flex;gap:10px;align-items:center;color:var(--ink2);font-size:13px}
+.ap-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}.ap-tool{display:grid;grid-template-columns:22px auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid transparent}
+.ap-tool i{grid-row:1/3;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}.ap-tool b{font-size:13px}.ap-tool span{font-size:12px;color:var(--ink2)}.ap-tool small{grid-column:2/4;font-size:11px;color:var(--mu)}
+.ap-tool.ok{border-color:color-mix(in srgb,var(--ok) 40%,transparent)}.ap-tool.bad{border-color:var(--wa)}.ap-tool.bad small{color:var(--wa)}
+.ap-sum{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}.ap-sum.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.ap-sum.warn{color:var(--wa);background:color-mix(in srgb,var(--wa) 14%,transparent)}.ap-sum.err{color:var(--er);background:color-mix(in srgb,var(--er) 14%,transparent)}
+.ap-chk{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:6px 0;align-items:start}.ap-chk b{font-size:13px;font-weight:600;display:block}.ap-chk small{font-size:12px;color:var(--mu);display:block;margin-top:1px}
+.ap-ci{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgba(255,255,255,.08);color:var(--ink2)}.ap-chk.err .ap-ci{background:var(--er);color:#fff}.ap-chk.warn .ap-ci{background:var(--wa);color:#111}.ap-chk.ok .ap-ci{background:var(--ok);color:#06210f}
+.ap-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05)}.ap-seg button{min-height:40px;padding:4px 6px;border-radius:10px;background:transparent;color:var(--ink2);font-size:13px;display:flex;flex-direction:column;line-height:1.15;gap:0}
+.ap-seg button small{font-size:10.5px;font-weight:500;opacity:.75}.ap-seg button.on{background:var(--ac);color:#fff}
+.ap-hint{margin:8px 0 0;font-size:12.5px;color:var(--mu);line-height:1.45}
+.ap-range{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:14px;align-items:center;margin-top:12px}.ap-side{width:100%;height:auto}
+.ap-sl{display:grid;gap:10px}.ap-sl label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline;font-size:13px}.ap-sl label b{font-size:16px}.ap-sl label small{color:var(--mu);font-size:11.5px}.ap-sl input{grid-column:1/-1;width:100%;accent-color:var(--ac);height:28px}
+.ap-steps{display:grid;grid-template-columns:40px 40px 1fr 40px 40px;gap:6px;align-items:center}.ap-steps button{min-height:36px;padding:0;font-size:18px}.ap-steps small{text-align:center;color:var(--mu);font-size:12px}
+.ap-spd{margin-bottom:6px}
+.ap-foot{display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln2);background:rgba(0,0,0,.2)}
+.ap-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:var(--ac);display:inline-block;animation:aprot .8s linear infinite;vertical-align:-3px}@keyframes aprot{to{transform:rotate(360deg)}}
+@media (min-width:700px){.ap-ov{align-items:center}.ap-sheet{border-radius:22px;border-bottom:1px solid var(--ln)}.ap-grab{display:none}}
+@media (prefers-reduced-motion:reduce){.ap-sheet,.ap-ov{animation:none}}
+/* ================= FusedCloud v2 design layer =================
+   One calm surface colour, one border, one radius; type scale 12/13/15/17/22; spacing 4/8/12/16/24.
+   Works with every theme: only theme variables are used for colour. */
+:root{--sf:color-mix(in srgb,var(--bg2,#0c111d) 97%,#fff 3%);--sf2:rgba(255,255,255,.045);--bd:rgba(255,255,255,.08);--rad:20px;--rad2:14px;--glow:none}
+html[data-theme=daylight]{--sf:#ffffff;--sf2:rgba(15,23,42,.045);--bd:rgba(15,23,42,.09)}
+body{background:radial-gradient(900px 520px at 110% -10%,color-mix(in srgb,var(--ac) 12%,transparent),transparent 60%),var(--bg)!important;font-size:15px;line-height:1.45;letter-spacing:.003em}
+html[data-theme=daylight] body{background:#f3f5f9!important}
+main{padding:12px 14px calc(116px + env(safe-area-inset-bottom))!important;max-width:720px}
+header.top{background:color-mix(in srgb,var(--bg) 80%,transparent)!important;border-bottom:1px solid var(--bd)!important;padding-bottom:10px}
+header.top h1{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink)!important;font-size:18px!important;letter-spacing:0!important;font-weight:700!important}
+/* cards */
+.card{background:var(--sf)!important;border:1px solid var(--bd)!important;border-radius:var(--rad)!important;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px -22px rgba(0,0,0,.9)!important;padding:16px!important;margin:0 0 12px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-theme=daylight] .card{box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 24px -18px rgba(15,23,42,.25)!important}
+.card>b:first-child,.card>.row.sp:first-child>b,.card>.row:first-child>b{font-size:15px;font-weight:700;letter-spacing:.005em}
+.card.ota{border-color:color-mix(in srgb,var(--ac) 40%,var(--bd))!important;background:linear-gradient(color-mix(in srgb,var(--ac) 8%,var(--sf)),var(--sf))!important}
+.lbl{color:var(--mu);font-size:13px}
+/* buttons */
+button{border-radius:12px;font-weight:600;background:var(--sf2);border:1px solid var(--bd);box-shadow:none;transition:background .15s,transform .1s,border-color .15s}
+button:hover:not(:disabled){border-color:color-mix(in srgb,var(--ac) 35%,var(--bd))}
+.pri,button.pri{background:var(--ac)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 18px -10px var(--ac)!important}
+html[data-theme=graphite] .pri,html[data-theme=graphite] button.pri{color:#111!important}
+.danger{color:var(--er)}.ib{border:0;background:transparent}
+.estop{background:var(--er)!important;color:#fff!important;border:0}
+.pill{box-shadow:none!important;background:var(--sf2);border:1px solid var(--bd);font-size:11.5px;padding:3px 9px}
+.pill.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.pill.warn{color:var(--wa);border-color:color-mix(in srgb,var(--wa) 35%,transparent);background:color-mix(in srgb,var(--wa) 10%,transparent)}
+.pill.err{color:var(--er);border-color:color-mix(in srgb,var(--er) 35%,transparent);background:color-mix(in srgb,var(--er) 10%,transparent)}
+.big{text-shadow:none}
+input[type=text],input[type=number],input[type=url],input[type=email],input[type=password],select{background:var(--sf2)!important;border:1px solid var(--bd)!important;border-radius:12px!important}
+/* segmented tabs */
+.seg{background:var(--sf)!important;border:1px solid var(--bd)!important;border-radius:16px!important;padding:4px!important;box-shadow:0 8px 24px -18px #000;backdrop-filter:blur(16px)}
+.seg button{border:0!important;border-radius:12px!important;color:var(--mu)!important;font-size:13px!important}
+.seg button.on{background:var(--ac)!important;color:#fff!important;box-shadow:none!important}
+html[data-theme=graphite] .seg button.on{color:#111!important}
+.seg.seg-in{position:static!important;box-shadow:none}
+/* bottom navigation */
+.bnav{background:color-mix(in srgb,var(--sf) 97%,var(--bg))!important;border:1px solid var(--bd)!important;box-shadow:0 18px 40px -12px rgba(0,0,0,.75)!important;padding:6px!important;border-radius:24px!important;backdrop-filter:blur(20px) saturate(1.2)!important}
+.bnav button{border:0!important;min-height:52px;font-size:11px;color:var(--mu);background:transparent!important}
+.bnav button.on{color:var(--ink)!important}
+.bnav button.on .ic{color:var(--ac);filter:none}
+.bn-ind{background:color-mix(in srgb,var(--ac) 16%,transparent)!important;box-shadow:none!important;border-radius:16px!important}
+/* printer status strip (replaces the big name card: the name is already in the top bar) */
+.pstrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 2px 12px}.pstrip .tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--sf);border:1px solid var(--bd);font-size:12px;color:var(--ink2)}
+.pstrip .pill{font-size:12px;padding:5px 11px}.pstrip .pav{width:30px;height:30px;border-radius:10px;object-fit:cover;flex:none}
+/* camera: quality picker sits at the top right, the badge and save button at the bottom (no more stretched control) */
+.camcard{padding:8px!important}
+.camcard .camq{top:16px!important;bottom:auto!important;right:16px!important;height:auto!important;align-items:center}
+.camcard .camq button{min-height:28px!important;height:28px;padding:0 9px!important;border:0!important}
+.camcard .cambadge{bottom:16px!important;left:16px!important}
+.camcard:has(.camstrip) .cambadge,.camcard:has(.camstrip) .camsave{bottom:94px!important}
+.camcard .camsave{border:0;right:16px!important}
+.camtile{border:1px solid var(--bd)!important;border-radius:12px!important}
+/* lists, tiles */
+.fl{border-radius:14px;padding:10px;border:1px solid transparent}.fl:active{background:var(--sf2)}
+.qt{background:var(--sf2)!important;border:1px solid var(--bd)!important;box-shadow:none!important}
+.stats div,.pstats div{background:var(--sf2)!important;border:1px solid var(--bd);border-radius:12px!important}
+.chips button{border-radius:99px;min-height:38px;font-size:13px}
+/* pop-ups: smaller, calmer, never above an open sheet */
+.epops{top:calc(64px + env(safe-area-inset-top))}
+.epop{background:var(--sf)!important;border:1px solid var(--bd)!important;border-left:3px solid var(--er)!important;box-shadow:0 18px 40px -16px #000!important;border-radius:16px!important}
+.epop.warn{border-left-color:var(--wa)!important}.epop.ok{border-left-color:var(--ok)!important}
+body:has(.ap-ov) .epops,body:has(.ap-ov) .bnav{display:none}
+.toast{background:var(--sf)!important;border:1px solid var(--bd);box-shadow:0 14px 34px -14px #000!important}
+.stats b,.pstats b,.pnums b,.qt b,.big,.aimeter b{font-family:inherit!important;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pstrip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pstrip::-webkit-scrollbar{display:none}.pstrip>*{flex:none}
+/* labelled inputs */
+.fld{display:grid;gap:4px;font-size:12px;color:var(--mu)}.fld input{min-height:44px}
+/* toggles: one style for every switch */
+.sw input[type=checkbox],.ap-sheet .sw input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+html[data-theme=daylight] .sw input[type=checkbox]{background:rgba(15,23,42,.15)}
+.sw input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.sw input[type=checkbox]:checked{background:var(--ac)}.sw input[type=checkbox]:checked::after{transform:translateX(18px)}
+@media (prefers-reduced-motion:reduce){.sw input[type=checkbox]::after{transition:none}}
+</style>
 </head>
 <body><div id="splash" aria-hidden="true"><img src="logo-mark.png" alt=""><b>FusedCloud</b><i></i></div>
 <header class="top"><img class="logo" src="icon-192.png" alt="FusedCloud"><h1 id="title">FusedCloud</h1><button class="ib av" id="acct" aria-label="Account"></button><button class="ib" id="gear" hidden aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib" id="back" hidden aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button></header>
@@ -334,7 +434,7 @@ async function checkApkUpd(force=false){
   store.set('apkChk',Date.now());
   /* newer = higher version, or the same version with a higher build number (every GitHub build counts) */
   const newer=cmpVer(v,APP_VER)>0||(cmpVer(v,APP_VER)===0&&APP_BUILD>0&&bn>APP_BUILD);
-  if(newer){const label='v'+v+(bn?' (build '+bn+')':'');const was=S.apkUpd;S.apkUpd=label;paint();if(was!==label&&!mutedErrs().includes('APP-UPD'))raiseErr('APP-UPD','FusedCloud app '+label+' is ready. Tap Update now.','ok')}
+  if(newer){const label='v'+v+(bn?' (build '+bn+')':'');const was=S.apkUpd;S.apkUpd=label;paint();}
   else{S.apkUpd=null;S.epops=(S.epops||[]).filter(x=>x.code!=='APP-UPD');try{renderEpops()}catch(e){}paint();if(force)toast('You have the latest version (v'+APP_VER+(APP_BUILD?' build '+APP_BUILD:'')+')')}}
  catch(e){if(force)toast('Could not check for updates',1)}
 }
@@ -691,11 +791,14 @@ function demoStatus(){const D=DEMO,pr=D.prog,dur=5400*pr,lay=pr>0?Math.max(1,Mat
   'gcode_macro _FUSED_GUARD':{enabled:true,state:D.state==='printing'?'watching':'idle',score:.08+.04*Math.sin(Date.now()/4000),checks:{first_layer:{state:'ok',quality:88,verdict:'First layer looks good (quality 88/100)',coverage:.92,stray:.05}},checks_cfg:{}},
   'gcode_macro _FUSED_LED':{brightness:D.light,lights_off:D.light===0},
   'gcode_macro _FUSED_MAINT':{usage:{h:412.3,km:96.4,m:3120},tasks:[['rails','Clean and lubricate the linear rails',1.04,'4 km over'],['nozzle','Inspect / replace the nozzle',.86,'in 350 m filament'],['plate','Clean the build plate (IPA or soap)',.4,'in 9 prints'],['belts','Check belt tension',.31,'in 103 km']],due:['rails']},
-  'gcode_macro _FUSED_WATCH':{events:[]},'gcode_macro _FUSED_HEALTH':{score:97}}}
+  'gcode_macro _FUSED_WATCH':{events:[]},'gcode_macro _FUSED_HEALTH':{score:97},
+  'gcode_macro _FUSED_RANGE':{state:'idle',scan:D.rscan||{},built:D.rbuilt||{},error:{}},'gcode_macro _FUSED_TOOLS':{spools:{0:{type:'PLA',color:'#ff6b00'},1:{type:'PLA',color:'#ffffff'}}}}}
 function demoTick(){const D=DEMO;const ready=D.ext[1]>0&&D.ext[0]>=D.ext[1]-3&&D.bed[0]>=D.bed[1]-2&&D.bed[1]>0;if(D.state==='printing'&&(ready||!D.prep)){D.prog=Math.min(1,D.prog+.0009);D.z=Math.round(D.prog*180)*.2+.2;if(D.prog>=1){D.state='complete';D.ext[1]=0;D.bed[1]=0}}
  for(const h of [D.ext,D.bed]){h[0]+=Math.max(-2,Math.min(h===D.ext?9:3,(h[1]-h[0])*.12))+(Math.random()-.5)*.25;if(h[1]===0)h[0]=Math.max(24,h[0]-1.2)}
  const p=printers.find(x=>x.demo);if(p&&D.watch)onMsg(p,p.id,{op:'status',data:demoStatus()})}
 function demoGcode(s){const D=DEMO;for(const l of String(s).split('\n')){const L=l.trim(),U=L.toUpperCase(),num=(k,d)=>{const m=new RegExp(k+'=?(-?[\\d.]+)','i').exec(L);return m?+m[1]:d};
+  if(U.startsWith('FUSED_RANGE_SCAN')){const f=(/FILE="([^"]*)"/.exec(L)||[])[1]||'';setTimeout(()=>{D.rscan={file:f,n:180,z:[...Array(180)].map((_,i)=>+(0.2*(i+1)).toFixed(2)),tools:[0,1],type:['PLA','PETG'],colour:['#ff6b00','#1e88e5'],temp:[220,240],bed:60,bounds:[60,60,240,240],max_z:36,objects:['benchy_1','benchy_2'],slicer:'OrcaSlicer 2.2'}},600);continue}
+  if(U.startsWith('FUSED_PRINT_RANGE')){const f=(/FILE="([^"]*)"/.exec(L)||[])[1]||'',a=num('FROM',1),b=num('TO',180),cut=/MODE=cut/i.test(L);D.rbuilt={out:'fused_range/'+f.replace(/\.gcode$/,'')+'__L'+a+'-'+b+(cut?'_cut':'')+'.gcode',from:a,to:b,mode:cut?'cut':'resume'};D.file=D.rbuilt.out;D.prog=0;D.state='printing';D.excl=[];D.homed=false;D.prep=Date.now();setTimeout(()=>{D.homed=true;D.bed[1]=60},2500);setTimeout(()=>{D.ext[1]=220},5000);continue}
   if(U.startsWith('SET_FAN_SPEED')){D.fg=num('SPEED',0);continue}
   if(U.startsWith('SET_TEMPERATURE_FAN_TARGET')){D.tf=num('TARGET',45);continue}
   if(U.startsWith('SET_PIN')){D.pin=num('VALUE',0);continue}
@@ -745,7 +848,7 @@ setInterval(()=>{if(printers.some(x=>x.demo))demoTick()},1000);
 
 /* reads the app does by itself (lists, status, thumbnails…): retried once when the printer is busy and never shown as a pop-up;
    the screen that asked shows its own message. Errors from things you tap still pop up. */
-const RPC_BG=/^(printer\.objects\.(list|query)|printer\.(info|about|boards|photo)|server\.(files\.(list|metadata|read|get_directory)|history\.|info|database\.get)|machine\.(system_info|proc_stats|update\.status|device_power\.devices|timelapse\.(settings|lastframeinfo))|camera\.|guard\.photo|server\.webcams)/;
+const RPC_BG=/^(printer\.objects\.(list|query)|printer\.(info|about|boards|photo)|server\.(files\.(list|metadata|read|get_directory)|history\.|info|database\.get)|machine\.(system_info|proc_stats|update\.status|device_power\.devices|timelapse\.(settings|lastframeinfo))|camera\.|guard\.photo|server\.webcams|server\.job_queue\.status|server\.temperature_store|server\.spoolman)/;
 async function rpc(p,method,params,tmo){try{return await rpc1(p,method,params,tmo)}catch(e){if(RPC_BG.test(method)&&/restarting|busy|not ready|did not answer|No answer/i.test(e.message)){await new Promise(r=>setTimeout(r,1500));return rpc1(p,method,params,tmo)}throw e}}
 function rpc1(p,method,params,tmo){const id=++rid;op(p,{op:'rpc',id,method,params:params||{}});const ms=tmo?tmo:method==='machine.update.full'?120000:method==='printer.gcode.script'?60000:15000;return new Promise((res,rej)=>{waits[p.id+':'+id]={res,rej,method};setTimeout(()=>{if(waits[p.id+':'+id]){delete waits[p.id+':'+id];rej(new Error('No answer from the printer'))}},ms)})}
 function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline'){S.online[pid]=false;paint();return}
@@ -1023,7 +1126,7 @@ function printStage(id){const ps=st(id,'print_stats','state'),msg=st(id,'display
  if(ps==='printing'){if(bg>0&&bt<bg-3)return 'Heating bed…';if(ng>0&&nt<ng-3)return 'Heating nozzle…';const l=layer(id);return l!=='–'?'Printing layer '+l:'Printing…'}
  if(ps==='paused')return 'Paused';if(ps==='complete')return 'Print finished';if(ps==='error')return 'Print failed';
  if(ng>0&&nt<ng-3)return 'Preheating nozzle…';if(bg>0&&bt<bg-3)return 'Preheating bed…';return 'Idle · Ready'}
-function home(){const swB=S.swUpd?`<div class="card ota"><div class="row sp"><b>App update ready</b><button class="pri" style="min-height:34px;padding:0 12px;font-size:13px" id="swreload">Reload</button></div></div>`:'';
+function home(){const swB=apkBanner()+(S.swUpd?`<div class="card ota"><div class="row sp"><b>App update ready</b><button class="pri" style="min-height:34px;padding:0 12px;font-size:13px" id="swreload">Reload</button></div></div>`:'');
  const apkB=apkBanner();
  if(!printers.length)return swB+apkB+`<div class="card empty"><img src="logo-mark.png" alt="FusedCloud" style="width:120px;height:auto;margin:4px auto 0;display:block;filter:drop-shadow(0 8px 24px rgba(255,110,20,.3))"><h2 style="margin:10px 0 4px">Add your first printer</h2><p class="lbl">On the printer, open <b>Connect phone</b> in Fused OS and scan the code. Up to 3 phones can join each printer.</p>
   ${accCached()&&accCached().name?`<div class="row" style="gap:10px;margin:16px 0 0;text-align:left;flex-wrap:nowrap">${avatar(36)}<div class="lbl" style="font-size:13px">Printers will show <b>${esc(accCached().name)}</b>${accCached().user?' (@'+esc(accCached().user)+')':''} for this phone.</div></div>`:`${accOn()?`<button class="lnk" id="acct2" data-acc-open style="margin-top:6px">${ic('user')} Sign in (optional) to show your name and photo</button>`:''}<label class="lbl" style="display:block;text-align:left;margin:16px 0 4px">Your phone's name (shown on the printer)</label><input type="text" id="pname" maxlength="40" value="${esc(store.get('name',''))}" placeholder="e.g. Vignesh's Pixel">`}</div>`;
@@ -1162,7 +1265,7 @@ function printsTab(p){const F=S.files[p.id],viewer=S.role[p.id]==='viewer';if(!F
   ${qj.length?`<div class="col" style="margin-top:8px">${qj.map(j=>`<div class="row sp"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(j.filename||'').split('/').pop())}</span>${viewer?'':`<button class="danger" style="min-height:34px;padding:0 10px" data-qdel="${esc(j.job_id)}">Remove</button>`}</div>`).join('')}</div>`:'<p class="lbl" style="margin:6px 0 0">Queue is empty.</p>'}
   ${viewer?'':`<div class="grid2" style="margin-top:10px"><button class="pri" data-rpc="server.job_queue.start" ${qj.length?'':'disabled'}>${ic('play')} Start queue</button><button data-rpc="server.job_queue.pause">Pause queue</button></div>`}</div>`:'';
  return `${qCard}<div class="card"><div class="row" style="flex-wrap:nowrap"><input type="text" id="fq" placeholder="Search ${F.list.length} files" value="${esc(S.fq)}"><button class="ib" data-reload="files" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button></div>
- ${viewer?'':`<div class="grid2" style="margin-top:10px"><button id="upbtn">Upload G-code</button><button class="pri" id="upprint">${ic('play')} Upload &amp; Print</button></div><label class="sw" style="margin-top:6px"><span class="lbl">Run AI pre-flight check before print</span><input type="checkbox" id="prechk" ${S.preCheck?'checked':''}></label><input type="file" id="upfile" accept=".gcode,.g,.gco" hidden>`}
+ ${viewer?'':`<div class="grid2" style="margin-top:10px"><button id="upbtn">Upload G-code</button><button class="pri" id="upprint">${ic('play')} Upload &amp; Print</button></div><label class="sw" style="margin-top:6px"><span class="lbl">Check the plate with the camera before printing</span><input type="checkbox" id="prechk" ${S.preCheck?'checked':''}></label><input type="file" id="upfile" accept=".gcode,.g,.gco" hidden>`}
  <div style="margin-top:8px">${L.length?L.map(f=>{const k=p.id+'/'+f.path,m=(S.meta||{})[k];qThumb(p,f.path);return `<div class="fl" data-file="${esc(f.path)}">${S.thumbs[k]?`<img src="${S.thumbs[k]}" alt="">`:`<span class="ph">${ic('print')}</span>`}<div><b>${esc(f.path.split('/').pop())}</b><div class="lbl">${m&&m.estimated_time?fmtT(m.estimated_time)+' · ':''}${m&&m.filament_weight_total?Math.round(m.filament_weight_total)+' g · ':''}${new Date(f.modified*1000).toLocaleDateString()}</div></div><span class="lbl">›</span></div>`}).join(''):'<p class="lbl">No G-code files found.</p>'}</div></div>`}
 async function fileSheet(p,f){const k=p.id+'/'+f;await thumb(p,f);const m=(S.meta||{})[k]||{},ps=st(p.id,'print_stats','state'),busy=['printing','paused'].includes(ps),viewer=S.role[p.id]==='viewer';
  $('#ovl').innerHTML=`<div class="dlg"><div class="card">${S.thumbs[k]?`<img src="${S.thumbs[k]}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#04060c">`:''}<h3 style="margin:10px 0 4px;overflow-wrap:anywhere">${esc(f.split('/').pop())}</h3>
@@ -1170,7 +1273,7 @@ async function fileSheet(p,f){const k=p.id+'/'+f;await thumb(p,f);const m=(S.met
  <p class="lbl">${esc([m.slicer,m.filament_type,m.object_height?'height '+m.object_height+' mm':''].filter(Boolean).join(' · '))}</p>
  ${busy?'<p class="lbl">The printer is busy. You can add this to the print queue.</p>':''}<div class="grid2" style="margin-top:10px"><button id="dno">Close</button><button class="pri" id="dprint" ${busy||viewer?'disabled':''}>${ic('play')} Print</button></div>
  ${viewer?'':`<div class="grid2" style="margin-top:8px"><button id="dqueue">Add to queue</button><button class="danger" id="ddel">${ic('trash')} Delete</button></div>`}</div></div>`;
- $('#dno').onclick=()=>$('#ovl').innerHTML='';$('#dprint').onclick=async()=>{$('#ovl').innerHTML='';if(S.preCheck&&!await confirmDlg('Pre-Print Safety Check','Confirm build plate is clear, filament is loaded, and AI pre-flight should run before starting?','Run Pre-flight & Print',false))return;try{if(S.preCheck)await rpc(p,'printer.gcode.script',{script:'FUSED_GUARD_PREFLIGHT'}).catch(()=>{});await startPrint(p,f)}catch(e){toast(e.message,1)}};
+ $('#dno').onclick=()=>$('#ovl').innerHTML='';$('#dprint').onclick=async()=>{$('#ovl').innerHTML='';if(S.preCheck)rpc(p,'printer.gcode.script',{script:'FUSED_GUARD_PREFLIGHT'}).catch(()=>{});printSetup(p,f)};
  if($('#dqueue'))$('#dqueue').onclick=async()=>{$('#ovl').innerHTML='';try{await rpc(p,'server.job_queue.post_job',{filenames:[f]});toast('Added to queue');loadFiles(p,true)}catch(e){toast(e.message,1)}};
  if($('#ddel'))$('#ddel').onclick=async()=>{$('#ovl').innerHTML='';if(!await confirmDlg('Delete file?','Delete '+f+' from the printer?','Delete',true))return;try{await rpc(p,'server.files.delete_file',{path:f});toast('Deleted');loadFiles(p,true)}catch(e){toast(e.message,1)}}}
 async function loadHist(p,force){if(S.hist[p.id]&&!force)return;S.hist[p.id]={loading:true};paint();try{const [l,t]=await Promise.all([rpc(p,'server.history.list',{limit:30}),rpc(p,'server.history.totals').catch(()=>({}))]);S.hist[p.id]={jobs:l.jobs||[],tot:t.job_totals||{}}}catch(e){S.hist[p.id]={err:e.message}}paint()}
@@ -1233,7 +1336,7 @@ ${filCard(id,canEx)}
   ${hwHas(id,'gcode_macro LOAD_FILAMENT')||hwHas(id,'gcode_macro UNLOAD_FILAMENT')?`<div class="grid2" style="margin-top:8px">${hwHas(id,'gcode_macro LOAD_FILAMENT')?'<button data-g="LOAD_FILAMENT">Load filament</button>':''}${hwHas(id,'gcode_macro UNLOAD_FILAMENT')?'<button data-g="UNLOAD_FILAMENT">Unload filament</button>':''}</div>`:''}</div>
  ${hwHas(id,'gcode_macro FUSED_DRY')?`<div class="card"><div class="row sp"><b>Filament dryer</b><span class="lbl">${dry.left>0?`${dry.temp||0}°C · ${dry.left} min left`:'Off'}</span></div>
   <div class="chips" style="margin-top:8px">${[['PLA',50,4],['PETG',65,4],['ABS',80,4]].map(([n,t,h])=>`<button data-g="FUSED_DRY TEMP=${t} HOURS=${h}">${n} ${t}°/${h}h</button>`).join('')}<button data-g="FUSED_DRY_STOP">Stop</button></div>
-  <div class="grid3" style="margin-top:10px"><input type="number" id="dryt" placeholder="°C" value="55" inputmode="numeric"><input type="number" id="dryh" placeholder="Hours" value="4" inputmode="numeric"><button id="drygo">Dry</button></div></div>`:''}
+  <div class="grid3" style="margin-top:10px;align-items:end"><label class="fld">Temperature °C<input type="number" id="dryt" value="55" inputmode="numeric"></label><label class="fld">Hours<input type="number" id="dryh" value="4" inputmode="numeric"></label><button id="drygo" class="pri">Dry</button></div></div>`:''}
  ${toolsCard(p,curT)}
  ${fansCard(p)}${ledsCard(p)}${envCard}${pwrCard}
  <div class="card"><b>Print Speed &amp; Fan</b>
@@ -1724,7 +1827,7 @@ function calibSections(p){const cs=splitCards(calibPaged(p));if(cs.length<3)retu
 function printerView(){const p=cur();if(!p)return home();if(S.tab==='sys'){S.tab='live';S.sheet=S.sheet||'menu'}const body={live:liveTab,files:filesTab,history:histTab,ctrl:ctrlPaged,calib:calibSections}[S.tab]||liveTab;
  const ep=endpoint(p);
  const o=off(p.id),s_=pstate(p.id),img=store.get('photo.'+p.id,'')||((S.photo||{})[p.id]&&S.photo[p.id]!=='busy'?S.photo[p.id]:''),ini=(p.n||p.id).trim().slice(0,2).toUpperCase(),role=S.role[p.id]==='viewer'?'Watch only':'Owner';
- const head=`<div class="card"><div class="phead">${img?`<img class="pav" src="${img}" alt="">`:`<span class="pav">${esc(ini)}</span>`}<div style="flex:1;min-width:0"><div class="row sp" style="flex-wrap:nowrap;gap:8px"><span class="pn">${esc(p.n||p.id)}</span><span class="pill ${o?'':s_[0]}">${s_[1]}</span></div><div class="pm"><span class="tag"><span class="dot ${o?'off':''}"></span>${o?'Offline':p.demo?'Demo printer':ep.mode==='relay'?'Remote':'Wi-Fi'}</span><span class="tag">${role}</span>${st(p.id,'toolhead','extruder')&&String(st(p.id,'toolhead','extruder'))!=='extruder'?`<span class="tag">Tool ${esc(String(st(p.id,'toolhead','extruder')).replace('extruder','T')||'T0')}</span>`:''}<span class="tag">${temp(p.id,'extruder')} · ${temp(p.id,'heater_bed')}</span></div></div></div></div>`;
+ const head=`<div class="pstrip">${img?`<img class="pav" src="${img}" alt="">`:''}<span class="pill ${o?'':s_[0]}">${s_[1]}</span><span class="tag"><span class="dot ${o?'off':''}"></span>${o?'Offline':p.demo?'Demo printer':ep.mode==='relay'?'Remote':'Wi-Fi'}</span>${S.role[p.id]==='viewer'?'<span class="tag">Watch only</span>':''}${st(p.id,'toolhead','extruder')&&String(st(p.id,'toolhead','extruder'))!=='extruder'?`<span class="tag">Tool ${esc(String(st(p.id,'toolhead','extruder')).replace('extruder','T')||'T0')}</span>`:''}<span class="tag">${ic('temp')}${temp(p.id,'extruder')} · ${temp(p.id,'heater_bed')}</span></div>`;
  return head+tabs()+(o?`<div class="card offl"><div class="row" style="gap:10px"><span class="pulse" style="background:var(--er);animation:none"></span><div><b>${esc(p.n||p.id)} is offline</b><div class="lbl">Switched off or no network. Controls are locked. It reconnects and unlocks automatically when the printer is back.</div></div></div></div>`:'')+`<div class="${o?'locked':''}">${S.tab==='live'&&!o?'':''}${body(p)}</div>`}
 function render(){if(mustLogin()&&S.view!=='account'){S.view='account';S.sheet=null;S.qs=null;if(accOn())accInit()}
  if(S.cam&&(S.view!=='printer'||S.tab!=='live'||document.hidden))for(const k in S.cam)if(S.cam[k].live)camStop(k);$('#title').textContent=S.view==='printer'?pTitle(cur()):S.view==='account'?'Account':'FusedCloud';$('#back').hidden=S.view==='home'||mustLogin();$('#gear').hidden=S.view==='account';$('#fab').hidden=S.view!=='home'||printers.length>=20||mustLogin();{const av=$('#acct');if(av){av.hidden=S.view==='account'||!accOn();const h_=avatar(30);if(av._h!==h_){av._h=h_;av.innerHTML=h_}}}
@@ -1736,7 +1839,7 @@ function render(){if(mustLogin()&&S.view!=='account'){S.view='account';S.sheet=n
  try{paintSheet();paintQs()}catch(e){}
  let upAndPrint=false;const ub=$('#upbtn'),up=$('#upprint'),uf=$('#upfile');
  if(ub&&uf)ub.onclick=()=>{upAndPrint=false;uf.click()};if(up&&uf)up.onclick=()=>{upAndPrint=true;uf.click()};
- if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');S.up={name:f.name,size:f.size,pct:0,print:upAndPrint};upPaint();try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot},60000);S.up.pct=Math.round((i+1)/tot*100);upPaint()}S.up.done=true;upPaint();setTimeout(()=>{S.up=null;upPaint()},1600);if(upAndPrint)await startPrint(p,f.name);else loadFiles(p,true)}catch(e){S.up.err=e.message;upPaint();setTimeout(()=>{S.up=null;upPaint()},5000);raiseErr(errCode(e.message,'UP-102'),e.message)}};
+ if(uf)uf.onchange=async()=>{const f=uf.files[0],p=cur();if(!f||!p)return;if(f.size>12000000)return raiseErr('UP-101','','warn');S.up={name:f.name,size:f.size,pct:0,print:upAndPrint};upPaint();try{const buf=new Uint8Array(await f.arrayBuffer()),CH=300000,tot=Math.max(1,Math.ceil(buf.length/CH)),uid=Date.now().toString(36);for(let i=0;i<tot;i++){const sl=buf.subarray(i*CH,(i+1)*CH);let s='';for(let j=0;j<sl.length;j+=8192)s+=String.fromCharCode(...sl.subarray(j,j+8192));await rpc(p,'server.files.upload',{filename:f.name,content:btoa(s),upload_id:uid,chunk_idx:i,chunk_total:tot},60000);S.up.pct=Math.round((i+1)/tot*100);upPaint()}S.up.done=true;upPaint();setTimeout(()=>{S.up=null;upPaint()},1600);loadFiles(p,true);if(upAndPrint)printSetup(p,f.name)}catch(e){S.up.err=e.message;upPaint();setTimeout(()=>{S.up=null;upPaint()},5000);raiseErr(errCode(e.message,'UP-102'),e.message)}};
 }
 let pt=null;const paint=()=>{if(pt)return;pt=requestAnimationFrame(()=>{pt=null;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&/^(text|number|url|range)$/.test(ae.type))return;render()})};
 /* ---- live camera: 1) same Wi-Fi: the camera's own MJPEG stream (full resolution, ~0.1 s)
@@ -1844,7 +1947,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
  if(t.dataset.camsel!=null&&p){store.set('camSel.'+p.id,+t.dataset.camsel);store.set('camGrid.'+p.id,false);const c=S.cam[p.id];if(c&&c.mode==='lan'){c.url=camAbs(c,camSel(p.id),'stream');S.snap[p.id]=c.url}paint();snapLoop();camThumbs(p);return}
  if(t.dataset.camgrid!=null&&p){store.set('camGrid.'+p.id,!store.get('camGrid.'+p.id,false));paint();camThumbs(p);return}
  if(t.dataset.pact&&p){try{await pAct(p,t.dataset.pact)}catch(x){raiseErr(errCode(x.message,'FG-204'),x.message)}return}
- if(t.dataset.reprint&&p){const f=t.dataset.reprint;if(!await confirmDlg('Print again?',f.split('/').pop()+' starts now. Make sure the build plate is clear.','Start print','', 'play'))return;try{await startPrint(p,f)}catch(x){raiseErr(errCode(x.message,'UP-103'),x.message)}return}
+ if(t.dataset.reprint&&p){printSetup(p,t.dataset.reprint);return}
  if(t.dataset.camq&&p){store.set('camQ',t.dataset.camq);const c=S.cam[p.id];if(c&&c.mode==='lan'&&t.dataset.camq==='eco'){c.mode=null;store.set('camLan',false)}else if(t.dataset.camq!=='eco')store.set('camLan',true);paint();snapLoop();return}
  if(t.dataset.camfs!==undefined){const f=document.createElement('div');f.className='camfs';f.innerHTML=`<img src="${t.src}" alt="Live camera">`;document.body.appendChild(f);const im=f.firstChild,iv=setInterval(()=>{const c=$('#camimg');if(!document.body.contains(f))return clearInterval(iv);if(c&&im.src!==c.src)im.src=c.src},50);f.onclick=()=>{f.remove();clearInterval(iv)};if(f.requestFullscreen)f.requestFullscreen().catch(()=>{});return}
  if(t.dataset.zoom!==undefined){$('#ovl').innerHTML=`<div class="dlg" data-zclose style="background:rgba(0,0,0,.9)"><img src="${t.src}" alt="" style="max-width:100%;max-height:90vh;border-radius:12px"></div>`;$('#ovl').firstChild.onclick=()=>$('#ovl').innerHTML='';return}
@@ -1923,6 +2026,73 @@ const fromLink=()=>{if(location.hash.startsWith('#pair=')){const t=decodeURIComp
 if(window.FUSED_DEMO||/[?&]demo\b/.test(location.search)){demoAdd(false);setTimeout(()=>go('printer','DEMO-PRINTER'),300)}
 S.zstep=store.get('zstep',0.01);S.zPending=store.get('zPending',{});try{const c=store.get('statusCache',{});for(const k in c)if(!S.status[k]&&Date.now()-c[k].t<7*864e5){S.status[k]=c[k].d;(S.stale=S.stale||{})[k]=c[k].t}}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkApkUpd(false)});   /* coming back to the app is the moment to look */
+/* ===================== Print setup (before every print): checks, filament, layer range, options ===================== */
+const APP_SPEED=[['Silent',50],['Normal',100],['Sport',150],['Ludicrous',170]];
+const rng=pid=>st(pid,'gcode_macro _FUSED_RANGE','scan');
+const hasRange=pid=>!!(S.status[pid]&&S.status[pid]['gcode_macro _FUSED_RANGE']);
+const apSpool=(pid,t)=>{const sp=st(pid,'gcode_macro _FUSED_TOOLS','spools')||{};return sp[t]||sp['T'+t]||sp[String(t)]||null};
+const apHex=c=>{c=String(c||'').trim();return /^#?[0-9a-f]{6}/i.test(c)?'#'+c.replace('#','').slice(0,6):''};
+function apChecks(pid,sc){const c=[],add=(l,t,d)=>c.push({l,t,d});if(!sc||!sc.n)return c;
+ const T=toolList(pid),have=T?T.length:1,lo=st(pid,'toolhead','axis_minimum')||[0,0,0],hi=st(pid,'toolhead','axis_maximum')||[0,0,0];
+ for(const [i,t] of (sc.tools||[0]).entries()){if(t>=Math.max(1,have)&&have>0&&T){add('err',`T${t} is in the file, but this printer has ${have} tool${have>1?'s':''}`,'Re-slice for this printer.');continue}
+  const want=(sc.type||[])[i],sp=apSpool(pid,t);if(want&&sp&&sp.type&&String(sp.type).toUpperCase()!==String(want).toUpperCase())add('warn',`T${t}: needs ${want}, ${sp.type} is loaded`,'Load the right filament or update the spool type.')}
+ if(sc.bounds&&hi[0]){const [x0,y0,x1,y1]=sc.bounds;if(x0<lo[0]-.5||y0<lo[1]-.5||x1>hi[0]+.5||y1>hi[1]+.5)add('err','The print goes outside the bed',`Needs X${x0}–${x1}, Y${y0}–${y1}; the bed is ${hi[0]-lo[0]} × ${hi[1]-lo[1]} mm.`)}
+ if(sc.max_z&&hi[2]&&sc.max_z>hi[2])add('err',`Too tall: ${sc.max_z} mm (max ${hi[2]} mm)`,'Use "Print a section" to split it.');
+ if(!(sc.objects||[]).length)add('info','Objects are not labelled','To skip a failed object later, turn on "Label objects" in the slicer.');
+ if(st(pid,'gcode_macro _FUSED_GUARD','enabled')===false)add('info','AI Guard is off','Turn it on below to watch this print.');
+ return c}
+function apSide(sc,a,b,mode){const z=sc?.z||[],n=z.length,top=z[n-1]||1,H=120,W=90,y=v=>H-5-(v/top)*(H-12),ya=a>1?y(z[a-2]):H-5,yb=y(z[b-1]??top),kh=Math.max(3,ya-yb),cut=mode==='cut';
+ return `<svg viewBox="0 0 ${cut?W*2+26:W} ${H}" class="ap-side" aria-hidden="true"><rect x="8" y="${y(top)}" width="${W-16}" height="${H-5-y(top)}" rx="4" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.14)"/>
+  ${mode==='resume'&&a>1?`<rect x="8" y="${ya}" width="${W-16}" height="${H-5-ya}" rx="3" fill="rgba(255,255,255,.22)"/>`:''}<rect x="8" y="${yb}" width="${W-16}" height="${kh}" rx="3" fill="color-mix(in srgb,var(--ac) 60%,transparent)" stroke="var(--ac)"/>
+  <line x1="2" x2="${W-2}" y1="${H-5}" y2="${H-5}" stroke="var(--mu)" stroke-width="2"/>${cut?`<path d="M${W+3} ${H/2}h12" stroke="var(--mu)" stroke-width="2"/><path d="M${W+15} ${H/2-4}l6 4-6 4z" fill="var(--mu)"/><rect x="${W+26}" y="${H-5-kh}" width="${W-16}" height="${kh}" rx="3" fill="color-mix(in srgb,var(--ac) 60%,transparent)" stroke="var(--ac)"/><line x1="${W+20}" x2="${W*2+24}" y1="${H-5}" y2="${H-5}" stroke="var(--mu)" stroke-width="2"/>`:''}</svg>`}
+function apView(){const P=S.pp;if(!P)return '';const p=printers.find(x=>x.id===P.pid);if(!p)return '';const pid=p.id,k=pid+'/'+P.f,m=(S.meta||{})[k]||{},sc=P.sc,n=sc?.n||0,a=Math.min(P.a||1,n||1),b=Math.min(P.b||n,n||1),rangeOn=P.mode!=='all',frac=rangeOn&&n?(b-a+1)/n:1;
+ const chk=apChecks(pid,sc),bad=chk.filter(x=>x.l==='err').length,warn=chk.filter(x=>x.l==='warn').length,z=i=>sc?.z?.[i-1]??0,gOn=st(pid,'gcode_macro _FUSED_GUARD','enabled');
+ return `<div class="ap-sheet" role="dialog" aria-modal="true" aria-label="Print setup"><div class="ap-grab"></div>
+ <div class="ap-head">${S.thumbs[k]?`<img src="${S.thumbs[k]}" alt="">`:`<span class="ap-ph">${ic('print')}</span>`}<div class="ap-ht"><span class="lbl">Print on ${esc(pTitle(p))}</span><h2>${esc(P.f.split('/').pop())}</h2>
+  <div class="ap-facts">${m.estimated_time?`<span>${fmtT(m.estimated_time*frac)}</span>`:''}${m.filament_weight_total?`<span>${Math.round(m.filament_weight_total*frac)} g</span>`:m.filament_total?`<span>${(m.filament_total*frac/1000).toFixed(1)} m</span>`:''}${n?`<span>${rangeOn?`${b-a+1}/${n}`:n} layers</span>`:''}</div></div>
+  <button class="ib" data-ap="close" aria-label="Close">${ic('x')}</button></div>
+ <div class="ap-body">
+ ${!sc?`<div class="ap-sec ap-note">${hasRange(pid)?'<span class="ap-spin"></span> Reading the file…':'Update Fused OS on the printer for file checks and layer ranges. You can still print.'}</div>`:sc.err?`<div class="ap-sec ap-note">Couldn't read the file (${esc(sc.err)}). You can still print it.</div>`:''}
+ ${sc&&sc.n&&(sc.tools||[]).length?`<div class="ap-sec"><h3>Filament</h3><div class="ap-tools">${sc.tools.map((t,i)=>{const sp=apSpool(pid,t),want=(sc.type||[])[i],ok=!want||!sp||!sp.type||String(sp.type).toUpperCase()===String(want).toUpperCase();return `<div class="ap-tool ${sp&&sp.type?ok?'ok':'bad':''}"><i style="background:${apHex((sc.colour||[])[i])||'#555'}"></i><b>T${t}</b><span>${esc(want||'?')}</span><small>${sp&&sp.type?(ok?'✓ ':'⚠ ')+esc(sp.type):'—'}</small></div>`}).join('')}</div></div>`:''}
+ ${sc&&sc.n?`<div class="ap-sec"><h3>Checks <span class="ap-sum ${bad?'err':warn?'warn':'ok'}">${bad?bad+' to fix':warn?warn+' to look at':'All good'}</span></h3>${chk.length?chk.map(c=>`<div class="ap-chk ${c.l}"><span class="ap-ci">${c.l==='err'?'✕':c.l==='warn'?'!':'i'}</span><div><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</div></div>`).join(''):'<div class="ap-chk ok"><span class="ap-ci">✓</span><div><b>Fits the bed and matches the loaded filament</b></div></div>'}</div>`:''}
+ ${sc&&n>1?`<div class="ap-sec"><h3>What to print</h3><div class="ap-seg">${[['all','Whole'],['resume','Continue'],['cut','Section']].map(([k,t])=>`<button data-ap="mode" data-m="${k}" class="${P.mode===k?'on':''}">${t}</button>`).join('')}</div>
+  <p class="ap-hint">${P.mode==='resume'?'The part is still on the plate. Printing continues on top of it from the chosen layer; the nozzle lifts before it moves, so it never hits the part.':P.mode==='cut'?'Only these layers print, as a new piece on an empty plate. Its first layer prints slower so it sticks.':'Every layer, as sliced.'}</p>
+  ${rangeOn?`<div class="ap-range">${apSide(sc,a,b,P.mode)}<div class="ap-sl"><label><span>${P.mode==='resume'?'Continue from':'From'} layer <b>${a}</b></span><small>Z ${z(a).toFixed(2)}</small><input type="range" min="1" max="${n}" value="${a}" data-apr="a" aria-label="From layer"></label>
+   <label><span>Stop after layer <b>${b}</b></span><small>Z ${z(b).toFixed(2)}${b===n?' · end':''}</small><input type="range" min="1" max="${n}" value="${b}" data-apr="b" aria-label="Stop after layer"></label>
+   <div class="ap-steps"><button data-ap="step" data-k="a" data-d="-1">−</button><button data-ap="step" data-k="a" data-d="1">+</button><small>${b-a+1} layers</small><button data-ap="step" data-k="b" data-d="-1">−</button><button data-ap="step" data-k="b" data-d="1">+</button></div></div></div>`:''}</div>`:''}
+ <div class="ap-sec"><h3>Options</h3><div class="ap-seg ap-spd">${APP_SPEED.map(([t,v])=>`<button data-ap="spd" data-sv="${v}" class="${P.speed===v?'on':''}">${t}<small>${v}%</small></button>`).join('')}</div>
+  ${gOn!==undefined?`<label class="sw"><span><b>AI Guard</b><br><span class="lbl">Watches the print and pauses on a failure</span></span><input type="checkbox" data-ap-ck="ai" ${P.ai?'checked':''}></label>`:''}
+  <label class="sw" style="border:0"><span><b>The plate is clean and empty</b>${P.mode==='resume'?'<br><span class="lbl">Apart from the part to continue</span>':''}</span><input type="checkbox" data-ap-ck="plate" ${P.plate?'checked':''}></label></div>
+ </div>
+ <div class="ap-foot"><button data-ap="close">Cancel</button><button class="pri" data-ap="go" ${!P.plate||P.busy?'disabled':''}>${P.busy?'<span class="ap-spin"></span> Starting…':ic('play')+(rangeOn?` Print ${a}–${b}`:' Start print')}</button></div></div>`}
+function apPaint(){const o=$('#ovl');if(!S.pp){return}let el=document.getElementById('apov');if(!el){o.innerHTML='<div class="ap-ov" id="apov"></div>';el=document.getElementById('apov')}const sy=el.querySelector('.ap-body')?.scrollTop||0;el.innerHTML=apView();const bd=el.querySelector('.ap-body');if(bd)bd.scrollTop=sy}
+async function printSetup(p,f){const busy=['printing','paused'].includes(st(p.id,'print_stats','state'));if(busy){toast('The printer is busy');return}
+ const L=st(p.id,'print_stats','info')||{},fail=st(p.id,'print_stats','filename')===f&&['error','cancelled'].includes(st(p.id,'print_stats','state'))?L.current_layer:null;
+ const sf=Math.round((st(p.id,'gcode_move','speed_factor')||1)*100);
+ S.pp={pid:p.id,f,mode:'all',a:1,b:0,speed:[50,100,150,170].includes(sf)?sf:100,ai:st(p.id,'gcode_macro _FUSED_GUARD','enabled')!==false,plate:false,sc:null,fail};
+ thumb(p,f).then(()=>S.pp&&apPaint()).catch(()=>{});apPaint();
+ if(!hasRange(p.id))return;const s0=rng(p.id);if(s0&&s0.file===f&&s0.n){S.pp.sc=s0;S.pp.b=s0.n;apPaint();return}
+ const t0=Date.now();rpc(p,'printer.gcode.script',{script:`FUSED_RANGE_SCAN FILE="${f.replace(/"/g,'')}"`}).catch(()=>{});
+ const w=setInterval(()=>{const P=S.pp;if(!P||P.f!==f||!document.getElementById('apov')){clearInterval(w);return}const sc=rng(p.id),er=st(p.id,'gcode_macro _FUSED_RANGE','error');
+  if(sc&&sc.file===f&&sc.n!=null){P.sc=sc;P.b=sc.n;clearInterval(w);apPaint()}else if(er&&er.t*1000>t0-2000){clearInterval(w);P.sc={n:0,err:er.msg};apPaint()}else if(Date.now()-t0>90000){clearInterval(w);P.sc={n:0,err:'no answer from the printer'};apPaint()}},500)}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-ap]');if(!t||!S.pp)return;e.stopPropagation();const P=S.pp,n=P.sc?.n||1,act=t.dataset.ap;
+ if(act==='close'){S.pp=null;$('#ovl').innerHTML='';return}
+ if(act==='mode'){P.mode=t.dataset.m;if(P.mode==='resume'){P.a=P.fail||Math.max(1,Math.round(n/2));P.b=n}else if(P.mode==='cut'){P.a=P.a>1?P.a:Math.max(1,Math.round(n/2));P.b=n}}
+ if(act==='spd')P.speed=+t.dataset.sv;
+ if(act==='step'){const k=t.dataset.k;P[k]=Math.max(1,Math.min(n,(P[k]||1)+ +t.dataset.d));if(P.a>P.b){if(k==='a')P.b=P.a;else P.a=P.b}}
+ if(act==='go'){const p=printers.find(x=>x.id===P.pid);if(!p||P.busy)return;const bad=apChecks(p.id,P.sc).filter(x=>x.l==='err');
+  if(bad.length&&!await confirmDlg('Start anyway?',bad.map(x=>x.t).join('. ')+'.','Start anyway',true))return;
+  P.busy=true;apPaint();const pre=[`M220 S${P.speed}`];if((st(p.id,'gcode_macro _FUSED_GUARD','enabled')!==false)!==P.ai)pre.push(`SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=enabled VALUE=${P.ai?'True':'False'}`);
+  try{await rpc(p,'printer.gcode.script',{script:pre.join('\n')}).catch(()=>{});
+   if(P.mode==='all'){S.pp=null;$('#ovl').innerHTML='';await startPrint(p,P.f)}
+   else{const f=P.f,a=P.a,b=P.b,m=P.mode;S.pp=null;$('#ovl').innerHTML='';S.starting={pid:p.id,f,t:Date.now()};S.tab='live';paint();await rpc(p,'printer.gcode.script',{script:`FUSED_PRINT_RANGE FILE="${f.replace(/"/g,'')}" FROM=${a} TO=${b} MODE=${m} START=1`});toast(`Printing layers ${a}–${b}`)}}
+  catch(err){if(S.pp){S.pp.busy=false;apPaint()}S.starting=null;paint();toast(err.message,1)}return}
+ apPaint()},true);
+document.addEventListener('change',e=>{const t=e.target;if(!S.pp)return;if(t.dataset.apCk){S.pp[t.dataset.apCk]=t.checked;apPaint()}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.apr;if(!k||!S.pp||!S.pp.sc)return;const P=S.pp,v=+t.value;P[k]=v;if(k==='a'&&P.b<v)P.b=v;if(k==='b'&&P.a>v)P.a=v;
+ const l=t.closest('label');if(l){l.querySelector('b').textContent=v;l.querySelector('small').textContent='Z '+(P.sc.z[v-1]||0).toFixed(2)+(k==='b'&&v===P.sc.n?' · end':'')}const sv=document.querySelector('#apov .ap-side');if(sv)sv.outerHTML=apSide(P.sc,P.a,P.b,P.mode);const lc=document.querySelector('#apov .ap-steps small');if(lc)lc.textContent=(P.b-P.a+1)+' layers'});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.apr&&S.pp)apPaint()});
+
 printers.forEach(conn);render();if(accCached())setTimeout(accInit,1500);setTimeout(()=>{runStartupTest(false);checkApkUpd(false)},400);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const nw=r.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){S.swUpd=r;paint()}})})}).catch(()=>{});
 </script>

@@ -110,7 +110,8 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
           "exclude_object": ["objects", "excluded_objects", "current_object"],
           "fan": ["speed"], "gcode_move": ["speed_factor", "extrude_factor", "homing_origin"], "gcode_macro _FUSED_WATCH": ["events", "heaters", "drivers"],
           "gcode_macro _FUSED_MAINT": ["usage", "tasks", "due"],
-          "gcode_macro _FUSED_LED": ["brightness", "lights_off"]}
+          "gcode_macro _FUSED_LED": ["brightness", "lights_off"],
+          "gcode_macro _FUSED_RANGE": ["state", "scan", "built", "error"]}
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning",

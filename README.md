@@ -495,6 +495,22 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.19.0 - Print setup before every print, print a layer range, new app look
+
+- **Print setup screen (Fused OS and the app).** Every print start (file list, file details, Print again, Upload & print) opens one screen first:
+  - the file: thumbnail, time, filament, layers, height, slicer
+  - **Filament per tool**: what the file needs (type, colour, temperature, length) against what is loaded; a mismatch is flagged
+  - **Checks**: tools the printer doesn't have, fits the bed, height, hotend and bed temperature limits, nozzle size, acceleration, labelled objects, AI Guard, self-test due
+  - **What to print**: whole print, *Continue on the part* or *Print a section* (below)
+  - **Options**: speed mode (Silent 50 %, Normal, Sport 150 %, Ludicrous 170 %), AI Guard, timelapse, and "the plate is clean" must be ticked to start
+- **Print a layer range** (`guard/fused_range.py`, `klipper/fused_range.cfg`). A new file is written to `gcodes/fused_range/`; the original is untouched.
+  - *Continue on the part*: after a failed or stopped print, continue on the part still on the plate from any layer. The start G-code runs as usual, then the nozzle goes **up above the part before it moves sideways**, and the tool, every tool's temperature, fan, speed/flow, pressure advance and acceleration are put back as they were at that layer.
+  - *Print a section* ("Z cut"): print layers A–B as a new piece on an empty plate. Every height is moved down so layer A prints as the first layer, at half speed for adhesion. Test the top of a tall model, reprint a broken part, or split a model that is too tall.
+  - *Stop after layer B* works with both; the slicer's end G-code still runs.
+  - Layers are found from `SET_PRINT_STATS_INFO`, `;LAYER_CHANGE`/`;Z:` (Orca, Prusa, Bambu), `;LAYER:` (Cura), or from Z moves for any other file. Console: `FUSED_PRINT_RANGE FILE=part.gcode FROM=120 TO=200 MODE=resume|cut`.
+  - Tests: `tests/test_range.py` (Orca with absolute and relative E and a toolchanger, Cura, plain G-code; a simulated run checks the nozzle never moves sideways below the part).
+- **FusedCloud app, new look.** One calm surface colour and border, readable numbers, toggles for every switch, solid bottom bar, labelled fields. Fixed: the camera quality control stretched into a tall bar over the picture; the printer name was shown twice; "App update available" covered every page (it is now a card on the home screen); background reads such as the print queue no longer pop up "FG-306 Not available".
+
 ## v0.18.0 - Connect display: pair touch-screen panels by access code
 - **Connect phone → Display** (new tab next to Phone): *Show access code* gives a one-time code like `K7Q2-M9PD`. Type it on the touch panel (Home → Klipper / Fused OS → *Pair Fused OS printer*). **No IP address needed**: the panel finds the printer by its permanent printer ID over mDNS, and finds it again by itself when the printer's IP changes.
 - The **Displays** list shows every paired panel: name, **display ID** (`TP-xxxx-xxxx`), **MAC address**, **IP address**, **Wi-Fi name and signal**, firmware, board, paired date, last seen and online state, with **Rename** and **Remove**. Removing a display cuts it off on its next request.
