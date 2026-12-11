@@ -267,6 +267,8 @@ Fused Touch replaces KlipperScreen and HelixScreen. It is a full-screen, finger-
    The layout switches between landscape and portrait by itself.
 4. Check it with `~/fused-os/scripts/kiosk.sh --status`. To go back, run `kiosk.sh --remove`, then re-enable KlipperScreen if you want it.
 
+`kiosk.sh` also installs the Fused boot animation (Plymouth), so the printer shows the Fused logo instead of Linux boot text from power-on until the touchscreen appears. To keep the boot text, use `kiosk.sh --no-splash`; to undo it, run `bootsplash.sh --remove`. To preview it on the screen, run `bootsplash.sh --preview`.
+
 Settings are kept in `/etc/default/fused-touch`, so updates never reset them. Any phone, tablet or browser can also open `http://fused.local/?touch=1`. The dashboard has a switch under Settings › Touchscreen mode.
 
 ### Updates (OTA)
@@ -569,6 +571,22 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.22.0 - Bambu-style Home, keypad, boot animation
+- **Bambu Lab-style Home** on Fused Touch:
+  - large camera (or model) with the print name, progress, layer and time left on top of it
+  - big tiles for nozzle, bed, chamber, part fan, light and speed (or Home)
+  - Pause/Stop/Skip, or Print/Load/Calibrate when idle
+  - the filament strip (unit gates, tools or the Spoolman spool) along the bottom
+- **Quick set and number keypad.** Tap a temperature tile for ±5/±10, Off and material presets. Tap the big number to type an exact value. The keypad also works for fan %, speed % and flow %, and is limited to each heater's `max_temp`.
+- **Boot animation** (`scripts/bootsplash.sh`, installed by `kiosk.sh`). The Raspberry Pi rainbow and scrolling boot text are replaced by the Fused logo, a spinning ring and a progress bar. The screen's own starting page uses the same look, so boot → Fused Touch is seamless. Undo with `bootsplash.sh --remove`; keep the boot text with `kiosk.sh --no-splash`.
+- More HelixScreen features:
+  - light/dark theme and sound alerts (print done, error, filament out, paused)
+  - clock screensaver with print progress
+  - LED colour presets
+  - 2D bed-mesh heat map with flatness
+  - console with quick commands
+  - timelapse switch
 
 ## v0.21.1 - Fused Touch portrait fix
 - On narrow portrait screens (for example a BTT PI TFT50 turned to 480×800) the print stats show as 2×2 instead of a squeezed row of four.

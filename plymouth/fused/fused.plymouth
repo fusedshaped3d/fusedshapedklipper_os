@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Fused OS
+Description=PHEONIXLOGOS 3D Fused OS boot animation
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/fused
+ScriptFile=/usr/share/plymouth/themes/fused/fused.script

@@ -7,6 +7,7 @@
 #   ./kiosk.sh --rotate 90        turn the screen and its touch input: 0, 90, 180 or 270
 #   ./kiosk.sh --output HDMI-A-1  pick the display when several are connected (default: the first one)
 #   ./kiosk.sh --url http://...   show another printer (default: this one)
+#   ./kiosk.sh --no-splash        keep the normal Raspberry Pi boot text (default: Fused boot animation)
 #   ./kiosk.sh --status           show what is set and whether it runs
 #   ./kiosk.sh --remove           stop and remove it (KlipperScreen can be enabled again)
 #
@@ -16,6 +17,7 @@ CONF=/etc/default/fused-touch
 [ -f "$CONF" ] && . "$CONF"
 ROT=${FT_ROTATE:-0}; OUT=${FT_OUTPUT:-}; URL=${FT_URL:-http://localhost/?touch=1}
 while [ $# -gt 0 ]; do case "$1" in
+  --no-splash) NOSPLASH=1;;
   --rotate) ROT="$2"; shift;; --output) OUT="$2"; shift;; --url) URL="$2"; shift;;
   --status) cat "$CONF" 2>/dev/null; systemctl --no-pager status fused-touch.service | head -5; exit 0;;
   --remove) sudo systemctl disable --now fused-touch.service fused-kiosk.service 2>/dev/null || true
@@ -50,7 +52,7 @@ sudo tee /usr/local/bin/fused-touch-session >/dev/null <<'EOF'
 OUT=${FT_OUTPUT:-$(wlr-randr 2>/dev/null | awk '/^[A-Za-z]/{print $1; exit}')}
 [ -n "$OUT" ] && [ "${FT_ROTATE:-0}" != 0 ] && wlr-randr --output "$OUT" --transform "$FT_ROTATE" || true
 # wait for the printer's web server so the screen never shows a browser error page
-for i in $(seq 60); do curl -fs -o /dev/null "${FT_URL%%\?*}" && break; sleep 1; done
+for i in $(seq 30); do curl -fs -o /dev/null "${FT_URL%%\?*}" && break; sleep 0.5; done
 exec "$(command -v chromium || command -v chromium-browser)" --kiosk --app="$FT_URL" \
   --ozone-platform=wayland --touch-events=enabled --disable-pinch --overscroll-history-navigation=0 \
   --noerrdialogs --disable-infobars --disable-session-crashed-bubble --hide-crash-restore-bubble \
@@ -63,7 +65,7 @@ sudo chmod +x /usr/local/bin/fused-touch-session
 sudo tee /etc/systemd/system/fused-touch.service >/dev/null <<UNIT
 [Unit]
 Description=Fused Touch (printer touchscreen)
-After=network-online.target moonraker.service nginx.service seatd.service systemd-user-sessions.service
+After=network-online.target moonraker.service nginx.service seatd.service systemd-user-sessions.service plymouth-start.service
 Wants=seatd.service
 Conflicts=getty@tty7.service
 [Service]
@@ -73,6 +75,7 @@ TTYPath=/dev/tty7
 StandardInput=tty
 Environment=XDG_RUNTIME_DIR=/run/user/$(id -u)
 Environment=WLR_LIBINPUT_NO_DEVICES=1
+ExecStartPre=-/usr/bin/plymouth quit --retain-splash
 ExecStart=/usr/bin/cage -s -d -- /usr/local/bin/fused-touch-session
 Restart=always
 RestartSec=3
@@ -85,5 +88,6 @@ sudo systemctl set-default graphical.target >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable fused-touch.service >/dev/null
 sudo systemctl restart fused-touch.service
+[ "$NOSPLASH" = 1 ] || "$(dirname "$0")/bootsplash.sh"
 echo "== Fused Touch is on. Rotation $ROT°, output ${OUT:-auto}, $URL"
 echo "   Size, sleep and other screen options: on the screen under More › Screen."

@@ -1,0 +1,38 @@
+# Fused OS boot animation: logo, spinning orange ring, progress bar. Sizes follow the screen.
+Window.SetBackgroundTopColor(0.04, 0.05, 0.07);
+Window.SetBackgroundBottomColor(0.02, 0.02, 0.03);
+W = Window.GetWidth(); H = Window.GetHeight();
+side = W; if (H < W) side = H;
+ls = Math.Int(side * 0.30);
+logo = Image("logo.png").Scale(ls, ls);
+logo_s = Sprite(logo); logo_s.SetX(W / 2 - ls / 2); logo_s.SetY(H / 2 - ls / 2 - side * 0.06); logo_s.SetZ(2);
+rs = Math.Int(ls * 1.55);
+ring = Image("ring.png").Scale(rs, rs);
+ring_s = Sprite(); ring_s.SetZ(1);
+title = Image.Text("FUSED OS", 0.93, 0.94, 0.97, 1, "Sans Bold 18");
+title_s = Sprite(title); title_s.SetX(W / 2 - title.GetWidth() / 2); title_s.SetY(H / 2 + rs / 2 - side * 0.02);
+bw = Math.Int(side * 0.5);
+bar_bg = Image("bar_bg.png").Scale(bw, 6); bar_bg_s = Sprite(bar_bg);
+bar_bg_s.SetX(W / 2 - bw / 2); bar_bg_s.SetY(H - side * 0.12);
+bar_img = Image("bar.png"); bar_s = Sprite(); bar_s.SetX(W / 2 - bw / 2); bar_s.SetY(H - side * 0.12); bar_s.SetZ(3);
+angle = 0; t = 0; progress = 0;
+fun refresh() {
+  angle += 0.07; t += 0.04;
+  r = ring.Rotate(angle);
+  ring_s.SetImage(r);
+  ring_s.SetX(W / 2 - r.GetWidth() / 2); ring_s.SetY(H / 2 - side * 0.06 - r.GetHeight() / 2);
+  logo_s.SetOpacity(0.82 + 0.18 * Math.Sin(t));
+  pw = Math.Int(bw * progress); if (pw < 2) pw = 2;
+  bar_s.SetImage(bar_img.Scale(pw, 6));
+}
+Plymouth.SetRefreshFunction(refresh);
+fun boot_progress(duration, p) { if (p > progress) progress = p; }
+Plymouth.SetBootProgressFunction(boot_progress);
+# messages and password prompts stay hidden except a one-line status
+msg_s = Sprite(); msg_s.SetZ(4);
+fun show_msg(text) { m = Image.Text(text, 0.6, 0.64, 0.72, 1, "Sans 11"); msg_s.SetImage(m); msg_s.SetX(W / 2 - m.GetWidth() / 2); msg_s.SetY(H - side * 0.08); }
+fun status_cb(s) { }
+Plymouth.SetUpdateStatusFunction(status_cb);
+Plymouth.SetDisplayMessageFunction(show_msg);
+fun quit_cb() { progress = 1; refresh(); }
+Plymouth.SetQuitFunction(quit_cb);

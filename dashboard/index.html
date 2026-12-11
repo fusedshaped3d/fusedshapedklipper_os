@@ -3722,6 +3722,60 @@ body.ft #askm button{min-height:56px;min-width:120px;font-size:17px;padding:0 20
 .ft-wnav{margin-top:calc(var(--u)*1.2);position:sticky;bottom:calc(var(--u)*-1.1);padding:calc(var(--u)*.8) 0;background:var(--bg)}
 .ft-2col{grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*22),1fr))}
 .ft-graph svg{width:100%;height:calc(var(--u)*9);display:block;margin-top:calc(var(--u)*.5)}.ft-legend{display:flex;gap:calc(var(--u)*.8);flex-wrap:wrap;font-size:.75em;color:var(--mu)}.ft-legend i{display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+/* Bambu-style home */
+.ft-bambu{display:grid;gap:calc(var(--u)*1);grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100%}
+#ft.port .ft-bambu{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto}
+.ft-bm{min-height:calc(var(--u)*16)}#ft.port .ft-bm{aspect-ratio:16/10}
+.ft-idle{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:calc(var(--u)*.6);color:var(--mu)}
+.ft-ov2{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:calc(var(--u)*1) calc(var(--u)*1.2);background:linear-gradient(transparent,rgba(0,0,0,.85) 35%);color:#fff;display:grid;gap:calc(var(--u)*.5)}
+.ft-ovr{display:flex;justify-content:space-between;gap:calc(var(--u)*.8);font-size:.85em;color:#cfd6e4}.ft-ovr b{color:#fff;font-size:1.25em}
+.ft-bside{display:grid;gap:calc(var(--u)*.8);align-content:start;min-width:0;overflow-y:auto;scrollbar-width:none}
+.ft-btiles{display:grid;gap:calc(var(--u)*.7);grid-template-columns:repeat(2,1fr)}#ft.port .ft-btiles{grid-template-columns:repeat(3,1fr)}
+.ft-bt{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:calc(var(--u)*.6);padding:calc(var(--u)*.9) calc(var(--u)*1);border-radius:calc(var(--u)*1.3);border:1px solid var(--ln);background:rgba(255,255,255,.05);color:inherit;font:inherit;text-align:left;min-height:calc(var(--u)*6.2);overflow:hidden}
+.ft-bt svg.ic{grid-row:1/3;width:1.6em;height:1.6em;color:var(--mu)}.ft-bt.on svg.ic{color:var(--ac)}
+.ft-bv{font-size:1.55em;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}.ft-bv small{font-size:.6em;font-weight:600;color:var(--mu)}
+.ft-bl{font-size:.72em;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-heat{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,var(--ac),transparent);background-size:50% 100%;animation:ftheat 1.2s linear infinite}@keyframes ftheat{from{background-position:-50% 0}to{background-position:150% 0}}
+.ft-bacts{display:flex;gap:calc(var(--u)*.6)}.ft-bacts .ft-btn{flex:1;padding:0 calc(var(--u)*.6)}
+.ft-strip{grid-column:1/-1;display:flex;gap:calc(var(--u)*.5);overflow-x:auto;scrollbar-width:none;padding:calc(var(--u)*.6);border-radius:calc(var(--u)*1.3);background:rgba(255,255,255,.04);border:1px solid var(--ln)}
+.ft-sl{flex:1 0 calc(var(--u)*7.2);display:grid;justify-items:center;gap:calc(var(--u)*.15);padding:calc(var(--u)*.5) calc(var(--u)*.3);border-radius:calc(var(--u)*1);border:2px solid transparent;background:transparent;color:inherit;font:inherit;min-height:calc(var(--u)*6.4)}
+.ft-sl i{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8);border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}.ft-sl b{font-size:.78em}.ft-sl small{font-size:.65em;color:var(--mu);white-space:nowrap}
+.ft-sl.act{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+@media (prefers-reduced-motion:reduce){.ft-heat{animation:none}}
+/* bed mesh, console */
+.ft-mesh{display:grid;gap:2px;border-radius:calc(var(--u)*.8);overflow:hidden}.ft-mesh span{aspect-ratio:1.4;display:grid;place-items:center;font-size:.62em;font-weight:700;color:#0b0d12;font-variant-numeric:tabular-nums}
+.ft-con{font-family:ui-monospace,monospace;font-size:.72em;background:#05070b;border:1px solid var(--ln);border-radius:calc(var(--u)*1);padding:calc(var(--u)*.8);max-height:calc(100vh - var(--u)*30);overflow-y:auto;display:flex;flex-direction:column-reverse}
+.ft-con div{white-space:pre-wrap;overflow-wrap:anywhere}.ft-con .out{color:#7fb6ff}.ft-con .err{color:#ff6b6b}
+/* light theme */
+#ft.light{--bg:#f3f4f7;--ink:#151821;--mu:#5d6475;--ln:#d6d9e1;background:var(--bg);color:var(--ink)}
+#ft.light .ft-top,#ft.light .ft-nav{background:#fff}#ft.light .ft-card,#ft.light .ft-li,#ft.light .ft-bt,#ft.light .ft-tool,#ft.light .ft-gate,#ft.light .ft-file,#ft.light .ft-kv div,#ft.light .ft-strip{background:#fff}
+#ft.light .ft-btn{background:#fff;border-color:var(--ln)}#ft.light .ft-btn.on,#ft.light .ft-btn.pri{background:var(--ac);color:#fff}#ft.light .ft-chip{background:rgba(0,0,0,.06)}
+#ft.light .ft-ib{background:rgba(0,0,0,.06)}#ft.light .ft-bar{background:rgba(0,0,0,.1)}#ft.light .ft-steps span{background:rgba(0,0,0,.06)}#ft.light .ft-wnav{background:var(--bg)}
+#ft.land .ft-btiles{grid-template-columns:repeat(3,1fr)}
+.ft-bt{grid-template-columns:1fr;grid-template-rows:auto auto auto;row-gap:calc(var(--u)*.25);align-content:center;min-height:calc(var(--u)*7.6)}
+.ft-bt svg.ic{grid-row:auto;width:1.25em;height:1.25em}
+#ft.land .ft-bv{font-size:1.35em}
+.ft-con-q{grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*13),1fr))!important}.ft-con-q .ft-btn{justify-content:center;white-space:nowrap;font-size:.85em}
+#ft.land .ft-bt{min-height:calc(var(--u)*6.3);padding:calc(var(--u)*.6) calc(var(--u)*.8)}
+#ft.land .ft-sl{min-height:calc(var(--u)*4.6);flex-basis:calc(var(--u)*6);grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:calc(var(--u)*.4);align-items:center;justify-content:center}
+#ft.land .ft-sl i{grid-row:1/3;width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}#ft.land .ft-sl b,#ft.land .ft-sl small{justify-self:start}
+#ft.land .ft-strip{padding:calc(var(--u)*.4)}
+.ft-bacts .ft-btn{font-size:.85em;gap:calc(var(--u)*.35);min-height:calc(var(--u)*5)}
+#ft.land .ft-bside{gap:calc(var(--u)*.6)}
+.ft-sheet{background:rgba(0,0,0,.6);align-items:end}.ft-sheet .box{width:min(100%,calc(var(--u)*46));justify-items:center;gap:calc(var(--u)*.9)}
+
+.ft-kpbtn{background:none;border:0;color:inherit;font:inherit;font-weight:800;padding:0;text-align:left;cursor:pointer;display:block}.ft-temp .ft-kpbtn.now{font-size:2em}
+.ft-kp{width:min(100%,calc(var(--u)*40))!important}.ft-kpv{font-size:3.2em;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}.ft-kpv small{font-size:.4em;color:var(--mu)}.ft-kpv.ph{color:var(--mu)}.ft-kpv.bad{color:var(--er)}
+.ft-kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.5);width:100%}.ft-kpg .ft-btn{font-size:1.3em;min-height:calc(var(--u)*5.4)}
+#ft.land .ft-kp{max-height:calc(100% - var(--u)*1);overflow-y:auto}#ft.land.narrow .ft-kpg .ft-btn{min-height:calc(var(--u)*4.4)}
+#ft.land .ft-kp{display:grid;grid-template-columns:1fr 1.3fr;align-items:center}#ft.land .ft-kp>.ft-row,#ft.land .ft-kp>.ft-step{grid-column:1/-1}#ft.land .ft-kp .ft-kpg{grid-column:2;grid-row:2/4}
+
+.ft-boot{background:radial-gradient(circle at 50% 42%,#121722,#0a0c11 70%)!important}
+.ft-bootl{position:relative;width:calc(var(--u)*16);height:calc(var(--u)*16);display:grid;place-items:center}.ft-bootl img{width:62%;animation:ftpulse 2.4s ease-in-out infinite}
+.ft-bootl i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,90,20,.15) 40%,#ff6a00);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));animation:ftspin 1.4s linear infinite}
+@keyframes ftspin{to{transform:rotate(360deg)}}@keyframes ftpulse{50%{opacity:.75;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.ft-bootl i,.ft-bootl img{animation:none}}
 `;
 /* ================= Fused Touch (touchscreen on the printer) =================
    Open with ?touch=1 (scripts/kiosk.sh does) or Settings > Fused Touch. Same printer connection, print
@@ -3746,7 +3800,7 @@ function ftTop(){const s=pstate(),w=S.status.webhooks||{},bad=w.state&&w.state!=
   <button class="ft-ib" data-t="lock" aria-label="Lock the screen">${icon('lock')}</button><button class="ft-estop" data-t="estop" aria-label="Emergency stop">${icon('stop')}<span>STOP</span></button></div>`}
 const FT_PAGES=[['home','home','Home'],['files','files','Print'],['ctl','move','Control'],['tools','tools','Tools'],['more','menu','More']];
 function ftNav(){return `<nav class="ft-nav">${FT_PAGES.filter(([k])=>k!=='tools'||ftCaps().multi||ftMMU()||FT.sm).map(([k,i,t])=>(k==='tools'&&!ftCaps().multi?[k,'extrude','Filament']:[k,i,t])).map(([k,i,t])=>`<button data-t="go" data-p="${k}" class="${FT.page===k?'on':''}" aria-label="${t}">${icon(i)}<span>${t}</span></button>`).join('')}</nav>`}
-function ftHome(){const s=pstate(),busy=['printing','paused'].includes(s);if(busy||s==='complete')return ftJobView();
+function ftHome(){return ftHomeB();const s=pstate(),busy=['printing','paused'].includes(s);if(busy||s==='complete')return ftJobView();
  const fs=(S.files||[]).slice(0,4);if(!S.files&&S.conn&&!FT.fl){FT.fl=1;loadFiles().then(()=>FT.fl=0)}
  return `<div class="ft-grid ft-home">
   <button class="ft-btn ft-tile pri" data-t="go" data-p="files">${icon('print').replace('class="ic ','class="ic " style="color:#fff" ')}<b>Print a file</b><span class="ft-mu" style="color:#fff;opacity:.85">${(S.files||[]).length} files</span></button>
@@ -3782,7 +3836,7 @@ const ftLightOn=()=>{const l=C.leds[0];if(l){const c=(st(l,'color_data')||[[0]])
 function ftCtl(){const tabs=[['temp','Temperature'],['move','Move'],['fan','Fans & power']];
  let b='';if(FT.ctl==='temp'){const hs=[...C.ext,...C.heat];
   b=ftGraph(hs.filter(h=>h==='heater_bed'||h===(st('toolhead','extruder')||'extruder')||(st(h,'target')||0)>0).slice(0,6))+`<div class="ft-grid" style="margin-top:calc(var(--u)*1)">${hs.map(h=>{const t=st(h,'temperature'),g=st(h,'target')||0,nm=h==='heater_bed'?'Bed':/^extruder/.test(h)?(C.ext.length>1?'T'+(C.ext.indexOf(h)):'Nozzle'):short(h);
-   return `<div class="ft-card ft-temp"><div class="ft-row" style="justify-content:space-between"><b>${esc(nm)}</b><span class="ft-mu">${g>0?'target '+Math.round(g)+'°':'off'}</span></div><div class="now">${t==null?'–':Math.round(t)+'°'}</div>
+   return `<div class="ft-card ft-temp"><div class="ft-row" style="justify-content:space-between"><b>${esc(nm)}</b><span class="ft-mu">${g>0?'target '+Math.round(g)+'°':'off'}</span></div><button class="now ft-kpbtn" data-t="kpo" data-kind="heat" data-ref="${h}" data-l="${esc(nm)}" aria-label="Type a target for ${esc(nm)}">${t==null?'–':Math.round(t)+'°'}</button>
     <div class="ft-step">${[-10,-1,1,10].map(d=>`<button class="ft-btn" data-t="heat" data-h="${h}" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
     <div class="ft-step ft-pre"><button class="ft-btn ${g>0?'':'on'}" data-t="heat" data-h="${h}" data-val="0">Off</button>${ftPre(h).slice(0,3).map(([n,v])=>`<button class="ft-btn ${Math.round(g)===v?'on':''}" data-t="heat" data-h="${h}" data-val="${v}">${n}<small>${v}°</small></button>`).join('')}</div></div>`}).join('')}</div>`}
  else if(FT.ctl==='move'){const p=st('toolhead','position')||[0,0,0],busy=busyPrint();
@@ -3796,8 +3850,8 @@ function ftCtl(){const tabs=[['temp','Temperature'],['move','Move'],['fan','Fans
    <div class="ft-row" style="margin-top:calc(var(--u)*1)"><button class="ft-btn" data-t="g" data-g="G28">${icon('home')} Home all</button><button class="ft-btn" data-t="g" data-g="M84" ${busy?'disabled':''}>Motors off</button></div>
    ${busy?`<h3 style="margin-top:calc(var(--u)*1.2)">Z offset (live)</h3><div class="ft-row">${[-0.05,-0.01,0.01,0.05].map(d=>`<button class="ft-btn" data-t="g" data-g="SET_GCODE_OFFSET Z_ADJUST=${d} MOVE=1">${d>0?'+':''}${d}</button>`).join('')}</div>`:''}</div></div>`}
  else{const fans=C.fans.filter(f=>f==='fan'||/^fan_generic /.test(f));
-  b=`<div class="ft-grid">${fans.map(f=>{const v=Math.round((st(f,'speed')||0)*100);return `<div class="ft-card"><h3>${f==='fan'?'Part fan':esc(short(f))}</h3><div class="ft-big">${v}%</div><input type="range" class="ft-slider" min="0" max="100" step="5" value="${v}" data-t-fan="${esc(f)}" aria-label="${esc(f)} speed"><div class="ft-row">${[0,50,100].map(x=>`<button class="ft-btn" data-t="fan" data-f="${esc(f)}" data-val="${x}">${x}%</button>`).join('')}</div></div>`}).join('')}
-   ${ftPower()}${ftLights().map(l=>`<div class="ft-card"><h3>${esc(l.name)}</h3><div class="ft-big">${l.on?'On':'Off'}</div><div class="ft-row" style="margin-top:calc(var(--u)*.8)"><button class="ft-btn ${l.on?'on':''}" data-t="light" data-n="${esc(l.n)}">${icon('light')} ${l.on?'Turn off':'Turn on'}</button></div></div>`).join('')}</div>`}
+  b=`<div class="ft-grid">${fans.map(f=>{const v=Math.round((st(f,'speed')||0)*100);return `<div class="ft-card"><h3>${f==='fan'?'Part fan':esc(short(f))}</h3><button class="ft-big ft-kpbtn" data-t="kpo" data-kind="fan" data-ref="${esc(f)}" data-l="${f==='fan'?'Part fan':esc(short(f))}">${v}%</button><input type="range" class="ft-slider" min="0" max="100" step="5" value="${v}" data-t-fan="${esc(f)}" aria-label="${esc(f)} speed"><div class="ft-row">${[0,50,100].map(x=>`<button class="ft-btn" data-t="fan" data-f="${esc(f)}" data-val="${x}">${x}%</button>`).join('')}</div></div>`}).join('')}
+   ${ftPower()}${ftLights().map(l=>`<div class="ft-card"><h3>${esc(l.name)}</h3><div class="ft-big">${l.on?'On':'Off'}</div><div class="ft-row" style="margin-top:calc(var(--u)*.8)"><button class="ft-btn ${l.on?'on':''}" data-t="light" data-n="${esc(l.n)}">${icon('light')} ${l.on?'Turn off':'Turn on'}</button></div>${ftLedColours(l.n)}</div>`).join('')}</div>`}
  return `<div class="ft-tabs">${tabs.map(([k,t])=>`<button class="ft-btn ${FT.ctl===k?'on':''}" data-t="ctl" data-c="${k}">${t}</button>`).join('')}</div>${b}`}
 function ftTools(){if(FT.gate)return `<button class="ft-btn" data-t="gate" data-id="" style="margin-bottom:calc(var(--u)*1)">‹ Back</button>`+ftGatePage();const M=ftMMU(),asp=FT.sm&&FT.smId!=null?ftSpoolOf(FT.smId):null;
  const top=(M?ftUnitCard(M):'')+(FT.sm?`<button class="ft-li" style="margin:calc(var(--u)*1) 0" data-t="go" data-p="more" data-s="spools">${asp?ftSpoolRow(asp,'<span class="ft-chip ac">In use</span>'):icon('spool')+'<span>Spoolman<small>Pick the spool in use, or add a new one</small></span>'}›</button>`:'');
@@ -3814,6 +3868,9 @@ function ftMore(){if(FT.sub)return ftSub();const c=ftCaps(),g=S.status['gcode_ma
   ${c.link?row('FusedCloud app','upload','sub','Pair your phone with a QR code · '+((lv.devices||[]).length)+' paired','data-s="link"',lv.state==='online'?'<span class="ft-chip ok">Online</span>':''):''}
   ${row('Calibrate','settings','sub','Only what this printer has: '+[c.qgl&&'QGL',c.ztilt&&'Z tilt',c.mesh&&'bed mesh',c.probe&&'Z offset',c.shaper&&'input shaper','PID',c.toolcal&&'tool offsets'].filter(Boolean).join(', '),'data-s="cal"')}
   ${FT.sm?row('Spoolman','spool','sub','Spools, what is left on each, add a new spool','data-s="spools"'):''}
+  ${c.mesh?row('Bed mesh','layers','sub','Heat map of the bed and how flat it is','data-s="mesh"'):''}
+  ${C.macros.includes('TIMELAPSE_TAKE_FRAME')?row('Timelapse','cam','sub','Turn timelapse on or off','data-s="tl"'):''}
+  ${row('Console','macro','sub','Printer messages and quick commands','data-s="console"')}
   ${row('Print history','history','sub','Every print, with the result. Tap one to print again','data-s="hist"')}
   ${um.length?row('Macros','macro','sub',um.length+' from your printer.cfg','data-s="macros"'):''}
   ${row('Software update','download','sub',FT.newVer?'Screen '+FT.newVer+' ready, restarts when idle':'Fused OS, Klipper and the system','data-s="update"',nu?`<span class="ft-chip warn">${nu}</span>`:'')}
@@ -3826,19 +3883,22 @@ function ftMore(){if(FT.sub)return ftSub();const c=ftCaps(),g=S.status['gcode_ma
  </div><div class="ft-card"><h3>Screen</h3>
   <div class="ft-mu">Size of everything</div><div class="ft-step ft-seg4">${[[.85,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'X-Large']].map(([v,t])=>`<button class="ft-btn ${Math.abs(sc-v)<.01?'on':''}" data-t="scale" data-val="${v}">${t}</button>`).join('')}</div>
   <div class="ft-mu">Sleep after</div><div class="ft-step ft-seg4">${[[2,'2 min'],[5,'5 min'],[15,'15 min'],[0,'Never']].map(([v,t])=>`<button class="ft-btn ${+sl===v?'on':''}" data-t="sleep" data-val="${v}">${t}</button>`).join('')}</div>
+  <div class="ft-mu">Theme</div><div class="ft-step" style="grid-template-columns:1fr 1fr;margin:calc(var(--u)*.5) 0 calc(var(--u)*1)">${[['dark','Dark'],['light','Light']].map(([v,l])=>`<button class="ft-btn ${store.get('ftTheme','dark')===v?'on':''}" data-t="theme" data-vv="${v}">${l}</button>`).join('')}</div>
+  <div class="ft-mu">Sound alerts (print done, error, filament out)</div><div class="ft-step" style="grid-template-columns:1fr 1fr;margin:calc(var(--u)*.5) 0 calc(var(--u)*1)"><button class="ft-btn ${store.get('ftSound',true)?'on':''}" data-t="sound" data-vv="1">On</button><button class="ft-btn ${store.get('ftSound',true)?'':'on'}" data-t="sound" data-vv="0">Off</button></div>
+  <div class="ft-mu">When asleep show</div><div class="ft-step" style="grid-template-columns:1fr 1fr;margin:calc(var(--u)*.5) 0 calc(var(--u)*1)"><button class="ft-btn ${store.get('ftSaver','clock')==='clock'?'on':''}" data-t="saver" data-vv="clock">Clock and progress</button><button class="ft-btn ${store.get('ftSaver','clock')==='black'?'on':''}" data-t="saver" data-vv="black">Black screen</button></div>
   ${c.cams?`<div class="ft-mu">While printing show</div><div class="ft-step" style="grid-template-columns:1fr 1fr"><button class="ft-btn ${!store.get('ftThumb',false)?'on':''}" data-t="media" data-val="0">Camera</button><button class="ft-btn ${store.get('ftThumb',false)?'on':''}" data-t="media" data-val="1">Model picture</button></div>`:''}
   <div class="ft-mu" style="margin-top:calc(var(--u)*.6)">This screen: ${FT.dim?`${FT.dim[0]}×${FT.dim[1]} · ${FT.dim[0]>=FT.dim[1]?'landscape':'portrait'}`:''}. Layout follows the screen by itself. To turn the screen: <code>kiosk.sh --rotate 90</code></div>
  </div></div>`}
 function ftOverlay(){const w=S.status.webhooks||{};
  if(S.conn&&w.state&&!['ready','startup'].includes(w.state))return `<div class="ft-ov"><div class="box">${icon('warn').replace('class="ic ','class="ic " style="width:4em;height:4em;color:var(--er)" ')}<div class="ft-ovt">The printer stopped</div><div>${esc(String(w.state_message||'Klipper reported an error').split('\n')[0].slice(0,220))}</div><div class="code">Klipper: ${esc(w.state)}</div><div class="ft-row" style="width:100%"><button class="ft-btn pri" data-t="fwrestart">${icon('refresh')} Restart firmware</button><button class="ft-btn" data-t="full">Open Fused OS</button></div></div></div>`;
- if(!S.conn)return `<div class="ft-ov"><div class="box"><div class="ft-ovt">Connecting to the printer…</div><div class="ft-mu">Klipper and Moonraker are starting. This screen waits for them.</div></div></div>`;
+ if(!S.conn||(S.status.webhooks?.state==='startup'))return `<div class="ft-ov ft-boot"><div class="box"><div class="ft-bootl"><i></i><img src="logo-mark.png" alt=""></div><div class="ft-ovt" style="letter-spacing:.12em">FUSED OS</div><div class="ft-mu">${S.conn?'Klipper is starting…':'Starting the printer…'}</div></div></div>`;
  if(FT.locked)return `<div class="ft-ov" style="background:rgba(0,0,0,.9)"><div class="box">${icon('lock').replace('class="ic ','class="ic " style="width:4em;height:4em" ')}<div class="ft-ovt">Screen locked</div><div class="ft-mu">${busyPrint()?`${Math.round((st('virtual_sdcard','progress')||0)*100)}% · `:''}Hold the button to unlock</div><button class="ft-btn ft-hold" data-t="unlock" style="width:calc(var(--u)*22)">Hold to unlock</button></div></div>`;
  return ''}
 function ftPaint(force){if(!FT_ON)return;let el=$('#ft');if(!el){document.body.insertAdjacentHTML('beforeend','<div id="ft" role="application" aria-label="Fused Touch"></div>');el=$('#ft');ftUnit()}
  if(FT.drag&&!force)return;
  const page={home:ftHome,files:ftFiles,ctl:ftCtl,tools:ftTools,more:ftMore}[FT.page]||ftHome;
- const parts={top:ftTop(),nav:ftNav(),main:FT.wiz!=null?ftWiz():page(),ov:ftOverlay()};
- if(!el.children.length){el.innerHTML=`<div id="ftTop"></div><div id="ftNav" style="display:contents"></div><main class="ft-main" id="ftMain"></main><div id="ftOv" style="display:contents"></div>`}
+ const parts={top:ftTop(),nav:ftNav(),main:FT.wiz!=null?ftWiz():page(),ov:ftOverlay()||ftKp()||ftTq()};
+ ftTheme();if(!el.children.length){el.innerHTML=`<div id="ftTop"></div><div id="ftNav" style="display:contents"></div><main class="ft-main" id="ftMain"></main><div id="ftOv" style="display:contents"></div>`}
  const put=(id,h,k)=>{if(FT.last[k]!==h){FT.last[k]=h;const n=$('#'+id);if(id==='ftMain'){const y=n.scrollTop;n.innerHTML=h;n.scrollTop=y}else n.outerHTML=`<div id="${id}" style="display:contents">${h}</div>`}};
  put('ftTop',parts.top,'top');put('ftNav',parts.nav,'nav');put('ftMain',parts.main,'main');$$('#ft .ft-media .cam svg').forEach(v=>v.setAttribute('preserveAspectRatio','xMidYMid slice'));put('ftOv',parts.ov,'ov')}
 async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=='unlock')return;
@@ -3864,6 +3924,18 @@ async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=
  else if(a==='scale'){store.set('ftScale',+t.dataset.val);ftUnit();FT.last={}}
  else if(a==='sleep')store.set('kioskSleep',+t.dataset.val);
  else if(a==='gate'){FT.gate=t.dataset.id||''}
+ else if(a==='kpo'){ftKpOpen(t.dataset.kind,t.dataset.ref,t.dataset.l)}
+ else if(a==='kp'){const k=FT.kp,x=t.dataset.k;if(x==='C')k.val='';else if(x==='⌫')k.val=k.val.slice(0,-1);else if(k.val.length<3)k.val=(k.val==='0'?'':k.val)+x}
+ else if(a==='kpx'){FT.kp=null}
+ else if(a==='kpok')ftKpSet();
+ else if(a==='tq'){FT.tq=t.dataset.h;FT.tqL=t.dataset.l}
+ else if(a==='tqx'){FT.tq=null}
+ else if(a==='stripgate'){FT.page='tools';FT.sub='';FT.gate=t.dataset.id}
+ else if(a==='ledc'){const c=t.dataset.c.split(',');G(`SET_LED LED=${short(t.dataset.n)} RED=${c[0]} GREEN=${c[1]} BLUE=${c[2]} WHITE=${c[3]}`).catch(()=>{})}
+ else if(a==='theme'){store.set('ftTheme',t.dataset.vv);ftTheme()}
+ else if(a==='sound'){store.set('ftSound',t.dataset.vv==='1');if(t.dataset.vv==='1')ftBeep('done')}
+ else if(a==='saver')store.set('ftSaver',t.dataset.vv);
+ else if(a==='tl'){G('SET_TIMELAPSE_PARAMS ENABLE='+t.dataset.vv).then(()=>toast('Timelapse '+(t.dataset.vv==='1'?'on':'off'),'ok')).catch(()=>{})}
  else if(a==='mu'){const M=ftMMU();if(!M)return;const g=FT.gate?M.gates.find(x=>x.id===FT.gate):null,ac=t.dataset.a;if(ac==='eject'&&!await ask('Eject '+(g?g.label:'')+'?','The filament is pulled back out of the unit.','Eject'))return;const c=ftMcmd(M,ac,g);if(c)G(c).catch(()=>{})}
  else if(a==='gset'){const M=ftMMU(),g=M&&M.gates.find(x=>x.id===FT.gate);if(!g)return;const f={material:g.material||'PLA',color:g.color||'#888888',spool:g.spool,weight:g.weight,name:g.name,temp:g.temp};f[t.dataset.k]=t.dataset.vv;G(ftMcmd(M,'save',g,f)).catch(()=>{})}
  else if(a==='spfor'){const M=ftMMU(),g=M&&M.gates.find(x=>x.id===FT.gate);FT.spoolFor=g?{id:g.id,label:g.label}:null;FT.page='more';FT.sub='spools';FT.spools=null}
@@ -3903,6 +3975,9 @@ function ftLights(){return ftCaps().lights.map(n=>{const on=/^output_pin/.test(n
 function ftSub(){const k=FT.sub,back=`<button class="ft-btn" data-t="sub" data-s="" style="margin-bottom:calc(var(--u)*1)">‹ Back</button>`;
  if(k==='link')return back+ftLink();
  if(k==='tune')return back+ftTune();
+ if(k==='mesh')return back+ftMesh();
+ if(k==='console')return back+ftConsole();
+ if(k==='tl')return back+`<div class="ft-card"><h3>Timelapse</h3><p class="ft-mu">Records one frame per layer with the camera. Videos are under Full Fused OS › Timelapse.</p><div class="ft-step" style="grid-template-columns:1fr 1fr"><button class="ft-btn" data-t="tl" data-vv="1">On</button><button class="ft-btn" data-t="tl" data-vv="0">Off</button></div></div>`;
  if(k==='spools')return back+ftSpoolPage();
  if(k==='spnew')return ftSpoolWiz();
  if(k==='hist')return back+ftHist();
@@ -3927,7 +4002,7 @@ function ftLink(){const v=LV();if(!v)return `<div class="ft-card">FusedCloud nee
  <div class="ft-card"><h3>This printer</h3><div class="ft-kv" style="grid-template-columns:1fr"><div><span class="ft-mu">Status</span><b><span class="ft-chip ${stt[0]}">${stt[1]}</span></b></div><div><span class="ft-mu">Printer ID</span><b style="font-family:ui-monospace,monospace;font-size:1em;overflow-wrap:anywhere">${esc(v.printer_id||'–')}</b></div><div><span class="ft-mu">On this network</span><b style="font-size:1em">${esc(v.lan||location.host)}</b></div><div><span class="ft-mu">Phones</span><b style="font-size:1em">${devs.length} of ${max}</b>${devs.map(d=>`<div class="ft-mu">${esc(d.name||'Phone')} · ${d.role==='viewer'?'watch only':'control'} · seen ${lago(d.seen)}</div>`).join('')}</div></div></div></div>`}
 /* ---- screen sleep: black after N minutes; the first tap only wakes it ---- */
 function ftSleepTick(){const m=+store.get('kioskSleep',5),z=$('#ftsleep');const ev=pstate()+'|'+(S.status.webhooks?.state||'');if(FT.ev&&FT.ev!==ev)FT.idle=Date.now();FT.ev=ev;
- if(m&&Date.now()-FT.idle>m*60000&&!z&&!FT.off)document.body.insertAdjacentHTML('beforeend','<div id="ftsleep" style="position:fixed;inset:0;background:#000;z-index:999;cursor:none"></div>');
+ if(m&&Date.now()-FT.idle>m*60000&&!z&&!FT.off){document.body.insertAdjacentHTML('beforeend','<div id="ftsleep" style="position:fixed;inset:0;background:#000;z-index:999;cursor:none"></div>');ftSaver()}
  else if(z&&Date.now()-FT.idle<1000)z.remove()}
 addEventListener('pointerdown',e=>{if(!FT_ON)return;const z=$('#ftsleep');FT.idle=Date.now();if(z){z.remove();e.preventDefault();e.stopPropagation();FT.swallow=Date.now()}},true);
 addEventListener('click',e=>{if(FT.swallow&&Date.now()-FT.swallow<600){e.preventDefault();e.stopPropagation()}},true);
@@ -3941,9 +4016,9 @@ async function ftOtaCheck(){if(location.protocol==='file:'||FT.otaBusy)return;FT
 /* ---- Fused Touch: tune, history, power, skip map (features also found in HelixScreen) ---- */
 const ftPre=h=>{const P=store.get('ftPresets',null)||{PLA:[215,60],PETG:[240,80],ABS:[255,100],TPU:[225,50]};return Object.entries(P).map(([n,v])=>[n,h==='heater_bed'?v[1]:v[0]])};
 function ftTune(){const sp=Math.round((st('gcode_move','speed_factor')||1)*100),fl=Math.round((st('gcode_move','extrude_factor')||1)*100),zo=(st('gcode_move','homing_origin')||[0,0,0])[2]||0,e=st('toolhead','extruder')||'extruder',pa=st(e,'pressure_advance'),fr=S.status.firmware_retraction;
- const stp=(lab,val,unit,cmds)=>`<div class="ft-card"><h3>${lab}</h3><div class="ft-big">${val}${unit}</div><div class="ft-step" style="grid-template-columns:repeat(${cmds.length},1fr);margin-top:calc(var(--u)*.8)">${cmds.map(([t,g])=>`<button class="ft-btn" data-t="g" data-g="${g}">${t}</button>`).join('')}</div></div>`;
- return `<div class="ft-grid ft-tune">${stp('Speed',sp,'%',[['−10',`M220 S${Math.max(10,sp-10)}`],['−1',`M220 S${Math.max(10,sp-1)}`],['+1',`M220 S${sp+1}`],['+10',`M220 S${sp+10}`]])}
- ${stp('Flow',fl,'%',[['−5',`M221 S${Math.max(50,fl-5)}`],['−1',`M221 S${Math.max(50,fl-1)}`],['+1',`M221 S${fl+1}`],['+5',`M221 S${fl+5}`]])}
+ const stp=(lab,val,unit,cmds,kp)=>`<div class="ft-card"><h3>${lab}</h3>${kp?`<button class="ft-big ft-kpbtn" data-t="kpo" data-kind="${kp}" data-l="${lab}">${val}${unit} <span class="ft-mu" style="font-size:.4em">⌨</span></button>`:`<div class="ft-big">${val}${unit}</div>`}<div class="ft-step" style="grid-template-columns:repeat(${cmds.length},1fr);margin-top:calc(var(--u)*.8)">${cmds.map(([t,g])=>`<button class="ft-btn" data-t="g" data-g="${g}">${t}</button>`).join('')}</div></div>`;
+ return `<div class="ft-grid ft-tune">${stp('Speed',sp,'%',[['−10',`M220 S${Math.max(10,sp-10)}`],['−1',`M220 S${Math.max(10,sp-1)}`],['+1',`M220 S${sp+1}`],['+10',`M220 S${sp+10}`]],'speed')}
+ ${stp('Flow',fl,'%',[['−5',`M221 S${Math.max(50,fl-5)}`],['−1',`M221 S${Math.max(50,fl-1)}`],['+1',`M221 S${fl+1}`],['+5',`M221 S${fl+5}`]],'flow')}
  ${stp('Z offset',(zo>=0?'+':'')+zo.toFixed(3),' mm',[['−0.05','SET_GCODE_OFFSET Z_ADJUST=-0.05 MOVE=1'],['−0.01','SET_GCODE_OFFSET Z_ADJUST=-0.01 MOVE=1'],['+0.01','SET_GCODE_OFFSET Z_ADJUST=0.01 MOVE=1'],['+0.05','SET_GCODE_OFFSET Z_ADJUST=0.05 MOVE=1']])}
  ${pa!=null?stp('Pressure advance',(+pa).toFixed(3),'',[['−0.005',`SET_PRESSURE_ADVANCE ADVANCE=${Math.max(0,pa-0.005).toFixed(4)}`],['+0.005',`SET_PRESSURE_ADVANCE ADVANCE=${(pa+0.005).toFixed(4)}`]]):''}
  ${fr?stp('Retraction',(+fr.retract_length).toFixed(2),' mm',[['−0.1',`SET_RETRACTION RETRACT_LENGTH=${Math.max(0,fr.retract_length-0.1).toFixed(2)}`],['+0.1',`SET_RETRACTION RETRACT_LENGTH=${(fr.retract_length+0.1).toFixed(2)}`]]):''}
@@ -4037,6 +4112,74 @@ function ftWiz(){const s=FT.wiz,c=ftCaps(),M=ftMMU(),sc=+store.get('ftScale',1);
  else b=`<div class="ft-card" style="text-align:center"><div class="ft-ovt" style="font-size:1.5em;font-weight:800">All set</div><p class="ft-mu">Print a file from the Print page. Run this setup again any time from More › Setup.</p></div>`;
  return head+b+nav(s===5?'Finish':s===0?'Start':'Next ›')}
 
+/* ================= Fused Touch: Bambu-style Home + more HelixScreen features ================= */
+/* Home: camera (or model) large on one side; temperatures, fans, light and speed as big tiles on the other;
+   the filament strip (unit gates or tools) along the bottom, like the Bambu X1 / H2D screen. */
+function ftTempTile(h,label){const t=st(h,'temperature'),g=st(h,'target')||0,on=g>0,heat=on&&t!=null&&Math.abs(t-g)>3;
+ return `<button class="ft-bt ${on?'on':''}" data-t="tq" data-h="${h}" data-l="${label}" aria-label="${label} temperature">${icon('temp')}<span class="ft-bv">${t==null?'–':Math.round(t)}<small>°</small></span><span class="ft-bl">${label}${on?` → ${Math.round(g)}°`:''}</span>${heat?'<i class="ft-heat"></i>':''}</button>`}
+function ftStrip(){const M=ftMMU();let items;
+ if(M)items=M.gates.map(g=>({c:g.status==='empty'?'':g.color||'#666',l:M.sys==='afc'?g.label:String(g.i),m:g.status==='empty'?'Empty':g.material||'?',a:g.active,id:g.id,t:'gate'}));
+ else if(ftCaps().multi){const act=st('toolhead','extruder')||'extruder',sp=S.status['gcode_macro _FUSED_TOOLS']?.spools||{};
+  items=(C.tools.length?C.tools:C.ext.map((e,i)=>({i,ext:e,name:'T'+i}))).map(t=>{const s=sp[t.i]||sp['T'+t.i]||sp[String(t.i)]||{};return {c:/^#?[0-9a-f]{6}/i.test(s.color||'')?'#'+String(s.color).replace('#','').slice(0,6):'#666',l:t.name,m:s.type||'',a:t.ext===act,id:t.i,t:'tool'}})}
+ else{const sp=FT.sm&&FT.smId!=null?ftSpoolOf(FT.smId):null;if(!sp)return '';const f=sp.filament||{};items=[{c:mmuCol(f.color_hex)||'#666',l:'Spool #'+sp.id,m:(f.material||'')+' · '+Math.round(sp.remaining_weight||0)+' g',a:true,id:'',t:'spool'}]}
+ return `<div class="ft-strip">${items.map(x=>`<button class="ft-sl ${x.a?'act':''}" data-t="${x.t==='gate'?'stripgate':x.t==='tool'?'go':'go'}" data-p="${x.t==='spool'?'more':'tools'}" ${x.t==='spool'?'data-s="spools"':''} data-id="${esc(String(x.id))}"><i style="${x.c?`background:${x.c}`:'border:2px dashed var(--mu)'}"></i><b>${esc(x.l)}</b><small>${esc(x.m)}</small></button>`).join('')}</div>`}
+function ftHomeB(){const s=pstate(),busy=['printing','paused'].includes(s),done=s==='complete',j=ftJob(),c=ftCaps(),sp=Math.round((st('gcode_move','speed_factor')||1)*100);
+ const act=st('toolhead','extruder')||C.ext[0],m=j.fn?ftMeta(j.fn):null,th=m&&m.thumb,showCam=S.cams.length&&!(busy&&store.get('ftThumb',false));
+ const L=ftLights()[0],fan=S.status.fan?Math.round((st('fan','speed')||0)*100):null;
+ const media=`<div class="ft-media ft-bm" style="--p:${Math.round(j.pr*100)}">${showCam?camTile(0):th?`<img class="th" src="${esc(th)}" alt="">`:`<div class="ft-idle">${icon('print').replace('class="ic ','class="ic " style="width:4em;height:4em;opacity:.35" ')}<span>${esc(ftName())}</span></div>`}
+  ${busy||done?`<div class="ft-ov2"><div class="ft-fn">${esc(j.fn.split('/').pop())}</div><div class="ft-bar"><b style="width:${(j.pr*100).toFixed(1)}%"></b></div><div class="ft-ovr"><span><b>${Math.round(j.pr*100)}%</b> ${s==='paused'?'· Paused':done?'· Finished':''}</span><span>${j.lay!=null?'Layer '+j.lay+(j.tot?'/'+j.tot:''):''}</span><span>${!done&&j.left!=null?hms(j.left)+' left':''}</span></div></div>`:''}</div>`;
+ const tiles=`<div class="ft-btiles">${act?ftTempTile(act,C.ext.length>1?'T'+Math.max(0,C.ext.indexOf(act)):'Nozzle'):''}${S.status.heater_bed?ftTempTile('heater_bed','Bed'):''}
+  ${c.chamber?(/^heater_generic|^temperature_sensor/.test(c.chamber)&&st(c.chamber,'target')!=null?ftTempTile(c.chamber,'Chamber'):`<div class="ft-bt">${icon('temp')}<span class="ft-bv">${Math.round(st(c.chamber,'temperature')||0)}<small>°</small></span><span class="ft-bl">Chamber</span></div>`):''}
+  ${fan!=null?`<button class="ft-bt ${fan?'on':''}" data-t="go" data-p="ctl" data-c="fan">${icon('fan')}<span class="ft-bv">${fan}<small>%</small></span><span class="ft-bl">Part fan</span></button>`:''}
+  ${L?`<button class="ft-bt ${L.on?'on':''}" data-t="light" data-n="${esc(L.n)}">${icon('light')}<span class="ft-bv" style="font-size:1.2em">${L.on?'On':'Off'}</span><span class="ft-bl">Light</span></button>`:''}
+  ${busy?`<button class="ft-bt" data-t="go" data-p="more" data-s="tune">${icon('settings')}<span class="ft-bv">${sp}<small>%</small></span><span class="ft-bl">Speed · Tune</span></button>`:`<button class="ft-bt" data-t="g" data-g="G28">${icon('home')}<span class="ft-bv" style="font-size:1.1em">${esc((st('toolhead','homed_axes')||'').toUpperCase()||'–')}</span><span class="ft-bl">Home all</span></button>`}</div>`;
+ const acts=busy?`<div class="ft-bacts"><button class="ft-btn ${s==='paused'?'pri':''}" data-t="g" data-g="${s==='paused'?'RESUME':'PAUSE'}">${icon(s==='paused'?'play':'pause')} ${s==='paused'?'Resume':'Pause'}</button><button class="ft-btn dan" data-t="cancel">${icon('x')} Stop</button>${c.excl&&(S.status.exclude_object?.objects||[]).length>1?`<button class="ft-btn" data-t="go" data-p="more" data-s="skip">${icon('objects')} Skip</button>`:''}</div>`
+  :done?`<div class="ft-bacts"><button class="ft-btn pri" data-t="reprint">${icon('refresh')} Print again</button><button class="ft-btn" data-t="g" data-g="SDCARD_RESET_FILE">${icon('check')} Done</button></div>`
+  :`<div class="ft-bacts"><button class="ft-btn pri" data-t="go" data-p="files">${icon('print')} Print</button>${c.load?`<button class="ft-btn" data-t="g" data-g="LOAD_FILAMENT">${icon('extrude')} Load</button>`:''}<button class="ft-btn" data-t="go" data-p="more" data-s="cal">${icon('layers')} Calibrate</button></div>`;
+ return `<div class="ft-bambu">${media}<div class="ft-bside">${tiles}${acts}</div>${ftStrip()}</div>`}
+/* --- theme (dark / light), sound alerts, clock screensaver --- */
+function ftTheme(){const el=$('#ft');if(el)el.classList.toggle('light',store.get('ftTheme','dark')==='light')}
+let FT_AC=null;function ftBeep(kind){if(!store.get('ftSound',true))return;try{FT_AC=FT_AC||new (window.AudioContext||window.webkitAudioContext)();const seq={done:[[660,.12],[880,.12],[1320,.25]],err:[[440,.25],[330,.25],[440,.25],[330,.4]],warn:[[880,.15],[0,.1],[880,.15]]}[kind]||[[880,.15]];let t=FT_AC.currentTime+.02;
+ for(const [f,d] of seq){if(f){const o=FT_AC.createOscillator(),g=FT_AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(FT_AC.destination);o.start(t);o.stop(t+d+.02)}t+=d}}catch(e){}}
+function ftAlerts(){const s=pstate(),w=S.status.webhooks?.state||'',runout=C.fil.some(n=>st(n,'enabled')!==false&&st(n,'filament_detected')===false)&&busyPrint(),k=s+'|'+w+'|'+runout;
+ if(FT.ak&&FT.ak!==k){const [ps,pw,pr]=FT.ak.split('|');if(s==='complete'&&ps!=='complete')ftBeep('done');else if((s==='error'&&ps!=='error')||(w&&w!=='ready'&&w!=='startup'&&pw==='ready'))ftBeep('err');else if(runout&&pr!=='true')ftBeep('warn');else if(s==='paused'&&ps==='printing')ftBeep('warn')}FT.ak=k}
+function ftSaver(){const z=$('#ftsleep');if(!z||store.get('ftSaver','clock')!=='clock')return;const n=new Date(),j=ftJob(),b=busyPrint();
+ z.innerHTML=`<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8a93a6;font-family:Geist,system-ui,sans-serif;transform:translate(${(n.getMinutes()%5-2)*8}px,${(n.getMinutes()%3-1)*8}px)"><div><div style="font-size:min(22vw,22vh*2);font-weight:200;color:#cfd6e4;line-height:1">${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}</div>${b?`<div style="font-size:min(5vw,6vh);margin-top:2vh">${Math.round(j.pr*100)}% · ${j.left!=null?hms(j.left)+' left':''}</div>`:''}<div style="font-size:min(3vw,4vh);margin-top:2vh;opacity:.6">Tap to wake</div></div></div>`}
+/* --- 2D bed mesh, console, LED colours --- */
+function ftMesh(){const bm=S.status.bed_mesh||{},m=bm.probed_matrix;if(!m||!m.length||!m[0].length)return `<div class="ft-card">No bed mesh loaded. Run Bed mesh in Calibrate first.</div><button class="ft-btn pri" data-t="calrun" data-g="G28\nBED_MESH_CALIBRATE\nSAVE_CONFIG" data-n="Bed mesh" style="margin-top:calc(var(--u)*1)">${icon('layers')} Measure the bed</button>`;
+ const v=m.flat(),lo=Math.min(...v),hi=Math.max(...v),rng=Math.max(1e-6,hi-lo),R=m.length,Cn=m[0].length,col=z=>{const f=(z-lo)/rng;return `hsl(${(1-f)*220} 80% ${45+10*Math.abs(f-.5)}%)`};
+ return `<div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*24),1fr))"><div class="ft-card"><h3>Bed mesh · ${esc(bm.profile_name||'default')}</h3><div class="ft-mesh" style="grid-template-columns:repeat(${Cn},1fr)">${m.slice().reverse().map(r=>r.map(z=>`<span style="background:${col(z)}">${(z>=0?'+':'')+z.toFixed(2)}</span>`).join('')).join('')}</div><div class="ft-mu" style="margin-top:calc(var(--u)*.5)">Back of the bed at the top. Blue = low, red = high.</div></div>
+ <div class="ft-card"><h3>Flatness</h3><div class="ft-kv" style="grid-template-columns:1fr 1fr"><div><span class="ft-mu">Range</span><b>${(hi-lo).toFixed(3)} mm</b></div><div><span class="ft-mu">Points</span><b>${R}×${Cn}</b></div><div><span class="ft-mu">Lowest</span><b>${lo.toFixed(3)}</b></div><div><span class="ft-mu">Highest</span><b>${hi.toFixed(3)}</b></div></div>
+ <p class="ft-mu">${hi-lo<.1?'Very flat.':hi-lo<.25?'Fine for most prints. The mesh corrects it.':'Not flat: check the bed screws (Calibrate › Bed screws) before relying on the mesh.'}</p><button class="ft-btn" data-t="calrun" data-g="G28\nBED_MESH_CALIBRATE\nSAVE_CONFIG" data-n="Bed mesh" style="width:100%">${icon('refresh')} Measure again</button></div></div>`}
+function ftConsole(){const L=(S.log||[]).slice(-60);const q=[['M114','Position'],['M105','Temperatures'],['G28','Home'],['QUERY_ENDSTOPS','Endstops'],['QUERY_PROBE','Probe'],['STATUS','Status'],['M84','Motors off'],['FIRMWARE_RESTART','Restart firmware']];
+ return `<div class="ft-pick ft-con-q" style="margin-bottom:calc(var(--u)*1)">${q.filter(([g])=>g!=='QUERY_PROBE'||ftCaps().probe).map(([g,t])=>`<button class="ft-btn" data-t="g" data-g="${g}">${t}</button>`).join('')}</div>
+ <div class="ft-con" id="ftcon">${L.map(x=>`<div class="${x.k}">${esc(x.t)}</div>`).join('')||'<div class="ft-mu">Nothing yet.</div>'}</div><p class="ft-mu">Typing commands needs a keyboard: use the full Fused OS console for that.</p>`}
+const FT_LEDC=[['Off',[0,0,0,0]],['White',[0,0,0,1]],['Warm',[1,.6,.25,0]],['Red',[1,0,0,0]],['Green',[0,1,0,0]],['Blue',[0,0,1,0]],['Orange',[1,.35,0,0]],['Purple',[.6,0,1,0]]];
+const ftLedColours=n=>/^(neopixel|dotstar|led|pca9533|pca9632) /.test(n)?`<div class="ft-pick ft-colp" style="margin-top:calc(var(--u)*.8)">${FT_LEDC.map(([t,c])=>`<button class="ft-btn" data-t="ledc" data-n="${esc(n)}" data-c="${c.join(',')}" aria-label="${t}"><i class="ft-dot" style="background:${t==='Off'?'#111':t==='White'?'#fff':`rgb(${c.slice(0,3).map(x=>Math.round(x*255)).join(',')})`}"></i></button>`).join('')}</div>`:'';
+
+function ftTq(){const h=FT.tq;if(!h)return '';const t=st(h,'temperature'),g=st(h,'target')||0;
+ return `<div class="ft-ov ft-sheet" data-t="tqx"><div class="box ft-card" data-stop="1"><div class="ft-row" style="justify-content:space-between;width:100%"><b>${esc(FT.tqL||'')}</b><span class="ft-mu">now ${t==null?'–':Math.round(t)}°</span></div>
+ <button class="ft-big ft-kpbtn" data-t="kpo" data-kind="heat" data-ref="${h}" data-l="${esc(FT.tqL||'')}" style="font-size:3em" aria-label="Type a temperature">${Math.round(g)}°<span class="ft-mu" style="font-size:.35em;font-weight:600"> ${g>0?'target':'off'} ⌨</span></button>
+ <div class="ft-step" style="width:100%;grid-template-columns:repeat(4,1fr)">${[-10,-5,5,10].map(d=>`<button class="ft-btn" data-t="heat" data-h="${h}" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
+ <div class="ft-step ft-pre" style="width:100%"><button class="ft-btn ${g>0?'':'on'}" data-t="heat" data-h="${h}" data-val="0">Off</button>${ftPre(h).slice(0,3).map(([n,v])=>`<button class="ft-btn ${Math.round(g)===v?'on':''}" data-t="heat" data-h="${h}" data-val="${v}">${n}<small>${v}°</small></button>`).join('')}</div>
+ <button class="ft-btn pri" style="width:100%" data-t="tqx">Done</button></div></div>`}
+
+/* --- number keypad (no on-screen keyboard needed) --- */
+function ftKpOpen(kind,ref,label){const cf=S.status.configfile?.settings||{};let max=300,unit='°',cur=0;
+ if(kind==='heat'){const sec=ref==='heater_bed'?'heater_bed':ref.replace(/^heater_generic /,'heater_generic ');max=+(cf[sec]?.max_temp||cf[ref]?.max_temp||(ref==='heater_bed'?120:300));cur=Math.round(st(ref,'target')||0)}
+ else if(kind==='speed'){max=300;unit='%';cur=Math.round((st('gcode_move','speed_factor')||1)*100)}
+ else if(kind==='flow'){max=200;unit='%';cur=Math.round((st('gcode_move','extrude_factor')||1)*100)}
+ else if(kind==='fan'){max=100;unit='%';cur=Math.round((st(ref,'speed')||0)*100)}
+ FT.kp={kind,ref,label,max,unit,cur,val:''}}
+function ftKp(){const k=FT.kp;if(!k)return '';const v=k.val===''?String(k.cur):k.val,n=+v,bad=k.val!==''&&n>k.max;
+ return `<div class="ft-ov ft-sheet"><div class="box ft-card ft-kp"><div class="ft-row" style="justify-content:space-between;width:100%"><b>${esc(k.label)}</b><span class="ft-mu">0 – ${k.max}${k.unit}</span></div>
+ <div class="ft-kpv ${k.val===''?'ph':''} ${bad?'bad':''}">${esc(v)}<small>${k.unit}</small></div>
+ <div class="ft-kpg">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(x=>`<button class="ft-btn" data-t="kp" data-k="${x}" aria-label="${x==='⌫'?'Delete':x==='C'?'Clear':x}">${x}</button>`).join('')}</div>
+ <div class="ft-step" style="grid-template-columns:1fr 2fr;width:100%"><button class="ft-btn" data-t="kpx">Cancel</button><button class="ft-btn pri" data-t="kpok" ${k.val===''||bad?'disabled':''}>${bad?'Max '+k.max+k.unit:'Set '+(k.val||'')+k.unit}</button></div></div></div>`}
+function ftKpSet(){const k=FT.kp,n=Math.round(+k.val);if(isNaN(n)||n<0||n>k.max)return;
+ const g=k.kind==='heat'?heatCmd(k.ref,n):k.kind==='speed'?`M220 S${Math.max(1,n)}`:k.kind==='flow'?`M221 S${Math.max(1,n)}`:k.ref==='fan'?`M106 S${Math.round(n*2.55)}`:`SET_FAN_SPEED FAN=${short(k.ref)} SPEED=${n/100}`;
+ G(g).catch(()=>{});FT.kp=null}
+
 
 Object.entries({lock:'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',check:'M4 12.5l5 5L20 6.5',ai:'M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',menu:'M4 7h16M4 12h16M4 17h16',spool:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v6M12 15v6'}).forEach(([k,v])=>{if(!P_[k])P_[k]=v});
 if(FT_ON){document.body.classList.add('ft');
@@ -4048,7 +4191,7 @@ if(FT_ON){document.body.classList.add('ft');
  addEventListener('pointerdown',e=>{const u=e.target.closest('#ft [data-t=unlock]');if(u){u.classList.add('go');FT.lockT=setTimeout(()=>{FT.locked=false;ftPaint(true)},1600)}if(e.target.closest('#ft input[type=range]'))FT.drag=true},true);
  addEventListener('pointerup',()=>{clearTimeout(FT.lockT);$$('#ft .ft-hold.go').forEach(x=>x.classList.remove('go'));if(FT.drag){FT.drag=false;setTimeout(()=>ftPaint(true),300)}},true);
  addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.tFan;if(f!=null){const v=+e.target.value;G(f==='fan'?`M106 S${Math.round(v*2.55)}`:`SET_FAN_SPEED FAN=${short(f)} SPEED=${v/100}`).catch(()=>{})}},true);
- setInterval(()=>{if(!FT.off)ftPaint()},500);setInterval(ftSleepTick,2000);ftSmCheck();setInterval(ftSmCheck,30000);if(!store.get('ftSetup',false)&&!/[?&]test/.test(location.search))FT.wiz=0;setTimeout(ftOtaCheck,20000);setInterval(ftOtaCheck,120000)}
+ setInterval(()=>{if(!FT.off)ftPaint()},500);setInterval(ftSleepTick,2000);setInterval(ftAlerts,1000);setInterval(ftSaver,10000);ftSmCheck();setInterval(ftSmCheck,30000);if(!store.get('ftSetup',false)&&!/[?&]test/.test(location.search))FT.wiz=0;setTimeout(ftOtaCheck,20000);setInterval(ftOtaCheck,120000)}
 
 
 route();
