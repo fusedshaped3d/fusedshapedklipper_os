@@ -191,6 +191,17 @@ td{padding:7px 8px;border-bottom:1px solid var(--ln2);vertical-align:middle}tr:l
 .up-done{width:64px;height:64px;margin:14px auto 0;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;animation:up-pop .5s ease}.up-done svg{width:34px;height:34px}
 .up-n{margin-top:8px}.up-n ul{margin:4px 0 0 18px}
 @media (prefers-reduced-motion:reduce){.up-bar.run b,.up-spin,.up-s.ok .up-i,.up-done{animation:none}}
+.pp{display:grid;gap:0}.pp-head{display:flex;gap:14px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--ln)}.pp-head img,.pp-noimg{width:96px;height:96px;flex:none;border-radius:12px;object-fit:contain;background:#141414;display:grid;place-items:center}.pp-head h2{margin:2px 0 6px;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-facts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.pp-facts span{display:inline-flex;gap:5px;align-items:center}.pp-facts svg{width:15px;height:15px}
+.pp-sec{padding:14px 0;border-bottom:1px solid var(--ln)}.pp-sec h3{margin:0 0 10px;font-size:15px;display:flex;gap:8px;align-items:center}
+.pp-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.pp-tool{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--lg);border:1px solid transparent}.pp-tool.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.pp-tool.bad{border-color:var(--wa)}
+.pp-sw{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.pp-chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0}.pp-chk>svg{flex:none;width:18px;height:18px;margin-top:2px}.pp-chk.err>svg{color:var(--er)}.pp-chk.warn>svg{color:var(--wa)}.pp-chk.ok>svg{color:var(--ok)}.pp-chk.info>svg{color:var(--ink2)}
+.ppseg{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--in);box-shadow:inset 0 0 0 1px var(--ln)}.ppseg button{min-height:40px;padding:4px 8px;border-radius:9px;background:transparent;color:var(--ink);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;box-shadow:none}.ppseg button small{font-size:11px;font-weight:500;opacity:.7}.ppseg button.on{background:var(--ac);color:#fff}
+.pp-range{display:grid;grid-template-columns:minmax(150px,250px) 1fr;gap:16px;align-items:center;margin-top:12px}.ppside{width:100%;height:auto}.pp-sl{display:grid;gap:12px}.pp-sl label{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline}.pp-sl label input{grid-column:1/-1;width:100%}.pp-sl label>span{text-align:right}.pp-v{color:var(--ink);font-size:17px}
+.pp-opt{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center;margin-bottom:10px}.pp-tg{margin-top:8px}
+.pp-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding-top:14px;flex-wrap:wrap}.pp-foot .lbl{flex:1;min-width:160px}
+@media(max-width:600px){.pp-range{grid-template-columns:1fr}.pp-head img,.pp-noimg{width:72px;height:72px}.pp-opt{grid-template-columns:1fr}}
 .log.mini{height:auto;min-height:72px;max-height:180px}.macs button{text-transform:none;letter-spacing:0}.macs button.sysm{opacity:.75;border-style:dashed}.lp-st .btns{flex-wrap:nowrap}.lp-st .btns button{padding-inline:12px;white-space:nowrap}.log div{white-space:pre-wrap;overflow-wrap:anywhere}.log .out{color:#ffb38a}.log .err{color:#ff8a80}.log .in{color:var(--ink2)}
 .cam.camoff img{visibility:hidden}.cam.camoff::after{content:'Camera not reachable';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;padding:12px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 10px,transparent 10px 20px)}.cam{aspect-ratio:16/10;border-radius:6px;overflow:hidden;background:var(--vw);position:relative}.cam img,.cam svg{width:100%;height:100%;object-fit:contain;display:block}
 .cam span{position:absolute;left:8px;top:8px;font-size:12px;background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:6px}
@@ -525,7 +536,7 @@ let meta=store.get('tools',DEF_COL.map(c=>({c,m:'PLA'})));while(meta.length<16)m
 document.documentElement.style.setProperty('--ac',store.get('accent','#ff4f00'));
 if(store.get('navMini',false))document.body.classList.add('mini');
 let C={ext:[],heat:[],fans:[],leds:[],sens:[],fil:[],pins:[],macros:[],fx:[],tools:[]};
-const P_={warn:'M12 3.5L22 20.5H2zM12 10v5M12 17.6v.4',menu:'',dash:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',tools:'M8 3h8v5H8zM7 8h10v4H7zM10 12h4l-1 5h-2zM12 17v4',cam:'M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+const P_={clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',warn:'M12 3.5L22 20.5H2zM12 10v5M12 17.6v.4',menu:'',dash:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',tools:'M8 3h8v5H8zM7 8h10v4H7zM10 12h4l-1 5h-2zM12 17v4',cam:'M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 console:'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5',files:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',history:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3',
 objects:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',guard:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',recovery:'M13 2L4 14h7l-1 8 9-12h-7z',
 updates:'M12 11v10M8 17l4 4 4-4M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3',machine:'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
@@ -678,6 +689,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  Object.assign(D['gcode_macro _FUSED_GUARD'],{request:'',last_alert:'',checks_cfg:{spaghetti:{on:true,action:'pause'},plate:{on:true,action:'pause'},foreign:{on:true,action:'pause'},first_layer:{on:true,action:'pause'},detach:{on:true,action:'pause'},layer_shift:{on:false,action:'notify'},fans:{on:true,action:'pause'},heaters:{on:true,action:'pause'},drivers:{on:true,action:'pause'},temps:{on:true,action:'notify'},filament:{on:true,action:'pause'}},
   checks:{spaghetti:{state:'ok',score:.05},plate:{state:'ok',shift:[0,1],peak:.91},foreign:{state:'ok',frac:.0012},first_layer:{state:'ok',frac:.031},detach:{state:'ok',frac:.014},layer_shift:{state:'idle'},fans:{state:'ok'},heaters:{state:'ok'},drivers:{state:'ok'},temps:{state:'ok'},filament:{state:'ok'}}});
  const DGC={};
+ const demoScan=(f,txt)=>{const z=[];let pend=false;for(const ln of txt.split('\n')){if(ln.startsWith(';LAYER_CHANGE'))pend=true;else if(pend&&ln.startsWith(';Z:')){z.push(+(+ln.slice(3)).toFixed(3));pend=false}}const tools=[...new Set((txt.match(/^T(\d+)/gm)||['T0']).map(x=>+x.slice(1)))].sort((a,b)=>a-b);return {file:f,n:z.length,z,tools,type:tools.map(t=>['PLA','PETG','PLA','TPU','PLA','PLA','PLA','PLA'][t]||'PLA'),colour:tools.map(t=>['#ff6b00','#ffffff','#1e88e5','#43a047','#e53935','#fdd835','#8e24aa','#212121'][t]),temp:tools.map(t=>t===1?240:220),bed:60,nozzle:tools.map(()=>.4),bounds:[90,80,260,250],max_z:z[z.length-1]||0,max_accel:12000,objects:['part_1','part_2'],slicer:'OrcaSlicer 2.2',layer_h:.2,first_h:.2}};
  setInterval(()=>{if(api!==self)return;const h=D['gcode_macro _FUSED_HEALTH'];if(h.request!=='hwscan')return;h.request='';h.state='scanning';emit();setTimeout(()=>{const P=[
   ['Controller boards','RP2350 board','ok','connected at usb-Klipper_rp2350_E6625C05E7A1-if00',''],['Controller boards','STM32G0B1 board (EBB36 toolhead)','ok','connected at usb-Klipper_stm32g0b1xx_4B0036-if00',''],
   ['Controller boards','STM32H723 board','new','Klipper is running on it but printer.cfg does not use it yet','[mcu stm32h723]\nserial: /dev/serial/by-id/usb-Klipper_stm32h723xx_2A0015-if00'],
@@ -719,6 +731,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
    TS[i]={changes:[412,388,301,120,96,40,12,5][i],print_h:[182,160,121,52,40,17,6,2][i],filament_m:[2410,1980,1405,610,460,190,61,20][i],heat_s:[38,41,36,44,39,40,37,42][i],nozzle_h:[431,160,121,52,40,17,6,2][i],temp:220}}
   const cols=['#ff5a1f','#f2f2f2','#1d1d1f','#2f6fde','#f5c400','#2fbf5b','#ff6fb1','#ff5a1f'];
   D['gcode_macro _FUSED_LINK']={request:'',state:'online',printer_id:'FX-7Q2M-K9PD-3HTA',name:'Toolchanger 8T',devices:[{key:'demo-pixel',name:'Vignesh',user:'vignesh_3d',email:'vignesh@example.com',photo:'',platform:'android',role:'owner',added:Date.now()/1000-86400*12,seen:Date.now()/1000-40},{key:'demo-tab',name:"Workshop tablet",platform:'android',role:'viewer',added:Date.now()/1000-86400*3,seen:Date.now()/1000-3600}],max_devices:3,pair:{},relay:'wss://relay.fused3d.example',lan:'192.168.1.5:7130',error:'',displays:[{id:'TP-3F9A-12C0',mac:'24:6F:3F:9A:12:C0',ssid:'PHEONIX-Workshop',rssi:-58,name:'Workshop panel',fw:'0.12.0',model:'Waveshare 7',ip:'192.168.1.42',added:Date.now()/1000-86400*2,seen:Date.now()/1000-4,online:true}],display_code:{},max_displays:4,display_port:7131};
+  D['gcode_macro _FUSED_RANGE']={request:'',state:'idle',scan:{},built:{},error:{}};
   D['gcode_macro _FUSED_TOOLS']={request:'',preheat:true,preheat_s:45,standby_temp:150,standby_after_s:300,off_unused:true,stats:TS,cam_x:150,cam_y:20,cam_z:4,cal_tools:[],cal_state:'idle',cal_results:{},pa_pattern:{},pa_result:{},
    spools:Object.fromEntries(cols.map((c,i)=>[String(i),{type:i===4?'PETG':'PLA',color:c,brand:i===7?'Fused (backup)':'Fused',min_temp:'200',max_temp:'230'}])),backup:true,toolmap:{},empty:[],nfc_target:-1,nfc_last:{},nfc_write:{}};
   for(const m of['FUSED_MESH','FUSED_TOOL_CAL','FUSED_TOOL_CAL_APPLY','FUSED_PA_SCAN','FUSED_T','FUSED_RUNOUT','FUSED_TOOLMAP_RESET'])D['gcode_macro '+m]={}}
@@ -795,6 +808,10 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   else if(cmd==='RESUME'){if(D.print_stats.state==='paused'){D.print_stats.state='printing';say('// Print resumed')}}
   else if(cmd==='CANCEL_PRINT'){D.print_stats.state='cancelled';D.virtual_sdcard.is_active=false;D.save_variables.variables.plr_active=false;say('// Print cancelled')}
   else if(cmd==='SDCARD_PRINT_FILE')startPrint(p.FILENAME);
+  else if(cmd==='FUSED_RANGE_SCAN'){const v=D['gcode_macro _FUSED_RANGE'];v.state='scanning';emit();setTimeout(()=>{try{const txt=DGC[p.FILE]||genGcode(p.FILE);v.scan=demoScan(p.FILE,txt)}catch(x){v.error={msg:x.message,t:Date.now()/1000}}v.state='idle';emit()},500)}
+  else if(cmd==='FUSED_PRINT_RANGE'){const v=D['gcode_macro _FUSED_RANGE'],txt=DGC[p.FILE]||genGcode(p.FILE),sc=demoScan(p.FILE,txt),a=Math.max(1,+p.FROM||1),b=Math.min(sc.n,+p.TO||sc.n),m=(p.MODE||'resume').toLowerCase(),name=`fused_range/${p.FILE.replace(/\.gcode$/,'')}__L${a}-${b}${m==='cut'?'_cut':''}.gcode`;
+   const L=txt.split(';LAYER_CHANGE');DGC[name]=L[0]+';LAYER_CHANGE'+L.slice(a,b+1).join(';LAYER_CHANGE');v.built={out:name,file:p.FILE,from:a,to:b,layers:b-a+1,of:sc.n,mode:m,z_from:sc.z[a-1],z_to:sc.z[b-1],shift:m==='cut'?+(sc.z[a-1]-sc.z[0]).toFixed(3):0,t:Date.now()/1000};
+   say(`// Fused Range: layers ${a}-${b} of ${p.FILE} ready${+(p.START??1)?', starting':''}`);if(+(p.START??1))startPrint(name)}
   else if(cmd==='SDCARD_RESET_FILE'){if(['printing','paused'].includes(D.print_stats.state))throw new Error('Print in progress');Object.assign(D.print_stats,{state:'standby',filename:'',print_duration:0});D.virtual_sdcard.progress=0;D.display_status.progress=0}
   else if(cmd==='SET_GCODE_VARIABLE'){const k='gcode_macro '+p.MACRO;if(D[k]){let v;try{v=pyParse(p.VALUE,true)}catch(x){throw new Error("Unable to parse '"+p.VALUE+"' as a literal")};D[k][p.VARIABLE.toLowerCase()]=v;if(p.MACRO==='_FUSED_GUARD'&&p.VARIABLE.toLowerCase()==='request'&&/^feedback:/.test(v)){const [,kd,ck]=v.split(':'),g=D[k];D[k].request='';const L=g.learned=g.learned||{offset:{},false:{},true:{}};const o=L.offset[ck]||0;if(kd==='false'){L.offset[ck]=Math.min(.25,+(o+.05).toFixed(2));L.false[ck]=(L.false[ck]||0)+1}else if(kd==='true'){L.offset[ck]=Math.max(0,+(o-.03).toFixed(2));L.true[ck]=(L.true[ck]||0)+1}else L.offset[ck]=0}}}
   else if(cmd==='FUSED_PLR_RESUME'){const v=D.save_variables.variables;setTool(v.plr_tool);D.print_stats.state='printing';D.virtual_sdcard.is_active=true;say(`// Recovery: heating, homing X/Y, Z=${(v.plr_z+(+p.Z_ADJUST||0)).toFixed(2)}, purge ${p.PURGE||0} mm, resume at byte ${v.plr_pos}`)}
@@ -3457,7 +3474,7 @@ Object.assign(A,{sugo:()=>{if(busyPrint())return toast('Not during a print','err
  freset:async()=>{if(busyPrint())return toast('Not during a print','err');if(await ask('Factory reset Fused OS?','Your printer.cfg and Fused settings are backed up to ~/fused_backups first. Fused then clears its calibration results, learned alarms and history, and the first-time setup runs again. Your printer.cfg itself is not deleted.','Factory reset',true))G('FUSED_FACTORY_RESET CONFIRM=1')}});
 {const os2=PAGES.setup.html;PAGES.setup.html=()=>os2().replace('<div class="card"><h3>About</h3>',`<div class="card"><h3>${icon('refresh')} Factory reset</h3><p class="lbl" style="margin-top:6px">Start over: backs up your config, clears Fused's calibration results and history, then runs the first-time setup again.</p><button class="danger" style="margin-top:8px" data-act="freset">Factory reset…</button></div><div class="card"><h3>About</h3>`)}
 
-if(/[?&]test\b/.test(location.search))window.__fused={G,beltPop,shaperPop,S,stwRender,closeDlg,render,R};
+if(/[?&]test\b/.test(location.search))window.__fused={G,beltPop,shaperPop,S,stwRender,closeDlg,render,get R(){return R},A,prePrint:f=>prePrint(f)};
 const NAV_GROUPS=[['','',['kiosk','dashboard']],
  ['print','Print',['preview','files','objects','history','timelapse','recovery','printers']],
  ['tools','Tools & material',['tools','filament']],
@@ -3475,6 +3492,103 @@ function paintNav(){const have=new Map(NAV.map(n=>[n[0],n])),used=new Set(),shut
  const g=$('#nav a.on')?.closest('.ng.shut');if(g)g.classList.remove('shut');try{notifyBadge&&notifyBadge()}catch(e){}}
 A.navgrp=b=>{const sh=store.get('navShut',{});sh[b.dataset.g]=!sh[b.dataset.g];store.set('navShut',sh);b.closest('.ng').classList.toggle('shut',sh[b.dataset.g]);b.setAttribute('aria-expanded',!sh[b.dataset.g])};
 paintNav();addEventListener('hashchange',()=>{const a=$('#nav a.on');const g=a&&a.closest('.ng.shut');if(g)g.classList.remove('shut');if(innerWidth<=1180)document.body.classList.remove('open')});
+/* ================= Before print: setup and confirmation (every print start goes through it) ================= */
+const RV=()=>S.status['gcode_macro _FUSED_RANGE']||null;
+const PP_SPEED=[['silent','Silent',50],['normal','Normal',100],['sport','Sport',150],['ludicrous','Ludicrous',170]];
+const ppCfg=()=>S.status.configfile?.settings||{};
+const ppExt=t=>t===0?'extruder':'extruder'+t;
+const ppSpool=t=>{const sp=S.status['gcode_macro _FUSED_TOOLS']?.spools||{};return sp[t]||sp['T'+t]||sp[String(t)]||null};
+const ppHex=c=>{c=String(c||'').trim();return /^#?[0-9a-f]{6}/i.test(c)?'#'+c.replace('#','').slice(0,6):''};
+function ppChecks(sc){const c=[],cfg=ppCfg(),th=S.status.toolhead||{},lo=th.axis_minimum||[0,0,0],hi=th.axis_maximum||[0,0,0];
+ const add=(lvl,t,d)=>c.push({lvl,t,d});
+ if(!sc||!sc.n)return c;
+ const tools=sc.tools||[0],have=Math.max(1,C.ext.length||0);
+ for(const [i,t] of tools.entries()){const want=(sc.type||[])[i],sp=ppSpool(t),ex=ppExt(t),ec=cfg[ex]||{};
+  if(t>=have&&!S.objects.includes(ex)){add('err',`T${t} is used by the file, but this printer has ${have} tool${have>1?'s':''}`,'Re-slice for this printer, or map the tool to another one.');continue}
+  if(want&&sp&&sp.type&&String(sp.type).toUpperCase()!==String(want).toUpperCase())add('warn',`T${t}: the file wants ${want}, ${sp.type} is loaded`,'Load the right filament, or change the spool type on the Tools page.');
+  const tp=Math.max(0,...[(sc.temp||[])[i],(sc.temp1||[])[i]].filter(x=>x>0));if(tp&&ec.max_temp&&tp>ec.max_temp-5)add('err',`T${t}: ${tp} °C is above this hotend's limit (${ec.max_temp} °C)`,'Lower the temperature in the slicer.');
+  const nz=(sc.nozzle||[])[i],cnz=ec.nozzle_diameter;if(nz&&cnz&&Math.abs(nz-cnz)>.01)add('warn',`T${t}: sliced for a ${nz} mm nozzle, ${cnz} mm is fitted`,'Re-slice for the fitted nozzle.')}
+ if(sc.bounds){const [x0,y0,x1,y1]=sc.bounds;if(x0<lo[0]-.5||y0<lo[1]-.5||x1>hi[0]+.5||y1>hi[1]+.5)add('err','The print goes outside the bed',`It prints from X${x0} to ${x1} and Y${y0} to ${y1}; the bed is X${lo[0]}–${hi[0]}, Y${lo[1]}–${hi[1]}.`)}
+ if(sc.max_z&&hi[2]&&sc.max_z>hi[2])add('err',`Too tall: ${sc.max_z} mm, the printer reaches ${hi[2]} mm`,'Scale it down, or use "Print a section" to split it.');
+ const bmax=cfg.heater_bed?.max_temp;if(sc.bed&&bmax&&sc.bed>bmax-3)add('err',`Bed ${sc.bed} °C is above its limit (${bmax} °C)`,'');
+ const pa=cfg.printer?.max_accel;if(sc.max_accel&&pa&&sc.max_accel>pa*1.05)add('info',`The file asks for ${Math.round(sc.max_accel)} mm/s², the printer allows ${pa}`,'Klipper limits it, so the print takes a little longer than the slicer says.');
+ if(!(sc.objects||[]).length)add('info','Objects are not labelled','To skip one failed object later, turn on "Label objects" in the slicer.');
+ const g=S.status['gcode_macro _FUSED_GUARD'];if(g&&g.enabled===false)add('info','AI Guard is off','Turn it on below to watch this print.');
+ if(HV()?.due&&HV().due!=='first')add('info','A self-test is due','You can print now and run it later.');
+ return c}
+function ppSide(sc,a,b,mode){const z=sc?.z||[],n=z.length,top=z[n-1]||1,H=150,W=110,y=v=>H-6-(v/top)*(H-14);
+ const ya=(a>1?y(z[a-2]):H-6),yb=y(z[b-1]??top),cut=mode==='cut',kh=Math.max(3,ya-yb);
+ return `<svg viewBox="0 0 ${cut?W*2+30:W} ${H}" class="ppside" role="img" aria-label="Side view: the layers that will print are highlighted">
+  <rect x="10" y="${y(top)}" width="${W-20}" height="${H-6-y(top)}" rx="4" fill="var(--lg)" stroke="var(--ln)"/>
+  ${mode==='resume'&&a>1?`<rect x="10" y="${ya}" width="${W-20}" height="${H-6-ya}" rx="3" fill="var(--ink2)" opacity=".35"/><text x="${W/2}" y="${Math.min(H-10,(ya+H)/2+4)}" text-anchor="middle" font-size="10" fill="var(--ink)">on the plate</text>`:''}
+  <rect x="10" y="${yb}" width="${W-20}" height="${kh}" rx="3" fill="color-mix(in srgb,var(--ac) 55%,transparent)" stroke="var(--ac)"/>
+  <line x1="2" x2="${W-2}" y1="${H-6}" y2="${H-6}" stroke="var(--ink2)" stroke-width="2"/>
+  ${cut?`<path d="M${W+2} ${H/2}h16" stroke="var(--ink2)" stroke-width="2"/><path d="M${W+18} ${H/2-5}l7 5-7 5z" fill="var(--ink2)"/>
+   <rect x="${W+30}" y="${H-6-kh}" width="${W-20}" height="${kh}" rx="3" fill="color-mix(in srgb,var(--ac) 55%,transparent)" stroke="var(--ac)"/><line x1="${W+22}" x2="${W*2+28}" y1="${H-6}" y2="${H-6}" stroke="var(--ink2)" stroke-width="2"/><text x="${W+20+W/2}" y="14" text-anchor="middle" font-size="10" fill="var(--ink2)">on an empty plate</text>`:''}
+ </svg>`}
+function ppView(){const P=S.pp;if(!P)return '';const sc=P.sc,m=P.meta||{},n=sc?.n||0,a=Math.min(P.a||1,n||1),b=Math.min(P.b||n,n||1);
+ const chk=ppChecks(sc),bad=chk.filter(x=>x.lvl==='err').length,warn=chk.filter(x=>x.lvl==='warn').length;
+ const tools=sc?.n?sc.tools||[]:[];const g=S.status['gcode_macro _FUSED_GUARD'];const hasTL=S.objects.includes('gcode_macro TIMELAPSE_TAKE_FRAME');
+ const rangeOn=P.mode!=='all',lay=k=>sc?.z?.[k-1]??0,frac=rangeOn&&n?(b-a+1)/n:1;
+ const est=m.estimated_time?m.estimated_time*frac:0;
+ return `<div class="pp">
+  <div class="pp-head">${m.thumb?`<img src="${esc(m.thumb)}" alt="">`:`<div class="pp-noimg">${icon('layers')}</div>`}
+   <div style="min-width:0;flex:1"><div class="lbl">Ready to print</div><h2 title="${esc(P.f)}">${esc(P.f.split('/').pop())}</h2>
+    <div class="pp-facts">${est?`<span>${icon('clock')} ${hms(est)}</span>`:''}${m.filament_total?`<span>${icon('spool')} ${(m.filament_total/1000*frac).toFixed(1)} m</span>`:''}${n?`<span>${icon('layers')} ${rangeOn?`${b-a+1} of ${n}`:n} layers</span>`:''}${sc?.max_z?`<span>${sc.max_z} mm tall</span>`:''}${m.slicer||sc?.slicer?`<span class="lbl">${esc(m.slicer||sc.slicer)}</span>`:''}</div></div>
+   <button class="ib" data-close aria-label="Close">${icon('x')}</button></div>
+  ${!sc?`<div class="pp-sec"><div class="row" style="gap:10px">${RV()?`<i class="up-spin"></i><span>Reading the file…</span>`:`<span class="lbl">The file check needs Fused OS 0.19 on the printer. You can still print.</span>`}</div></div>`:sc.err?`<div class="pp-sec"><span class="lbl">${icon('warn')} Couldn't read the file: ${esc(sc.err)}. You can still print it.</span></div>`:''}
+  ${tools.length?`<div class="pp-sec"><h3>${icon('spool')} Filament</h3><div class="pp-tools">${tools.map((t,i)=>{const sp=ppSpool(t),want=(sc.type||[])[i],col=ppHex((sc.colour||[])[i]),have=sp&&sp.type,ok=!want||!have||String(sp.type).toUpperCase()===String(want).toUpperCase();
+     return `<div class="pp-tool ${have?ok?'ok':'bad':''}"><span class="pp-sw" style="background:${col||'var(--lg)'}"></span><span><b>T${t}</b> <span class="lbl">${esc(want||'?')}${(sc.temp||[])[i]?` · ${sc.temp[i]}°`:''}</span>${have?`<br><span class="lbl">${ok?'✓':'⚠'} loaded: ${esc(sp.type)}</span>`:`<br><span class="lbl">no spool recorded</span>`}</span>${(sc.used_mm||[])[i]?`<span class="lbl" style="margin-left:auto">${(sc.used_mm[i]*frac/1000).toFixed(1)} m</span>`:''}</div>`}).join('')}</div></div>`:''}
+  ${sc&&sc.n?`<div class="pp-sec"><h3>${bad?icon('warn'):icon('check')} Checks <span class="lbl" style="font-weight:400">${bad?bad+' to fix':warn?warn+' to look at':'all good'}</span></h3>
+   ${chk.filter(c=>c.lvl!=='info').length?'':`<div class="pp-chk ok">${icon('check')}<span><b>Fits the bed, temperatures and nozzles match</b></span></div>`}${chk.map(c=>`<div class="pp-chk ${c.lvl}">${c.lvl==='err'?icon('x'):c.lvl==='warn'?icon('warn'):icon('info')}<span><b>${esc(c.t)}</b>${c.d?`<br><span class="lbl">${esc(c.d)}</span>`:''}</span></div>`).join('')}</div>`:''}
+  ${sc&&n>1?`<div class="pp-sec"><h3>${icon('layers')} What to print</h3>
+   <div class="ppseg">${[['all','Whole print'],['resume','Continue on the part'],['cut','Print a section']].map(([k,t])=>`<button data-act="ppmode" data-m="${k}" class="${P.mode===k?'on':''}">${t}</button>`).join('')}</div>
+   <p class="lbl" style="margin:8px 0 0">${P.mode==='resume'?'The part is still on the plate, after a failed or stopped print. Printing continues on top of it from the chosen layer. The nozzle goes up before it moves sideways, so it never hits the part.':P.mode==='cut'?'Only the chosen layers print, as a new piece on an empty plate. The first layer of the section prints at half speed so it sticks.':'Every layer, as sliced.'}</p>
+   ${rangeOn?`<div class="pp-range"><div>${ppSide(sc,a,b,P.mode)}</div><div class="pp-sl">
+     <label class="lbl">${P.mode==='resume'?'Continue from layer':'From layer'} <b class="pp-v">${a}</b> <span>Z ${lay(a).toFixed(2)} mm</span><input type="range" min="1" max="${n}" value="${a}" data-chg="ppa" data-in="ppa" aria-label="From layer"></label>
+     <label class="lbl">Stop after layer <b class="pp-v">${b}</b> <span>Z ${lay(b).toFixed(2)} mm${b===n?' (the end)':''}</span><input type="range" min="1" max="${n}" value="${b}" data-chg="ppb" data-in="ppb" aria-label="Stop after layer"></label>
+     <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="mini" data-act="ppstep" data-k="a" data-d="-1" aria-label="From: one layer down">−1</button><button class="mini" data-act="ppstep" data-k="a" data-d="1" aria-label="From: one layer up">+1</button><span class="lbl" style="flex:1;text-align:center">${b-a+1} layer${b-a?'s':''} · ${(lay(b)-(a>1?lay(a-1):0)).toFixed(2)} mm</span><button class="mini" data-act="ppstep" data-k="b" data-d="-1" aria-label="Stop: one layer down">−1</button><button class="mini" data-act="ppstep" data-k="b" data-d="1" aria-label="Stop: one layer up">+1</button></div>
+     ${P.mode==='resume'&&P.failed?`<button class="mini" data-act="ppfail">Use the layer where the last print stopped (${P.failed})</button>`:''}
+    </div></div>`:''}</div>`:''}
+  <div class="pp-sec"><h3>${icon('settings')} Options</h3>
+   <div class="pp-opt"><span class="lbl">Speed</span><div class="ppseg">${PP_SPEED.map(([k,t,v])=>`<button data-act="ppspd" data-pv="${v}" class="${P.speed===v?'on':''}">${t}<small>${v}%</small></button>`).join('')}</div></div>
+   ${g?`<label class="toggle pp-tg"><input type="checkbox" data-chg="ppai" ${P.ai?'checked':''}><span><b>AI Guard</b> <span class="lbl">watches with the camera and pauses on a failure</span></span></label>`:''}
+   ${hasTL?`<label class="toggle pp-tg"><input type="checkbox" data-chg="pptl" ${P.tl?'checked':''}><span><b>Timelapse</b> <span class="lbl">records a video of this print</span></span></label>`:''}
+   <label class="toggle pp-tg"><input type="checkbox" data-chg="ppplate" ${P.plate?'checked':''}><span><b>The plate is clean and empty</b>${P.mode==='resume'?' <span class="lbl">(apart from the part to continue)</span>':''}</span></label>
+  </div>
+  <div class="pp-foot"><span class="lbl">${!P.plate?'Tick "The plate is clean" to start.':bad?'Some checks failed. You can still start.':''}</span>
+   <button data-close>Cancel</button><button class="pri" data-act="ppgo" ${!P.plate||P.busy?'disabled':''}>${P.busy?'<i class="up-spin"></i> Starting…':icon('play')+(rangeOn?` Print layers ${a}–${b}`:' Start print')}</button></div></div>`}
+function ppPaint(){if(!S.pp)return;const d=$('#ppdlg');if(!d)return;d.innerHTML=ppView()}
+async function prePrint(f){if(busyPrint())return toast('A print is already running','err');
+ S.pp={f,mode:'all',a:1,b:0,speed:Math.round((st('gcode_move','speed_factor')||1)*100),ai:S.status['gcode_macro _FUSED_GUARD']?.enabled!==false,tl:true,plate:false,sc:null,meta:null,failed:null};
+ if(![50,100,150,170].includes(S.pp.speed))S.pp.speed=100;
+ const L=S.status.print_stats;if(L&&L.filename===f&&['error','cancelled'].includes(L.state)&&L.info?.current_layer)S.pp.failed=L.info.current_layer;
+ dlg('<div id="ppdlg"></div>',true);ppPaint();
+ getMeta(f).then(m=>{if(S.pp&&S.pp.f===f){S.pp.meta=m;ppPaint()}}).catch(()=>{});
+ if(!RV())return;const sc0=RV().scan;if(sc0&&sc0.file===f&&sc0.n){S.pp.sc=sc0;S.pp.b=sc0.n;ppPaint();return}
+ const t0=Date.now();G(`FUSED_RANGE_SCAN FILE="${f.replace(/"/g,'')}"`).catch(()=>{});
+ const w=setInterval(()=>{const P=S.pp;if(!P||P.f!==f||!$('#ppdlg')){clearInterval(w);return}const sc=RV()?.scan,er=RV()?.error;
+  if(sc&&sc.file===f&&sc.n!=null){P.sc=sc;P.b=sc.n;clearInterval(w);ppPaint()}else if(er&&er.t*1000>t0-2000){clearInterval(w);P.sc={n:0,tools:[],err:er.msg};ppPaint()}else if(Date.now()-t0>90000){clearInterval(w);P.sc={n:0,tools:[],err:'the printer did not answer'};ppPaint()}},400)}
+Object.assign(A,{ppmode:b=>{const P=S.pp;P.mode=b.dataset.m;const n=P.sc?.n||1;if(P.mode==='resume'){P.a=P.failed||Math.max(1,Math.round(n/2));P.b=n}else if(P.mode==='cut'){P.a=P.a>1?P.a:Math.max(1,Math.round(n/2));P.b=n}ppPaint()},
+ ppspd:b=>{S.pp.speed=+b.dataset.pv;ppPaint()},ppfail:()=>{S.pp.a=S.pp.failed;ppPaint()},
+ ppstep:b=>{const P=S.pp,n=P.sc?.n||1,k=b.dataset.k;P[k]=Math.max(1,Math.min(n,(P[k]||1)+ +b.dataset.d));if(P.a>P.b){if(k==='a')P.b=P.a;else P.a=P.b}ppPaint()},
+ ppgo:async()=>{const P=S.pp;if(!P||P.busy)return;const bad=ppChecks(P.sc).filter(x=>x.lvl==='err');
+  if(bad.length&&!await ask('Start anyway?',bad.map(x=>x.t).join('. ')+'.','Start anyway',true))return;
+  P.busy=true;ppPaint();const pre=[`M220 S${P.speed}`];const g=S.status['gcode_macro _FUSED_GUARD'];
+  if(g&&(g.enabled!==false)!==P.ai)pre.push(`SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=enabled VALUE=${P.ai?'True':'False'}`);
+  if(S.objects.includes('gcode_macro TIMELAPSE_TAKE_FRAME'))pre.push(`SET_TIMELAPSE_PARAMS ENABLE=${P.tl?1:0}`);
+  try{await G(pre.join('\n')).catch(()=>{});
+   if(P.mode==='all'){S.ppOK=P.f;await R('printer.print.start',{filename:P.f})}
+   else await G(`FUSED_PRINT_RANGE FILE="${P.f.replace(/"/g,'')}" FROM=${P.a} TO=${P.b} MODE=${P.mode} START=1`);
+   S.pp=null;closeDlg();toast(P.mode==='all'?'Print started':`Printing layers ${P.a}–${P.b}`,'ok');location.hash='#dashboard'}
+  catch(e){P.busy=false;ppPaint();toast(e.message||'Could not start','err')}}});
+Object.assign(CH,{ppa:e=>{const P=S.pp;P.a=+e.value;if(P.a>P.b)P.b=P.a;ppPaint()},ppb:e=>{const P=S.pp;P.b=+e.value;if(P.b<P.a)P.a=P.b;ppPaint()},
+ ppai:e=>{S.pp.ai=e.checked},pptl:e=>{S.pp.tl=e.checked},ppplate:e=>{S.pp.plate=e.checked;ppPaint()}});
+addEventListener('input',e=>{const k=e.target?.dataset?.in;if(!S.pp||!S.pp.sc||!['ppa','ppb'].includes(k))return;const P=S.pp,n=P.sc.n||1,v=+e.target.value,lab=e.target.closest('label');if(k==='ppa'){P.a=v;if(P.b<v)P.b=v}else{P.b=v;if(P.a>v)P.a=v}
+ if(lab){lab.querySelector('.pp-v').textContent=v;lab.querySelector('span').textContent='Z '+(P.sc.z[v-1]||0).toFixed(2)+' mm'+(k==='ppb'&&v===n?' (the end)':'')}const sv=$('#ppdlg .ppside');if(sv)sv.outerHTML=ppSide(P.sc,P.a,P.b,P.mode)});
+/* every print start opens this screen first; its own Start passes through */
+{const oR=R;R=async(m,p)=>{if(m==='printer.print.start'&&p&&p.filename&&S.ppOK!==p.filename&&!S.ppSkip){prePrint(p.filename);const e=new Error('Opened the print setup');e.quiet=true;throw e}if(m==='printer.print.start')S.ppOK=null;return oR(m,p)}}
+
 route();
 const onPrinter=defaultUrl().indexOf('fused.local')<0;
 start(onPrinter&&!window.FUSED_DEMO&&!/[?&]demo\b/.test(location.search)?Live(store.get('url',defaultUrl())):Demo());

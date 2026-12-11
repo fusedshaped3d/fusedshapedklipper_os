@@ -796,6 +796,11 @@ class Guard:
         except Exception as e:
             log.warning("tools thread not started: %s", e)
         try:
+            from fused_range import Range
+            Range(self.cfg, self.mr, self.dir).start()
+        except Exception as e:
+            log.warning("range thread not started: %s", e)
+        try:
             from fused_maint import Maint
             Maint(self.cfg, self.mr, self.dir).start()
         except Exception as e:
