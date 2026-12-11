@@ -575,6 +575,17 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.26.0 - Layout fixes, hardware assignment, cleaner markers
+- **No more cut or spilling text** on any screen size. A new test, `tests/touch_layout_audit.py`, opens about 35 screens at six sizes (480×272 to 1280×720, landscape and portrait) and fails if any text leaves its box, a badge covers text, or a box runs off the screen. It reports 0 problems. Fixed:
+  - button labels breaking letter by letter ("0.1 mm", "100%", "Normal", "−0.05")
+  - list subtitles and badges overlapping
+  - a calibration list that could collapse to one letter wide
+  - material buttons on narrow temperature cards
+  - Hardware options running off the card
+- **Hardware assignment** (like HelixScreen's setup steps): More › Hardware lets you choose the bed heater, chamber heater, chamber temperature sensor, part cooling fan, hotend fan, chamber/filter fan, exhaust fan and light. Each is guessed from printer.cfg names and can be changed. It is saved on the printer (`config/fused/touch_roles.json`). The printer picture's chips, Home tiles and the Fans page follow it. Filament sensors can be switched on and off there too.
+- **Markers:** chips on the printer picture are ordered top to bottom by where their point is, so leader lines don't cross. The real picture is always used (generic CoreXY or delta when the model isn't recognised); the drawing only when chosen.
+- **Notices** on the printer screen show as a small banner at the top centre, never over buttons or STOP.
+
 ## v0.25.0 - Print Status screen and real printer pictures
 - **Print Status screen** while printing, laid out after HelixScreen's:
   - model card (thumbnail or camera, layer, filament used)
