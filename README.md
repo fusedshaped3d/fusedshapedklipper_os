@@ -572,6 +572,13 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.23.0 - Printer picture, auto-switching, finished screen, calibration screen, animations
+- **Live printer picture** (our own drawing, built from printer.cfg): CoreXY, bed-slinger or delta frame, tool docks with spool colours for toolchangers, a filament unit box with its gates. The toolhead moves with the real position, the bed and nozzle glow as they heat, and the part grows with the print. Home switches between Printer, Camera and Model.
+- **Print start jumps to Home**, wherever it was started (this screen, the dashboard or the phone app).
+- **Print finished / failed / cancelled screen**: picture, time, filament and layer, with Print again and Plate is clear.
+- **Calibration screen** for every calibration started from the screen: animated, shows the current step, time and live printer messages, a live graph during PID, and "See the bed map" after a mesh. Emergency stop is always there.
+- Page transitions, pop-up sheets and button presses are animated (turned off when the system asks for reduced motion).
+
 ## v0.22.0 - Bambu-style Home, keypad, boot animation
 - **Bambu Lab-style Home** on Fused Touch:
   - large camera (or model) with the print name, progress, layer and time left on top of it
