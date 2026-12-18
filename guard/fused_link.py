@@ -24,8 +24,11 @@ VERSION = 1
 
 try:
     import nacl.signing, nacl.public, nacl.exceptions
-except Exception:          # the service still starts; the page explains what is missing
-    nacl = None
+except Exception:          # PyNaCl can't be built on some printer boards (Creality K1/K2): use the bundled
+    try:                   # pure-Python version (identical bytes, tests/test_nacl_compat.py); else the page explains
+        from fused_nacl import nacl
+    except Exception:
+        nacl = None
 
 
 def b64e(b):

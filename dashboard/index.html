@@ -316,7 +316,7 @@ body.kiosk{font-size:17px}body.kiosk.kmenu-off #nav,body.kiosk.kmenu-off [data-a
 .stw-pre{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--ln2);border-radius:12px;margin-bottom:8px;cursor:pointer;transition:border-color .2s,background .2s}.stw-pre.on{border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:color-mix(in srgb,var(--ac) 7%,transparent)}.stw-pre.dis{opacity:.55;cursor:default}
 .stw-all2{border-style:dashed}
 .stw-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stw-mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px;min-height:0;height:auto;white-space:normal;border:1px solid var(--ln)}.stw-mode.sel{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}.stw-mode .chip{margin-top:6px}
-.stw-foot{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 16px;margin-top:16px;background:linear-gradient(transparent,var(--dlg) 30%);}
+.stw-foot{position:sticky;bottom:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px calc(12px + env(safe-area-inset-bottom));margin:16px -20px 0;background:linear-gradient(var(--dlg),var(--dlg)),var(--bg,#0b0f17);border-top:1px solid var(--ln2);box-shadow:0 -10px 24px rgba(0,0,0,.22)}
 .stw-run{display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:center}
 .stw-ring{position:relative;width:130px;height:130px}.stw-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.stw-ring circle{fill:none;stroke-width:9}.stw-ring .bg{stroke:var(--ln2)}.stw-ring .fg{stroke:var(--ac);stroke-linecap:round;transition:stroke-dasharray .6s ease}
 .stw-ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.stw-ring b{font-size:28px}
@@ -478,7 +478,79 @@ button:active:not(:disabled){transform:scale(.97)}
 .toasts{z-index:360!important}.bltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.blt{padding:10px 12px;border-radius:12px;background:var(--pn2,rgba(255,255,255,.04));border:1px solid var(--ln)}.blt b{display:block;font-size:20px}.blt small{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.blt.minor,.blt.major{border-color:var(--wa)}.blt.ok b{color:var(--ok)}
 .pback{display:none}@media(max-width:760px) and (orientation:portrait){.pback{display:block;position:sticky;top:calc(var(--hdr-h,56px));z-index:6;margin:0 0 8px;padding:8px 0;background:var(--bg);box-shadow:-50vw 0 0 var(--bg),50vw 0 0 var(--bg)}.pback button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;border-radius:999px;background:var(--pn2,rgba(255,255,255,.06));border:1px solid var(--edge,rgba(255,255,255,.1));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600}.pback .ic{width:18px;height:18px}}
 .logo .brandmark{width:34px;height:34px;border-radius:10px;object-fit:contain;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:none;display:block}body.kiosk .logo .brandmark{width:44px;height:44px}
-#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(60% 50% at 50% 42%,rgba(255,120,30,.16),transparent 70%),var(--bg,#05070d);transition:opacity .45s ease,visibility .45s}#splash.gone{opacity:0;visibility:hidden}#splash img{width:min(46vw,220px);height:auto;filter:drop-shadow(0 10px 30px rgba(255,110,20,.35));animation:splin .7s cubic-bezier(.2,.9,.3,1.2) both}#splash b{font-size:22px;letter-spacing:.02em;color:var(--ink,#fff);animation:splin .7s .1s both}#splash i{display:block;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}#splash i:after{content:'';display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff7a18,#ffb347);animation:splbar 1s ease-in-out infinite}@keyframes splin{from{opacity:0;transform:translateY(10px) scale(.94)}}@keyframes splbar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}html[data-theme=daylight] #splash{background:#f4f6fb;color:#0f172a}@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}.brdd{padding:10px 0;border-top:1px solid var(--ln)}.brdd:first-of-type{border-top:0}.bar0{height:6px;border-radius:6px;background:var(--lg,rgba(255,255,255,.08));overflow:hidden;margin-top:4px}.bar0 i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}.chip.err{color:var(--er)}.ldev-av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 55%,transparent)}.ldev-av.tx{display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,var(--ac),#ff2a6d)}.ldevs .ldev{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;align-items:center}.ldevs .ldev>:first-child{grid-row:1;grid-column:1}.ldevs .ldev>div:nth-child(2){grid-row:1;grid-column:2/4}.ldevs .ldev>select{grid-row:2;grid-column:2;min-width:0}.ldevs .ldev>button{grid-row:2;grid-column:3}</style>
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(60% 50% at 50% 42%,rgba(255,120,30,.16),transparent 70%),var(--bg,#05070d);transition:opacity .45s ease,visibility .45s}#splash.gone{opacity:0;visibility:hidden}#splash img{width:min(46vw,220px);height:auto;filter:drop-shadow(0 10px 30px rgba(255,110,20,.35));animation:splin .7s cubic-bezier(.2,.9,.3,1.2) both}#splash b{font-size:22px;letter-spacing:.02em;color:var(--ink,#fff);animation:splin .7s .1s both}#splash i{display:block;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}#splash i:after{content:'';display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff7a18,#ffb347);animation:splbar 1s ease-in-out infinite}@keyframes splin{from{opacity:0;transform:translateY(10px) scale(.94)}}@keyframes splbar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}html[data-theme=daylight] #splash{background:#f4f6fb;color:#0f172a}@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}.brdd{padding:10px 0;border-top:1px solid var(--ln)}.brdd:first-of-type{border-top:0}.bar0{height:6px;border-radius:6px;background:var(--lg,rgba(255,255,255,.08));overflow:hidden;margin-top:4px}.bar0 i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}.chip.err{color:var(--er)}.ldev-av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 55%,transparent)}.ldev-av.tx{display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,var(--ac),#ff2a6d)}.ldevs .ldev{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;align-items:center}.ldevs .ldev>:first-child{grid-row:1;grid-column:1}.ldevs .ldev>div:nth-child(2){grid-row:1;grid-column:2/4}.ldevs .ldev>select{grid-row:2;grid-column:2;min-width:0}.ldevs .ldev>button{grid-row:2;grid-column:3}.hw-row{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--ln)}.hw-n{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.hw-n .mono{font-size:12px}
+.hw-roles{display:flex;flex-wrap:wrap;gap:6px}.hw-roles .pill{border:1px solid var(--ln);cursor:pointer;padding:6px 12px;font-size:13px;min-height:34px;color:inherit}.hw-roles .pill.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.hw-name{max-width:320px}.hw-sum{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--pn2)}.hw-sum.ok{border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.zl-motors{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.zl-m{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--bg3,#1c2230);font:600 12px/1.4 ui-monospace,monospace;white-space:nowrap}.zl-m i{width:8px;height:8px;border-radius:50%;background:var(--acc,#ff5a1f);animation:zlb 1.6s ease-in-out infinite}.zl-m:nth-child(2) i{animation-delay:.2s}.zl-m:nth-child(3) i{animation-delay:.4s}.zl-m:nth-child(4) i{animation-delay:.6s}@keyframes zlb{50%{transform:translateY(-3px);opacity:.6}}.zl-warn{color:var(--warn,#f5a524)!important;overflow-wrap:anywhere}
+
+/* ---- first-time setup page ---- */
+.su{display:flex;flex-direction:column;gap:14px;min-width:0}
+.su-hero{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:center}
+.su-art{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--ac) 16%,var(--pn2)) ,var(--pn2) 70%);border:1px solid var(--ln2);display:grid;place-items:center;animation:stw-pop .4s var(--e-out)}
+.su-art img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));animation:su-float 5s ease-in-out infinite}
+.su-art-svg svg{width:78%;height:auto;overflow:visible}.su-f{fill:color-mix(in srgb,var(--ink) 4%,transparent);stroke:var(--ln);stroke-width:3}.su-rl,.su-ft{fill:var(--ln)}.su-h{fill:var(--ac);animation:su-hd 3.2s ease-in-out infinite}.su-bd{fill:var(--mu);opacity:.65}.su-pt{fill:var(--ac);opacity:.55;transform-box:fill-box;transform-origin:bottom;animation:su-grow 3.2s ease-in-out infinite}@keyframes su-hd{0%,100%{transform:translateX(-36px)}50%{transform:translateX(36px)}}@keyframes su-grow{0%{transform:scaleY(.15)}70%,100%{transform:scaleY(1)}}
+.su-scan{position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--ac) 22%,transparent) 85%,color-mix(in srgb,var(--ac) 70%,transparent));border-bottom:1px solid var(--ac);opacity:.55;animation:su-scan 3.2s ease-in-out infinite;pointer-events:none}
+.su-ping{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 60%,transparent);animation:su-ping 2.2s ease-out infinite}
+@keyframes su-scan{0%{transform:translateY(-100%)}60%,100%{transform:translateY(340%)}}@keyframes su-ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 55%,transparent);transform:scale(.8)}70%{box-shadow:0 0 0 14px transparent;transform:scale(1)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes su-float{50%{transform:translateY(-4px)}}@keyframes su-in{from{opacity:0;transform:translateY(6px)}}
+.su-intro{min-width:0}.su-intro h2{margin:6px 0 6px;font-size:clamp(20px,4.6vw,26px);line-height:1.2;overflow-wrap:anywhere}.su-intro p{margin:0;line-height:1.5}
+.su-kick{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.su-kick .ic{width:14px;height:14px;flex:none}
+.su-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.su-meta span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;background:var(--pn2);border:1px solid var(--ln2);font-size:12.5px;white-space:nowrap}.su-meta .ic{width:15px;height:15px}
+.su-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;margin:2px 0 0;padding:0;counter-reset:none}.su-track li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border-radius:12px;background:var(--pn2);font-size:12.5px;font-weight:600}.su-track li span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.su-track li.done{color:var(--ok)}
+.su-num{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--in);border:1px solid var(--ln);font-size:13px;font-weight:800;color:var(--ink);transition:background .3s}.su-num.done{background:var(--ok);border-color:var(--ok);color:#fff}.su-num .ic{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:3}
+.su-sec{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border-radius:16px;border:1px solid var(--ln2);background:color-mix(in srgb,var(--pn2) 55%,transparent);animation:su-in .35s var(--e-out) both}.su-sec.cur{border-color:color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 12%,transparent)}.su-sec.done{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.su-sec header{display:flex;gap:12px;align-items:flex-start;min-width:0}.su-sec header>div{min-width:0}.su-sec h3{margin:2px 0 2px;font-size:15.5px}.su-sec header p{margin:0;line-height:1.45}
+.su-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px}
+.su-tile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:2px;align-items:center;min-width:0;padding:10px 12px;border-radius:12px;background:var(--in);border:1px solid var(--ln2);animation:su-in .4s var(--e-out) both;animation-delay:var(--d)}.su-tile .ic{width:22px;height:22px;color:var(--ac)}.su-tile b{font-size:20px;line-height:1.1}.su-tile span{grid-column:1/-1;font-size:12px;color:var(--mu);line-height:1.25;overflow-wrap:anywhere}
+.su-zl{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--in);border:1px dashed var(--ln)}.su-zl>.ic{flex:none;width:20px;height:20px;margin-top:1px;color:var(--mu)}.su-zl.ok>.ic{color:var(--ok)}.su-zl.wa{border-color:color-mix(in srgb,var(--wa) 60%,transparent)}.su-zl.wa>.ic{color:var(--wa)}.su-zl>div{display:flex;flex-direction:column;gap:2px;min-width:0}.su-zl .lbl,.su-zw{overflow-wrap:anywhere;line-height:1.4}.su-zw{color:var(--wa);font-size:12.5px}
+.su-cta{align-self:flex-start;max-width:100%;white-space:normal;height:auto;min-height:42px}
+.su-pre{margin-bottom:0}.su-pre>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.4}.su-pi{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--in);color:var(--mu)}.su-pi .ic{width:17px;height:17px}.su-pre.on .su-pi{color:var(--ac)}
+.su-run{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.su-r{display:flex;gap:10px;align-items:center;min-width:0;padding:8px 10px;border-radius:12px;background:var(--in);animation:su-in .35s var(--e-out) both;animation-delay:var(--d)}.su-r.na{opacity:.6;border:1px dashed var(--ln);background:none}
+.su-ri{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}.su-r.na .su-ri{background:var(--pn2);color:var(--mu)}.su-ri .ic{width:17px;height:17px}
+.su-rt{display:flex;flex-direction:column;min-width:0}.su-rt b{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.su-rt .lbl{font-size:11.5px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.su-note{display:flex;gap:8px;align-items:flex-start;margin:0}.su-note .ic{flex:none;width:16px;height:16px;margin-top:2px}
+.stw-foot.su-foot{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;margin:2px -20px 0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(var(--dlg),var(--dlg)),var(--bg,#0b0f17);isolation:isolate;border-top:1px solid var(--ln2);box-shadow:0 -10px 24px rgba(0,0,0,.25)}
+.su-foot .su-skip{justify-self:start}.su-go{min-width:150px}.stw-foot.su-foot{grid-template-columns:auto minmax(0,1fr) auto}.su-go{grid-column:3;grid-row:1}.su-why{grid-column:2;grid-row:1;text-align:right;font-size:12px;line-height:1.3}
+@media(max-height:560px) and (min-width:561px){.su-track{display:none}.stw-foot.su-foot{padding-top:8px;padding-bottom:8px}.su{gap:10px}}
+@media(max-width:560px){.su-hero{grid-template-columns:1fr;gap:12px}.su-art{width:min(62vw,230px);justify-self:center}.su-intro{text-align:center}.su-meta{justify-content:center}
+ .su-track li{flex-direction:column;gap:4px;padding:8px 4px;text-align:center}.su-track li span:last-child{white-space:normal;font-size:11.5px;line-height:1.2}
+ .su-sec{padding:12px}.su-cta{align-self:stretch;justify-content:center}
+ .stw-foot.su-foot{grid-template-columns:1fr;margin:2px -20px 0}.su-go{grid-column:1;grid-row:1;width:100%;justify-content:center}.su-foot .su-skip{grid-row:3;justify-self:center}.su-why{grid-column:1;grid-row:2;text-align:center}}
+@media(max-width:360px){.su-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:520px) and (min-width:561px){.su-hero{grid-template-columns:150px minmax(0,1fr)}.su-intro h2{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.su-scan,.su-ping,.su-art img{animation:none!important}.su-scan{display:none}}
+
+/* ---- hardware editor ---- */
+.dlg.hw-dlg{padding:0;max-width:720px;overflow:hidden;display:flex;flex-direction:column;max-height:min(90vh,820px)}
+.hw-ed{display:flex;flex-direction:column;min-height:0;flex:1}
+.hw-hd{padding:18px 20px 12px;border-bottom:1px solid var(--ln2);display:flex;flex-direction:column;gap:12px}
+.hw-t{display:flex;gap:12px;align-items:flex-start}.hw-t h2{margin:0 0 3px;font-size:19px}.hw-t p{margin:0;line-height:1.45}
+.hw-badge{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--ac) 15%,transparent);color:var(--ac)}.hw-badge .ic{width:22px;height:22px}
+.hw-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding:4px;border-radius:14px;background:var(--in)}
+.hw-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--mu);font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
+.hw-tab span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hw-tab .ic{flex:none;width:17px;height:17px}.hw-tab b{flex:none;min-width:20px;padding:0 6px;border-radius:999px;background:var(--ln2);font-size:11px;line-height:18px}
+.hw-tab.on{background:var(--dlg);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.25)}.hw-tab.on b{background:var(--ac);color:#fff}
+.hw-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 20px}
+.hw-pane{display:none;flex-direction:column;gap:8px}.hw-pane.on{display:flex}
+.hw-r{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid var(--ln2);background:color-mix(in srgb,var(--pn2) 60%,transparent);animation:su-in .3s var(--e-out) both;animation-delay:var(--d);transition:border-color .2s}
+.hw-r.chg{border-color:color-mix(in srgb,var(--ac) 60%,transparent)}
+.hw-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--in);color:var(--ac)}.hw-ic .ic{width:21px;height:21px}.hw-ic.k-fan .ic{animation:spin 2.4s linear infinite}
+.hw-n{display:flex;flex-direction:column;gap:2px;min-width:0}.hw-n b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hw-n .lbl{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw-n .hw-name{margin-top:6px;max-width:none;width:100%}
+.hw-ctl{display:flex;align-items:center;gap:6px;min-width:0}
+.hw-sel{min-width:0;width:190px;max-width:100%;height:40px;padding:0 32px 0 12px;border-radius:10px;border:1px solid var(--ln);background:var(--in) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/14px;color:var(--ink);font-size:13.5px;font-weight:600;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.hw-sel:focus{outline:2px solid var(--ac);outline-offset:1px}
+.hw-fix{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:10px;background:var(--in);font-size:13px;color:var(--mu);white-space:nowrap}
+.hw-ren{flex:none;width:40px;height:40px}
+.hw-z{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;border:1px dashed var(--ln)}.hw-z>.ic{flex:none;width:20px;height:20px;color:var(--ac)}.hw-z>div{display:flex;flex-direction:column;gap:2px;min-width:0}.hw-z .lbl{overflow-wrap:anywhere}.hw-z.wa{border-color:color-mix(in srgb,var(--wa) 60%,transparent)}
+.hw-ft{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln2);background:var(--dlg)}.hw-ft .lbl{margin-right:auto}
+@media(max-width:560px){#modal:has(.hw-dlg){padding:0}#modal .dlg.hw-dlg{max-width:none;width:100%;height:100%;max-height:100%;border-radius:0}
+ .hw-hd{padding:14px 14px 10px}.hw-body{padding:10px 14px}.hw-ft{padding-left:14px;padding-right:14px}.hw-t p{font-size:12.5px}
+ .hw-tab{flex-direction:column;gap:2px;padding:6px 2px;font-size:11px}.hw-tab b{position:static}
+ .hw-r{grid-template-columns:36px minmax(0,1fr);gap:8px 10px;padding:10px}.hw-ic{width:36px;height:36px}.hw-ctl{grid-column:1/-1}.hw-sel{flex:1;width:auto}
+ .hw-ft button.pri{flex:1;justify-content:center}}
+</style>
 </head>
 <body><div id="splash" aria-hidden="true"><img src="logo-mark.png" alt=""><b>Fused OS</b><i></i></div>
 <header class="bar">
@@ -521,7 +593,7 @@ const S={status:{},objects:[],cams:[],updates:null,log:[],conn:false,mode:'demo'
 const st=(o,k)=>S.status[o]?.[k];
 const num=n=>+((String(n).match(/\d+$/)||[0])[0]);
 const short=n=>n.includes(' ')?n.split(' ').slice(1).join(' '):n;
-const nice=n=>{if(n==='fan')return'Part fan';if(n==='heater_bed')return'Bed';if(n==='extruder')return'Extruder';const s=short(n).replace(/^extruder(\d+)$/,'Extruder $1').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
+const nice=n=>{const hn=typeof HWNAME==='function'?HWNAME(n):'';if(hn)return hn;if(n==='fan')return'Part fan';if(n==='heater_bed')return'Bed';if(n==='extruder')return'Extruder';const s=short(n).replace(/^extruder(\d+)$/,'Extruder $1').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
 const T=v=>v==null?'–':(Math.round(v*10)/10).toFixed(1)+'°';
 const T0=v=>v==null?'–':Math.round(v)+'°';
 const pc=v=>v==null?'–':Math.round(v*100)+'%';
@@ -1924,8 +1996,11 @@ calibration:{html:()=>{const hasP=has('probe')||!!S.status.configfile?.settings?
   ${hasP?`<div class="card"><div class="row sp"><h3>Probe accuracy</h3><div class="row"><input type="number" id="accN" value="10" min="3" max="50" style="width:80px" aria-label="Samples"><button class="pri" data-act="pacc">Run test</button></div></div><div data-res="acc" style="margin-top:8px"></div><p class="note">Standard deviation under 0.0025 mm is excellent, under 0.006 mm is fine for most printers.</p></div>`:''}
   ${tc?`<div class="card"><div class="row sp"><h3>Tool offsets</h3>${C.macros.includes('CALIBRATE_TOOL_OFFSETS')?'<button data-act="macro" data-m="CALIBRATE_TOOL_OFFSETS">Calibrate offsets</button>':''}</div><div data-res="tooloff" style="margin-top:8px"></div><p class="note">X/Y/Z offset of each tool relative to T0, applied on every tool change.</p></div>`:''}
  </div><div class="col">
-  <div class="card"><div class="row sp"><h3>Gantry / bed leveling</h3><div class="btns">${qgl?'<button class="pri" data-act="gh" data-g="QUAD_GANTRY_LEVEL">Quad gantry level</button>':''}${zt?'<button class="pri" data-act="gh" data-g="Z_TILT_ADJUST">Z tilt adjust</button>':''}</div></div>
-   ${qgl||zt?`<div data-res="level" style="margin-top:8px"></div>`:'<p class="note">Add [quad_gantry_level] or [z_tilt] to printer.cfg for multi-motor leveling.</p>'}</div>
+  ${(()=>{const z=zLevel();return `<div class="card"><div class="row sp"><h3>Gantry / bed leveling</h3><div class="btns">${z.cmd?`<button class="pri" data-act="gh" data-g="${z.cmd}">${z.title}</button>`:''}</div></div>
+   <div class="zl-motors" aria-label="${z.motors} Z motors">${z.names.map(n=>`<span class="zl-m"><i></i>${esc(n.replace('stepper_',''))}</span>`).join('')}<span class="lbl">${z.motors} Z motor${z.motors===1?'':'s'}</span></div>
+   <p class="note" style="margin-top:6px">${esc(z.detail)}${z.need&&!z.cmd&&z.kind!=='mesh_only'?' · Needs '+esc(z.need):''}</p>
+   ${z.warn.map(x=>`<p class="note zl-warn">${icon('warn')} ${esc(x)}</p>`).join('')}
+   ${z.cmd?`<div data-res="level" style="margin-top:8px"></div>`:''}</div>`})()}
   <div class="card"><div class="row sp"><h3>Bed screws</h3>${sc?'<button class="pri" data-act="gh" data-g="SCREWS_TILT_CALCULATE">Check screws</button>':''}</div>${sc?`<div data-res="screws" style="margin-top:8px"></div>`:'<p class="note">Add [screws_tilt_adjust] with your screw positions to get turn-by-turn tramming.</p>'}</div>
   <div class="card"><h3>Other tests</h3><div class="btns" style="margin-top:8px">${has('bed_mesh')?'<a href="#heightmap"><button>Bed mesh</button></a>':''}<a href="#motion"><button>Input shaper</button></a><button data-act="g" data-g="PID_CALIBRATE HEATER=${esc(activeExt())} TARGET=220">PID tune active tool</button><button data-act="g" data-g="PID_CALIBRATE HEATER=heater_bed TARGET=60">PID tune bed</button></div><p class="note">PID tuning takes a few minutes; save the result with Save config.</p></div>
  </div></div>`},
@@ -3002,13 +3077,32 @@ S.stw=null;
 const CALK=['level','belts','motornoise','shaper','pid','mesh','tooloffs'];
 const hasAcc=()=>S.objects.some(o=>/^(adxl345|lis2dw|lis3dh|mpu9250|icm20948|beacon|cartographer)/.test(o));
 const hasProbe=()=>S.objects.some(o=>/^(probe|bltouch|smart_effector|probe_eddy_current|cartographer|beacon)( |$)/.test(o));
-const stCals=()=>[{k:'level',t:'Gantry leveling',d:has('quad_gantry_level')?'Quad gantry level':'Z tilt adjust',ok:has('quad_gantry_level')||has('z_tilt'),need:'[quad_gantry_level] or [z_tilt] with several Z motors'},
+// Gantry/bed leveling from the Z motors (same rules as guard/fused_zlevel.py):
+// 1 motor = mesh only (K1C) or bed screws, 2-3 = Z tilt (K2 Plus, Trident), 4 = QGL (Voron 2.4), delta = none
+const zLevel=()=>{const cs=S.status.configfile?.settings||{},sect=new Set([...Object.keys(cs),...S.objects]);
+ const kin=String(cs.printer?.kinematics||'').toLowerCase(),names=[...sect].filter(k=>/^stepper_z\d*$/.test(k)).sort((a,b)=>(+a.slice(9)||-1)-(+b.slice(9)||-1)),n=names.length;
+ const probe=[...sect].some(k=>/^(probe|bltouch|smart_effector|probe_eddy_current|cartographer|beacon|scanner)( |$)/.test(k));
+ const qgl=sect.has('quad_gantry_level'),zt=sect.has('z_tilt')||sect.has('z_tilt_ng'),screws=sect.has('screws_tilt_adjust');
+ const o={motors:n,names,kin,probe,kind:'none',cmd:'',ok:false,title:'Gantry leveling',detail:'',need:'',warn:[]};const w=o.warn;
+ if(/delta/.test(kin))return Object.assign(o,{kind:'delta',detail:'Delta printer: no gantry to level',need:'Deltas use DELTA_CALIBRATE instead'});
+ if(!n)return Object.assign(o,{detail:'No Z motor found in the configuration',need:'a [stepper_z] section'});
+ if(qgl&&n!==4)w.push(`[quad_gantry_level] needs 4 Z motors but this printer has ${n}. Remove it${n===2||n===3?' and use [z_tilt]':''}.`);
+ if(zt&&n===1)w.push('[z_tilt] needs at least 2 Z motors but this printer has 1. Remove it (the bed mesh does the leveling).');
+ if(zt&&n>=2){const zp=(cs.z_tilt||cs.z_tilt_ng||{}).z_positions;const c=Array.isArray(zp)?zp.length:typeof zp==='string'?zp.split(/[\n;]/).filter(x=>x.trim()).length:0;if(c&&c!==n)w.push(`[z_tilt] z_positions has ${c} lines but there are ${n} Z motors (one line per motor).`)}
+ if(n===4&&qgl)Object.assign(o,{kind:'qgl',cmd:'QUAD_GANTRY_LEVEL',title:'Quad gantry level',detail:'4 Z motors (flying gantry): levels the gantry at its 4 corners'});
+ else if(n>=2&&zt)Object.assign(o,{kind:'ztilt',cmd:'Z_TILT_ADJUST',title:'Z tilt adjust',detail:`${n} Z motors: each one is moved until the ${n===2?'gantry':'bed'} is level`});
+ else if(n>=2)Object.assign(o,{kind:'setup_needed',detail:`${n} Z motors but no leveling configured`,need:n===4?'[quad_gantry_level] (flying gantry) or [z_tilt] (moving bed)':'[z_tilt] with one z_positions line per Z motor'});
+ else if(screws)Object.assign(o,{kind:'screws',cmd:'SCREWS_TILT_CALCULATE',title:'Bed screws',detail:'1 Z motor: the probe measures each bed screw and tells you how far to turn it'});
+ else Object.assign(o,{kind:'mesh_only',detail:'1 Z motor: the bed can\'t be tilted by a motor, the bed mesh does the leveling',need:'nothing: this printer doesn\'t need gantry leveling'});
+ if(o.cmd&&!probe)Object.assign(o,{cmd:'',need:'a bed probe (leveling measures the bed with it)'});
+ o.ok=!!o.cmd;return o};
+const stCals=()=>{const z=zLevel();return[{k:'level',t:z.ok?z.title:'Gantry leveling',d:z.detail+(z.warn.length?' · '+z.warn[0]:''),ok:z.ok,need:z.need||'',z,msg:z.ok?'':z.detail+(z.kind==='mesh_only'||z.kind==='delta'||!z.need?'':' · Needs: '+z.need)+(z.warn.length?' · '+z.warn[0]:'')},
  {k:'belts',t:'Belt check',d:'Compares both belt paths · ~2 min',ok:hasAcc(),need:'an accelerometer'},
  {k:'motornoise',t:'Motor noise tuning',d:'Quietest safe driver settings for the X/Y motors · ~5 min',ok:hasAcc()&&S.objects.some(o=>/^tmc\w+ stepper_[xy]\d*$/.test(o)),need:'an accelerometer and TMC UART/SPI drivers'},
  {k:'shaper',t:'Vibration compensation',d:'Input shaper X and Y from the accelerometer · ~3 min',ok:hasAcc(),need:'an accelerometer (ADXL345 / LIS2DW)'},
  {k:'pid',t:'Heater PID tuning',d:(C.tools.length>1?`All ${C.tools.length} tools and the bed`:'Hotend and bed')+' · ~5 min each',ok:true},
  {k:'mesh',t:'Bed mesh',d:'Whole bed, saved as default · ~4 min',ok:has('bed_mesh')&&hasProbe(),need:'a bed probe and [bed_mesh]'},
- {k:'tooloffs',t:'Tool offsets (camera)',d:'X/Y offset of every tool · ~5 min',ok:C.tools.length>1&&!!S.status['gcode_macro _FUSED_TOOLS'],need:'a toolchanger and a nozzle camera'}];
+ {k:'tooloffs',t:'Tool offsets (camera)',d:'X/Y offset of every tool · ~5 min',ok:C.tools.length>1&&!!S.status['gcode_macro _FUSED_TOOLS'],need:'a toolchanger and a nozzle camera'}]};
 const stwOpen=(phase)=>{S.stw={phase:phase||'prep',mode:store.get('stMode','full'),cal:store.get('stCal',{}),ok:{},t0:phase==='run'?Date.now():null,hidden:false,started:phase==='run'};stwRender()};
 const stwSteps=()=>{const r=HV()?.report||{};return{plan:r.plan||[],steps:r.steps||[],cur:r.current,running:!!r.running||/^running|^starting/.test(HV()?.state||''),r}};
 const stIcon=(id,anim)=>{const m=STM[id]||{i:'spark',a:'pulse'};return `<span class="stico ${anim?'a-'+m.a:''}">${icon(m.i)}</span>`};
@@ -3020,7 +3114,7 @@ function stwPrep(){const w=S.stw,full=w.mode==='full',cal=w.cal;const est=Object
   <div><h2 style="margin:0">Printer self-test</h2><p class="lbl" style="margin-top:4px">Fused checks every part of your printer one by one. If a check fails it shows why and carries on with the next one, so you get the whole picture in one run.</p></div></div>
  <h3 class="stw-h">Before you start</h3>${pre.map(([k,l])=>`<label class="stw-pre ${w.ok[k]?'on':''}"><input type="checkbox" data-chg="stok" data-k="${k}" ${w.ok[k]?'checked':''}><span>${l}</span></label>`).join('')}
  <h3 class="stw-h">Test</h3><div class="stw-modes">${[['quick','Quick check','Sensors, controllers, fans, probe, short heater test',3],['full','Full test','Everything, plus repeat homing, skipped-step stress test, bed mesh drift and full heater test',12]].map(([k,t,d,m])=>`<button class="stw-mode ${w.mode===k?'sel':''}" data-act="stmode" data-m="${k}"><b>${t}</b><span class="lbl">${d}</span><span class="chip">~${m} min</span></button>`).join('')}</div>
- <h3 class="stw-h">Calibrate too <span class="lbl">(optional)</span></h3>${(()=>{const cl=stCals(),all=cl.filter(c=>c.ok).every(c=>cal[c.k]);return `<label class="stw-pre stw-all2 ${all?'on':''}"><input type="checkbox" data-chg="stcalall" ${all?'checked':''}><span><b>Full calibration</b><span class="lbl" style="display:block">Everything this printer supports · ~${fmtS(cl.filter(c=>c.ok).reduce((a,c)=>a+STM[c.k].t*(c.k==='pid'?C.tools.length||1:1),0))}</span></span></label>`+cl.map(c=>`<label class="stw-pre ${cal[c.k]&&c.ok?'on':''} ${c.ok?'':'dis'}"><input type="checkbox" data-chg="stcal" data-k="${c.k}" ${cal[c.k]&&c.ok?'checked':''} ${c.ok?'':'disabled'}><span><b>${c.t}</b><span class="lbl" style="display:block">${c.ok?c.d:'Needs: '+c.need}</span></span></label>`).join('')})()}
+ <h3 class="stw-h">Calibrate too <span class="lbl">(optional)</span></h3>${(()=>{const cl=stCals(),all=cl.filter(c=>c.ok).every(c=>cal[c.k]);return `<label class="stw-pre stw-all2 ${all?'on':''}"><input type="checkbox" data-chg="stcalall" ${all?'checked':''}><span><b>Full calibration</b><span class="lbl" style="display:block">Everything this printer supports · ~${fmtS(cl.filter(c=>c.ok).reduce((a,c)=>a+STM[c.k].t*(c.k==='pid'?C.tools.length||1:1),0))}</span></span></label>`+cl.map(c=>`<label class="stw-pre ${cal[c.k]&&c.ok?'on':''} ${c.ok?'':'dis'}"><input type="checkbox" data-chg="stcal" data-k="${c.k}" ${cal[c.k]&&c.ok?'checked':''} ${c.ok?'':'disabled'}><span><b>${c.t}</b><span class="lbl" style="display:block">${c.msg||(c.ok?c.d:'Needs: '+c.need)}</span></span></label>`).join('')})()}
  <div class="stw-foot"><span class="lbl">About ${fmtS(est)}</span><div class="btns"><button data-act="stclose">Cancel</button><button class="pri" data-act="stgo" ${ready?'':'disabled'}>${icon('play')} Start self-test</button></div></div>`}
 function stwRun(){const {plan,steps,cur}=stwSteps();const done=Object.fromEntries(steps.map(s=>[s.id,s]));const n=plan.length||1,k=steps.length,pct=Math.round(k/n*100);const el=S.stw.t0?(Date.now()-S.stw.t0)/1000:0;
  const c=cur&&STM[cur.id]?cur:plan.find(p=>!done[p.id]);const cm=c?STM[c.id]||{}:{};const last=steps[steps.length-1];
@@ -3340,7 +3434,7 @@ document.addEventListener('click',e=>{const r=e.target.closest('.cf-r');if(r&&!e
 /* 1. a new Fused OS version on the printer (OTA update, git pull) reloads the page by itself */
 {let sig=null,pending=false;const check=async()=>{if(S.mode!=='live'||pending)return;try{const r=await fetch('index.html',{method:'HEAD',cache:'no-store'});const g=(r.headers.get('etag')||'')+(r.headers.get('last-modified')||'')+(r.headers.get('content-length')||'');if(!g)return;if(sig===null){sig=g;return}if(g!==sig){pending=true;reloadSoon('Fused OS was updated')}}catch(e){}};
  setInterval(check,30000);setTimeout(check,3000)}
-function reloadSoon(why){if(S.upr&&!S.upr.err){return}const go=()=>{if(S.cfgOpen?.dirty||S.stw?.phase==='run'){toast(why+': save your work, the page reloads when you finish');setTimeout(()=>reloadSoon(why),15000);return}location.reload()};
+function reloadSoon(why){if(S.upr&&!S.upr.err){return}const go=()=>{if(S.cfgOpen?.dirty||S.stw?.phase==='run'||S.stw?.phase==='done'){toast(why+': save your work, the page reloads when you finish');setTimeout(()=>reloadSoon(why),15000);return}location.reload()};
  let b=$('#updbar');if(!b){document.body.insertAdjacentHTML('beforeend',`<div id="updbar" class="updbar" role="status">${icon('refresh')}<span>${esc(why)}. Loading the new version…</span><button data-act="reloadnow">Reload now</button></div>`)}setTimeout(go,4000)}
 A.reloadnow=()=>location.reload();
 /* 2. Moonraker reports an update finished: refresh the update list, reload when fused-os changed */
@@ -3463,7 +3557,10 @@ const setupNeeded=()=>HV()?.due==='first';
 {const oR=R;R=async(m,p)=>{if(m==='printer.print.start'&&setupNeeded()){toast('Finish the first-time setup before printing','err');suOpen();throw new Error('setup needed')}return oR(m,p)}}
 function suOpen(){if(S.stw&&S.stw.setup)return;stwOpen(HV()?.report?.running?'run':'prep');S.stw.setup=true;S.stw.mode='full';stwRender()}
 setInterval(()=>{const h=HV();if(!h||!S.conn||busyPrint())return;const run=h.report?.running;if(run&&h.report.setup&&S.stw&&!S.stw.setup){S.stw.setup=true;stwRender()}
- if(setupNeeded()&&!run&&(!S.stw||!S.stw.setup)&&$('#modal').hidden){if(S.stw)S.stw=null;suOpen()}},2000);
+ if(setupNeeded()&&!run&&(!S.stw||!S.stw.setup)&&$('#modal').hidden){if(S.stw)S.stw=null;suOpen()}
+ // setup finished while this page was away (reload, Klipper restart after the save): show the results once
+ const r=h.report;if(r&&r.setup&&!run&&S.stw?.phase==='done')store.set('suSeen',String(r.time));
+ if(r&&r.setup&&!run&&!S.stw&&$('#modal').hidden&&Date.now()/1000-(r.time||0)<1800&&store.get('suSeen','')!==String(r.time)){store.set('suSeen',String(r.time));stwOpen('done');S.stw.setup=true;S.stw.started=true;stwRender()}},2000);
 {const oPrep=stwPrep;stwPrep=()=>{const w=S.stw;if(!w.setup)return oPrep();const cl=stCals();const pre=[['clear','The build plate is on and empty'],['nozzle','The nozzle is clean (and all tools are docked)'],['path','Nothing is in the way of the toolhead, door closed']];const ready=pre.every(([k])=>w.ok[k]);
  const est=Object.entries(STM).filter(([k])=>!CALK.includes(k)).reduce((a,[,m])=>a+m.t,0)+cl.filter(c=>c.ok).reduce((a,c)=>a+STM[c.k].t*(c.k==='pid'?C.tools.length||1:1),0);
  return `<div class="stw-hero"><div class="stw-art" aria-hidden="true"><svg viewBox="0 0 220 130"><rect x="20" y="8" width="180" height="114" rx="10" class="fr"/><rect x="34" y="22" width="152" height="6" rx="3" class="rail"/><g class="hd"><rect x="92" y="18" width="36" height="22" rx="4"/><path d="M106 40h8l-4 7z"/></g><rect x="44" y="96" width="132" height="7" rx="3" class="bed"/></svg></div>
@@ -3484,7 +3581,114 @@ Object.assign(A,{sugo:()=>{if(busyPrint())return toast('Not during a print','err
  freset:async()=>{if(busyPrint())return toast('Not during a print','err');if(await ask('Factory reset Fused OS?','Your printer.cfg and Fused settings are backed up to ~/fused_backups first. Fused then clears its calibration results, learned alarms and history, and the first-time setup runs again. Your printer.cfg itself is not deleted.','Factory reset',true))G('FUSED_FACTORY_RESET CONFIRM=1')}});
 {const os2=PAGES.setup.html;PAGES.setup.html=()=>os2().replace('<div class="card"><h3>About</h3>',`<div class="card"><h3>${icon('refresh')} Factory reset</h3><p class="lbl" style="margin-top:6px">Start over: backs up your config, clears Fused's calibration results and history, then runs the first-time setup again.</p><button class="danger" style="margin-top:8px" data-act="freset">Factory reset…</button></div><div class="card"><h3>About</h3>`)}
 
-if(/[?&]test\b/.test(location.search))window.__fused={G,beltPop,shaperPop,S,stwRender,closeDlg,render,get R(){return R},A,prePrint:f=>prePrint(f)};
+/* ================= Fused Hardware: what every fan, heater, sensor and light on this printer is =================
+   Read from printer.cfg (Klipper's object list), guessed from the names like HelixScreen's setup, confirmed by the
+   user in the first-time setup (dashboard and Fused Touch) and editable later in Settings › Hardware.
+   Saved on the printer as config/fused/hardware.json, so the dashboard, Fused Touch and the phone app agree. */
+const HW_KINDS={
+ fan:{t:'Fans',match:o=>/^(fan|fan_generic .+|heater_fan .+|controller_fan .+|temperature_fan .+)$/.test(o),
+  roles:[['part','Part cooling fan'],['hotend','Hotend fan'],['aux','Auxiliary fan'],['chamber','Chamber / filter fan'],['exhaust','Exhaust fan'],['electronics','Electronics fan'],['bedfan','Bed fans'],['extra','Extra fan'],['none','Not used']]},
+ heat:{t:'Heaters',match:o=>/^(heater_bed|heater_generic .+|extruder\d*)$/.test(o),
+  roles:[['nozzle','Nozzle'],['bed','Heated bed'],['chamber','Chamber heater'],['dryer','Filament dryer'],['other','Other heater'],['none','Not used']]},
+ temp:{t:'Temperature sensors',match:o=>/^(temperature_sensor .+|temperature_fan .+)$/.test(o),
+  roles:[['chamber','Chamber'],['electronics','Electronics / board'],['ambient','Room'],['other','Other'],['none','Not shown']]},
+ light:{t:'Lights and LEDs',match:o=>/^(neopixel|dotstar|led|pca9533|pca9632) .+$/.test(o)||(/^output_pin .+$/.test(o)&&/light|lamp|led|caselight/i.test(o)),
+  roles:[['light','Chamber / case light'],['status','Toolhead / status RGB'],['accent','Logo / accent'],['bedlight','Bed light'],['other','Other light'],['none','Not used']]}};
+const HW={d:null,loaded:false,saving:false};
+function hwKindOf(o){for(const k in HW_KINDS)if(HW_KINDS[k].match(o))return k;return null}
+function hwGuess(o){const k=hwKindOf(o),n=o.toLowerCase();
+ if(k==='fan'){if(o==='fan')return 'part';if(/^heater_fan/.test(o))return 'hotend';if(/^controller_fan/.test(o)||/electronic|mcu|board|controller|driver|stepper|psu|rpi|host/.test(n))return 'electronics';
+  if(/part|print_?cool|cooling_fan$/.test(n))return 'part';if(/aux|side|blower|auxiliary/.test(n))return 'aux';if(/exhaust|vent|extract/.test(n))return 'exhaust';if(/bed_?fan/.test(n))return 'bedfan';if(/chamber|filter|nevermore|recirc|scrub|carbon/.test(n))return 'chamber';if(/^temperature_fan/.test(o))return 'chamber';return 'extra'}
+ if(k==='heat'){if(/^extruder/.test(o))return 'nozzle';if(o==='heater_bed')return 'bed';if(/chamber|enclosure|cabinet/.test(n))return 'chamber';if(/dry|filament|spool/.test(n))return 'dryer';if(/bed/.test(n))return 'bed';return 'other'}
+ if(k==='temp'){if(/chamber|enclosure|cabinet|case/.test(n))return 'chamber';if(/mcu|host|rpi|pi\b|board|electronic|driver|cpu|soc|toolhead_temp|ebb|sht|stm/.test(n))return 'electronics';if(/ambient|room|outside/.test(n))return 'ambient';return 'other'}
+ if(k==='light'){if(/status|sb_|stealthburner|toolhead|nozzle|rgb|knob|hotend/.test(n))return 'status';if(/logo|accent|deco/.test(n))return 'accent';if(/bed/.test(n)&&!/chamber/.test(n))return 'bedlight';if(/light|lamp|case|chamber|enclosure|strip|top/.test(n))return 'light';return 'other'}
+ return null}
+function hwList(){return (S.objects||[]).filter(o=>hwKindOf(o))}
+function hwEntry(o){const e=(HW.d&&HW.d.objects&&HW.d.objects[o])||{};return {role:e.role||hwGuess(o),name:e.name||'',set:!!e.role}}
+function hwRole(kind,role){const L=hwList().filter(o=>hwKindOf(o)===kind&&hwEntry(o).role===role);
+ if(!L.length)return '';if(kind==='fan'&&role==='part'&&L.includes('fan'))return 'fan';return L[0]}
+function hwRoles(kind,role){return hwList().filter(o=>hwKindOf(o)===kind&&hwEntry(o).role===role)}
+function hwRoleLabel(kind,role){return ((HW_KINDS[kind]||{roles:[]}).roles.find(r=>r[0]===role)||[0,''])[1]}
+function HWNAME(o){if(!HW.d||!o)return '';const k=hwKindOf(o);if(!k)return '';const e=hwEntry(o);if(e.name)return e.name;
+ if(!(HW.d.objects&&HW.d.objects[o]&&HW.d.objects[o].role))return '';if(['extra','other','none','nozzle'].includes(e.role))return '';
+ const same=hwRoles(k,e.role);let l=hwRoleLabel(k,e.role);if(k==='temp')l=l+' temperature';return same.length>1?l+' · '+short(o).replace(/_/g,' '):l}
+async function hwLoad(force){if((HW.loaded||HW.loading)&&!force)return;HW.loading=true;
+ try{const t=await api.readFile('config','fused/hardware.json');const d=JSON.parse(t);if(d&&d.objects)HW.d=d}catch(e){
+  try{const t=await api.readFile('config','fused/touch_roles.json'),r=JSON.parse(t)||{},m={part:['fan','part'],hotend:['fan','hotend'],chamberfan:['fan','chamber'],exhaust:['fan','exhaust'],bed:['heat','bed'],chamberheat:['heat','chamber'],chamber:['temp','chamber'],light:['light','light']},objects={};
+   for(const k in r){if(r[k]&&m[k]&&hwKindOf(r[k])===m[k][0])objects[r[k]]={role:m[k][1]}}if(Object.keys(objects).length)HW.d={v:2,objects,confirmed:false}}catch(e2){}}
+ if(!HW.d){const loc=store.get('hw',null);if(loc&&loc.objects)HW.d=loc}
+ HW.loaded=true;HW.loading=false;try{render()}catch(e){}}
+const hwConfirmed=()=>!!(HW.d&&HW.d.confirmed);
+async function hwSave(changes,confirm){const d=HW.d?JSON.parse(JSON.stringify(HW.d)):{v:2,objects:{}};d.objects=d.objects||{};
+ for(const o of hwList()){if(!d.objects[o])d.objects[o]={role:hwGuess(o)};else if(!d.objects[o].role)d.objects[o].role=hwGuess(o)}
+ Object.entries(changes||{}).forEach(([o,c])=>{d.objects[o]=Object.assign({},d.objects[o],c);if(c.name==='')delete d.objects[o].name});
+ if(confirm)d.confirmed=true;d.updated=Math.round(Date.now()/1000);HW.d=d;store.set('hw',d);
+ try{await api.upload('config',new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),'fused/hardware.json')}catch(e){}
+ try{if(typeof FT!=='undefined'){FT.last={}}}catch(e){}}
+function hwValue(o){const k=hwKindOf(o);if(k==='fan')return Math.round((st(o,'speed')||0)*100)+'%';if(k==='heat'||k==='temp'){const t=st(o,'temperature');return t==null?'':Math.round(t)+'°'}
+ if(k==='light'){if(/^output_pin/.test(o))return (st(o,'value')||0)>0?'on':'off';const c=((st(o,'color_data')||[[0]])[0]||[0]);return c.some(x=>x>0)?'on':'off'}return ''}
+/* dashboard editor (dialog) */
+const HW_IC={fan:'fan',heat:'temp',temp:'sensor',light:'light'};
+function hwEditorHtml(setup){const L=hwList();const by=k=>L.filter(o=>hwKindOf(o)===k);const kinds=Object.entries(HW_KINDS).filter(([k])=>by(k).length);const z=zLevel();
+ const tab0=kinds[0]?.[0]||'fan';
+ const row=(k,K,o,i)=>{const e=hwEntry(o),fixed=k==='heat'&&/^(extruder\d*)$/.test(o),v=hwValue(o);
+  return `<div class="hw-r" style="--d:${Math.min(i,12)*30}ms"><span class="hw-ic k-${k}">${icon(HW_IC[k]||'spark')}</span>
+   <div class="hw-n"><b data-hwnm="${esc(o)}">${esc(e.name||nice(o))}</b><span class="lbl mono">${esc(o)}${v?' · '+esc(v):''}</span>
+    <input class="hw-name" hidden placeholder="Name, e.g. Side blower" value="${esc(e.name)}" data-chg="hwname" data-o="${esc(o)}" maxlength="32" aria-label="Name for ${esc(o)}"></div>
+   <div class="hw-ctl">${fixed?`<span class="hw-fix">Tool ${(o.match(/\d+/)||['0'])[0]} nozzle</span>`:`<select class="hw-sel" data-chg="hwsel" data-o="${esc(o)}" aria-label="What ${esc(o)} is">${K.roles.filter(r=>r[0]!=='nozzle').map(([r,l])=>`<option value="${r}" ${e.role===r?'selected':''}>${l}</option>`).join('')}</select>`}
+    <button class="ib hw-ren" data-act="hwren" data-o="${esc(o)}" aria-label="Rename ${esc(o)}" title="Rename">${icon('edit')}</button></div></div>`};
+ return `<div class="hw-ed"><header class="hw-hd"><div class="hw-t"><span class="hw-badge">${icon('chip')}</span><div><h2>Your printer's hardware</h2><p class="lbl">Found in printer.cfg. Pick what each part is, rename any you like. Every screen, the app and the printer picture use these names.</p></div></div>
+  <div class="hw-tabs" role="tablist">${kinds.map(([k,K])=>`<button role="tab" class="hw-tab ${k===tab0?'on':''}" data-act="hwtab" data-k="${k}" aria-selected="${k===tab0}">${icon(HW_IC[k])}<span>${K.t.replace('Temperature sensors','Sensors').replace('Lights and LEDs','Lights')}</span><b>${by(k).length}</b></button>`).join('')}</div></header>
+  <div class="hw-body">${kinds.map(([k,K])=>`<div class="hw-pane ${k===tab0?'on':''}" data-pane="${k}" role="tabpanel">${by(k).map((o,i)=>row(k,K,o,i)).join('')}</div>`).join('')}
+   <div class="hw-z ${z.warn.length?'wa':''}">${icon('layers')}<div><b>${z.motors} Z motor${z.motors===1?'':'s'} · ${esc(z.ok?z.title:z.kind==='mesh_only'?'no gantry leveling needed':z.kind==='delta'?'delta':'leveling not set up')}</b><span class="lbl">${esc(z.detail)}</span>${z.warn.map(x=>`<span class="su-zw">${esc(x)}</span>`).join('')}</div></div></div>
+  <footer class="hw-ft"><span class="lbl">${L.length} parts</span>${setup?'':'<button data-close>Close</button>'}<button class="pri" data-act="hwok" data-setup="${setup?1:0}">${icon('check')} ${setup?'These are right':'Save'}</button></footer></div>`}
+let HW_PEND={};
+function hwOpen(setup){HW_PEND={};const d=dlg(hwEditorHtml(setup),true);d.classList.add('hw-dlg')}
+Object.assign(A,{hwrole:b=>{const o=b.dataset.o;HW_PEND[o]=Object.assign(HW_PEND[o]||{},{role:b.dataset.r});b.parentElement.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===b))},
+ hwok:async b=>{await hwSave(HW_PEND,true);HW_PEND={};closeDlg();toast('Hardware saved','ok');if(S.stw){S.stw.ok=S.stw.ok||{};S.stw.ok.hw=true;stwRender()}render()},
+ hwopen:()=>hwOpen(false)});
+Object.assign(CH,{hwname:e=>{const o=e.dataset.o,v=e.value.trim().slice(0,32);HW_PEND[o]=Object.assign(HW_PEND[o]||{},{name:v});const b=document.querySelector(`[data-hwnm="${CSS.escape(o)}"]`);if(b)b.textContent=v||nice(o)},
+ hwsel:e=>{const o=e.dataset.o;HW_PEND[o]=Object.assign(HW_PEND[o]||{},{role:e.value});e.closest('.hw-r')?.classList.add('chg')}});
+Object.assign(A,{hwtab:b=>{const k=b.dataset.k,ed=b.closest('.hw-ed');ed.querySelectorAll('.hw-tab').forEach(t=>{t.classList.toggle('on',t===b);t.setAttribute('aria-selected',t===b)});ed.querySelectorAll('.hw-pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===k));ed.querySelector('.hw-body').scrollTop=0},
+ hwren:b=>{const r=b.closest('.hw-r'),i=r.querySelector('.hw-name');i.hidden=!i.hidden;if(!i.hidden)i.focus()}});
+/* first-time setup page: printer picture, hardware (incl. Z motors / leveling), checks, what runs */
+const fmtLong=s=>s<3600?fmtS(s):Math.floor(s/3600)+' h'+(Math.round(s%3600/60)?' '+Math.round(s%3600/60)+' min':'');
+function suPrepHtml(w){if(!HW.loaded)hwLoad();w.ok=w.ok||{};if(hwConfirmed())w.ok.hw=true;
+ const cl=stCals(),z=zLevel(),L=hwList(),cnt=k=>L.filter(o=>hwKindOf(o)===k).length;
+ const pre=[['clear','The build plate is on and empty','layers'],['nozzle','The nozzle is clean'+(C.tools.length>1?' and all tools are docked':''),'extrude'],['path','Nothing is in the way of the toolhead, door closed','move']];
+ const ready=pre.every(([k])=>w.ok[k])&&w.ok.hw;
+ const est=Object.entries(STM).filter(([k])=>!CALK.includes(k)).reduce((a,[,m])=>a+m.t,0)+cl.filter(c=>c.ok).reduce((a,c)=>a+STM[c.k].t*(c.k==='pid'?C.tools.length||1:1),0);
+ try{ftCatLoad()}catch(e){}let im=null;try{im=ftCatPick()}catch(e){}
+ const pings=im&&im.mk?[im.mk.nozzle,im.mk.fan,...(Array.isArray(im.mk.bed)?im.mk.bed.slice(0,2):[])].filter(p=>Array.isArray(p)&&p.length===2):[];
+ const art=im?`<div class="su-art"><img src="${esc(im.url)}" alt="${esc(im.name)}" width="${im.w}" height="${im.h}"><i class="su-scan"></i>${pings.map((p,i)=>`<b class="su-ping" style="left:${(p[0]*100).toFixed(1)}%;top:${(p[1]*100).toFixed(1)}%;animation-delay:${i*.45}s"></b>`).join('')}</div>`
+  :`<div class="su-art su-art-svg"><svg viewBox="0 0 200 200" aria-hidden="true"><rect class="su-f" x="30" y="22" width="140" height="156" rx="12"/><rect class="su-rl" x="42" y="52" width="116" height="6" rx="3"/><g class="su-h"><rect x="84" y="44" width="32" height="24" rx="5"/><path d="M96 68h8l-4 8z"/></g><rect class="su-bd" x="50" y="138" width="100" height="8" rx="4"/><rect class="su-pt" x="88" y="122" width="24" height="16" rx="2"/><rect class="su-ft" x="62" y="178" width="12" height="6" rx="2"/><rect class="su-ft" x="126" y="178" width="12" height="6" rx="2"/></svg><i class="su-scan"></i></div>`;
+ const steps=[[1,'Your hardware',w.ok.hw],[2,'Before you start',pre.every(([k])=>w.ok[k])],[3,'What will run',false]];
+ const num=(n,d)=>`<span class="su-num ${d?'done':''}">${d?icon('check'):n}</span>`;
+ const tiles=[['fan','fan','Fans'],['heat','temp','Heaters'],['temp','sensor','Sensors'],['light','light','Lights']].map(([k,ic,t],i)=>`<div class="su-tile" style="--d:${i*70}ms">${icon(ic)}<b>${cnt(k)}</b><span>${t}</span></div>`).join('')
+  +`<div class="su-tile" style="--d:280ms">${icon('layers')}<b>${z.motors}</b><span>Z motor${z.motors===1?'':'s'}</span></div>`;
+ const zcls=z.warn.length?'wa':z.ok?'ok':z.kind==='setup_needed'?'wa':'';
+ const zl=`<div class="su-zl ${zcls}">${icon(z.warn.length?'warn':z.ok?'check':'layers')}<div><b>${esc(z.ok?z.title:z.kind==='mesh_only'?'No gantry leveling needed':z.kind==='delta'?'Delta: no gantry leveling':'Gantry leveling')}</b><span class="lbl">${esc(z.detail)}${z.need&&!z.ok&&z.kind!=='mesh_only'&&z.kind!=='delta'?' · Needs '+esc(z.need):''}</span>${z.warn.map(x=>`<span class="su-zw">${esc(x)}</span>`).join('')}</div></div>`;
+ const runs=[['chip','Controllers, sensors & fans',1],['home','Homing & skipped steps',1],['move','Motors & drivers',1],['temp','Heaters',1],...cl.map(c=>[STM[c.k]?.i||'spark',c.t,c.ok,c.ok?'':(c.msg||'Needs '+c.need)])];
+ return `<div class="su">
+ <div class="su-hero">${art}<div class="su-intro">${im?`<span class="su-kick">${icon('spark')} ${esc(im.name)}</span>`:''}<h2>${TX('su_t')}</h2><p class="lbl">${TX('su_d')}</p>
+  <div class="su-meta"><span>${icon('clock')} About ${fmtLong(est)}</span><span>${icon('check')} ${runs.filter(r=>r[2]).length} steps</span></div></div></div>
+ <ol class="su-track" aria-label="Setup steps">${steps.map(([n,t,d])=>`<li class="${d?'done':''}">${num(n,d)}<span>${t}</span></li>`).join('')}</ol>
+ <section class="su-sec ${w.ok.hw?'done':'cur'}"><header>${num(1,w.ok.hw)}<div><h3>Your hardware</h3><p class="lbl">${w.ok.hw?'Assigned. Every screen and the app use these names.':'Found in printer.cfg. Check which fan is the part fan, which light is the chamber light and so on.'}</p></div></header>
+  <div class="su-tiles">${tiles}</div>${zl}
+  <button class="${w.ok.hw?'':'pri'} su-cta" data-act="hwsetup">${icon(w.ok.hw?'edit':'chip')} ${w.ok.hw?'Change assignments':'Check and assign'}</button></section>
+ <section class="su-sec ${w.ok.hw&&!pre.every(([k])=>w.ok[k])?'cur':''}"><header>${num(2,pre.every(([k])=>w.ok[k]))}<div><h3>Before you start</h3><p class="lbl">The checks move every axis and heat up.</p></div></header>
+  ${pre.map(([k,l,ic])=>`<label class="stw-pre su-pre ${w.ok[k]?'on':''}"><input type="checkbox" data-chg="stok" data-k="${k}" ${w.ok[k]?'checked':''}><span class="su-pi">${icon(ic)}</span><span>${l}</span></label>`).join('')}</section>
+ <section class="su-sec"><header>${num(3,false)}<div><h3>What will run</h3><p class="lbl">Steps this printer can't do are skipped and explained.</p></div></header>
+  <div class="su-run">${runs.map(([ic,t,ok,why],i)=>`<div class="su-r ${ok?'':'na'}" style="--d:${i*45}ms"${why?` title="${esc(why)}"`:''}><span class="su-ri">${icon(ic)}</span><span class="su-rt"><b>${esc(t)}</b>${ok?'':`<span class="lbl">${esc(why||'Not on this printer')}</span>`}</span></div>`).join('')}</div></section>
+ <p class="note su-note">${icon('save')} Printing is available after the setup. Your current printer.cfg is backed up before anything is saved.</p>
+ <div class="stw-foot su-foot"><button class="su-skip" data-act="suskip">${TX('su_skip')}</button><button class="pri su-go" data-act="sugo" ${ready?'':'disabled'} ${w.ok.hw?'':'title="Assign the hardware first"'}>${icon('play')} ${TX('su_go')}</button>${ready?'':`<span class="su-why lbl">${!w.ok.hw?'Check the hardware first':'Tick the three checks above'}</span>`}</div></div>`}
+{const oPrep=stwPrep;stwPrep=()=>{const w=S.stw;if(!w||!w.setup)return oPrep();return suPrepHtml(w)}}
+A.hwsetup=()=>hwOpen(true);
+/* Settings › Hardware */
+{const oh=PAGES.setup.html;PAGES.setup.html=()=>{if(!HW.loaded)hwLoad();const L=hwList(),named=L.filter(o=>hwEntry(o).set).length;return oh().replace('<div class="card"><h3>About</h3>',`<div class="card"><div class="row sp"><div><h3 style="margin:0">${icon('chip')} Hardware</h3><div class="lbl">${L.length} fans, heaters, sensors and lights · ${named} assigned. Which fan is the part fan, which light is the chamber light, names.</div></div><button data-act="hwopen">${icon('edit')} Assign</button></div></div><div class="card"><h3>About</h3>`)}}
+setTimeout(()=>hwLoad(),2500);
+
+if(/[?&]test\b/.test(location.search))window.__fused={G,beltPop,shaperPop,S,stwRender,closeDlg,render,get R(){return R},A,prePrint:f=>prePrint(f),HW,hwSave,hwList,hwEntry,hwOpen,stwOpen:typeof stwOpen==='function'?stwOpen:null};
 const NAV_GROUPS=[['','',['kiosk','dashboard']],
  ['print','Print',['preview','files','objects','history','timelapse','recovery','printers']],
  ['tools','Tools & material',['tools','filament']],
@@ -3597,7 +3801,7 @@ Object.assign(CH,{ppa:e=>{const P=S.pp;P.a=+e.value;if(P.a>P.b)P.b=P.a;ppPaint()
 addEventListener('input',e=>{const k=e.target?.dataset?.in;if(!S.pp||!S.pp.sc||!['ppa','ppb'].includes(k))return;const P=S.pp,n=P.sc.n||1,v=+e.target.value,lab=e.target.closest('label');if(k==='ppa'){P.a=v;if(P.b<v)P.b=v}else{P.b=v;if(P.a>v)P.a=v}
  if(lab){lab.querySelector('.pp-v').textContent=v;lab.querySelector('span').textContent='Z '+(P.sc.z[v-1]||0).toFixed(2)+' mm'+(k==='ppb'&&v===n?' (the end)':'')}const sv=$('#ppdlg .ppside');if(sv)sv.outerHTML=ppSide(P.sc,P.a,P.b,P.mode)});
 /* every print start opens this screen first; its own Start passes through */
-{const oR=R;R=async(m,p)=>{if(m==='printer.print.start'&&p&&p.filename&&S.ppOK!==p.filename&&!S.ppSkip){prePrint(p.filename);const e=new Error('Opened the print setup');e.quiet=true;throw e}if(m==='printer.print.start')S.ppOK=null;return oR(m,p)}}
+{const oR=R;R=async(m,p)=>{if(m==='printer.print.start'&&p&&p.filename&&S.ppOK!==p.filename&&!S.ppSkip&&!(typeof setupNeeded==='function'&&setupNeeded())){prePrint(p.filename);const e=new Error('Opened the print setup');e.quiet=true;throw e}if(m==='printer.print.start')S.ppOK=null;return oR(m,p)}}
 
 /* ---- Fused Touch ---- */
 const FT_CSS=`/* ================= Fused Touch: the printer's own touchscreen =================
@@ -3875,6 +4079,7 @@ body.ft #askm button{min-height:56px;min-width:120px;font-size:17px;padding:0 20
 body.ft .toasts{top:6px;bottom:auto!important;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;max-width:min(52vw,520px);gap:4px}
 body.ft .toast{font-size:clamp(11px,1.6vw,15px);padding:6px 12px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 body.ft .toasts .toast:nth-last-child(n+3){display:none}
+.ft-zw{display:block;color:var(--wa,#f5a524);overflow-wrap:anywhere}.ft-zl.wa{border-color:var(--wa,#f5a524)}.ft-hwr small{overflow-wrap:anywhere}
 `;
 /* ================= Fused Touch (touchscreen on the printer) =================
    Open with ?touch=1 (scripts/kiosk.sh does) or Settings > Fused Touch. Same printer connection, print
@@ -3948,9 +4153,9 @@ function ftCtl(){const tabs=[['temp','Temperature'],['move','Move'],['fan','Fans
    <div class="ft-card"><h3>Step</h3><div class="ft-row">${[0.1,1,10,50].map(v=>`<button class="ft-btn ${FT.step===v?'on':''}" data-t="step" data-val="${v}">${v} mm</button>`).join('')}</div>
    <div class="ft-row" style="margin-top:calc(var(--u)*1)"><button class="ft-btn" data-t="g" data-g="G28">${icon('home')} Home all</button><button class="ft-btn" data-t="g" data-g="M84" ${busy?'disabled':''}>Motors off</button></div>
    ${busy?`<h3 style="margin-top:calc(var(--u)*1.2)">Z offset (live)</h3><div class="ft-row">${[-0.05,-0.01,0.01,0.05].map(d=>`<button class="ft-btn" data-t="g" data-g="SET_GCODE_OFFSET Z_ADJUST=${d} MOVE=1">${d>0?'+':''}${d}</button>`).join('')}</div>`:''}</div></div>`}
- else{const RL={[ftRole('part')]:'Part fan',[ftRole('chamberfan')]:'Chamber fan',[ftRole('exhaust')]:'Exhaust fan'};const fans=[ftRole('part'),ftRole('chamberfan'),ftRole('exhaust'),...C.fans.filter(f=>f==='fan'||/^fan_generic /.test(f))].filter((f,i,a)=>f&&a.indexOf(f)===i&&(f==='fan'||/^fan_generic /.test(f)));const hf=ftRole('hotend');
+ else{const ORD=['part','aux','chamber','exhaust','bedfan','extra','electronics','hotend'],RL={};const fans=hwList().filter(o=>hwKindOf(o)==='fan'&&(o==='fan'||/^fan_generic /.test(o))&&hwEntry(o).role!=='none').sort((a,b)=>ORD.indexOf(hwEntry(a).role)-ORD.indexOf(hwEntry(b).role));fans.forEach(f=>RL[f]=ftRName(f));const autoF=hwList().filter(o=>hwKindOf(o)==='fan'&&!(o==='fan'||/^fan_generic /.test(o))&&hwEntry(o).role!=='none');
   b=`<div class="ft-grid">${fans.map(f=>{const v=Math.round((st(f,'speed')||0)*100);return `<div class="ft-card"><h3>${esc(RL[f]||short(f).replace(/_/g,' '))}${RL[f]&&f!=='fan'?` <span class="ft-mu" style="text-transform:none;font-weight:500">· ${esc(short(f))}</span>`:''}</h3><button class="ft-big ft-kpbtn" data-t="kpo" data-kind="fan" data-ref="${esc(f)}" data-l="${esc(RL[f]||short(f))}">${v}%</button><input type="range" class="ft-slider" min="0" max="100" step="5" value="${v}" data-t-fan="${esc(f)}" aria-label="${esc(f)} speed"><div class="ft-row">${[0,50,100].map(x=>`<button class="ft-btn" data-t="fan" data-f="${esc(f)}" data-val="${x}">${x}%</button>`).join('')}</div></div>`}).join('')}
-   ${hf?`<div class="ft-card"><h3>Hotend fan <span class="ft-mu" style="text-transform:none;font-weight:500">· automatic</span></h3><div class="ft-big">${Math.round((st(hf,'speed')||0)*100)}%</div><p class="ft-mu">Runs by itself when the nozzle is hot.</p></div>`:''}${ftPower()}${ftLights().map(l=>`<div class="ft-card"><h3>${esc(l.name)}</h3><div class="ft-big">${l.on?'On':'Off'}</div><div class="ft-row" style="margin-top:calc(var(--u)*.8)"><button class="ft-btn ${l.on?'on':''}" data-t="light" data-n="${esc(l.n)}">${icon('light')} ${l.on?'Turn off':'Turn on'}</button></div>${ftLedColours(l.n)}</div>`).join('')}</div>`}
+   ${autoF.map(f=>`<div class="ft-card"><h3>${esc(ftRName(f))} <span class="ft-mu" style="text-transform:none;font-weight:500">· automatic</span></h3><div class="ft-big">${Math.round((st(f,'speed')||0)*100)}%</div><p class="ft-mu">${/^heater_fan/.test(f)?'Runs by itself when the nozzle is hot.':/^controller_fan/.test(f)?'Runs by itself when the motors or heaters are on.':'Runs by itself to hold its temperature.'}</p></div>`).join('')}${ftPower()}${ftLights().map(l=>`<div class="ft-card"><h3>${esc(l.name)}</h3><div class="ft-big">${l.on?'On':'Off'}</div><div class="ft-row" style="margin-top:calc(var(--u)*.8)"><button class="ft-btn ${l.on?'on':''}" data-t="light" data-n="${esc(l.n)}">${icon('light')} ${l.on?'Turn off':'Turn on'}</button></div>${ftLedColours(l.n)}</div>`).join('')}</div>`}
  return `<div class="ft-tabs">${tabs.map(([k,t])=>`<button class="ft-btn ${FT.ctl===k?'on':''}" data-t="ctl" data-c="${k}">${t}</button>`).join('')}</div>${b}`}
 function ftTools(){if(FT.gate)return `<button class="ft-btn" data-t="gate" data-id="" style="margin-bottom:calc(var(--u)*1)">‹ Back</button>`+ftGatePage();const M=ftMMU(),asp=FT.sm&&FT.smId!=null?ftSpoolOf(FT.smId):null;
  const top=(M?ftUnitCard(M):'')+(FT.sm?`<button class="ft-li" style="margin:calc(var(--u)*1) 0" data-t="go" data-p="more" data-s="spools">${asp?ftSpoolRow(asp,'<span class="ft-chip ac">In use</span>'):icon('spool')+'<span>Spoolman<small>Pick the spool in use, or add a new one</small></span>'}›</button>`:'');
@@ -3995,7 +4200,7 @@ function ftOverlay(){const w=S.status.webhooks||{};
  if(!S.conn||(S.status.webhooks?.state==='startup'))return `<div class="ft-ov ft-boot"><div class="box"><div class="ft-bootl"><i></i><img src="logo-mark.png" alt=""></div><div class="ft-ovt" style="letter-spacing:.12em">FUSED OS</div><div class="ft-mu">${S.conn?'Klipper is starting…':'Starting the printer…'}</div></div></div>`;
  if(FT.locked)return `<div class="ft-ov" style="background:rgba(0,0,0,.9)"><div class="box">${icon('lock').replace('class="ic ','class="ic " style="width:4em;height:4em" ')}<div class="ft-ovt">Screen locked</div><div class="ft-mu">${busyPrint()?`${Math.round((st('virtual_sdcard','progress')||0)*100)}% · `:''}Hold the button to unlock</div><button class="ft-btn ft-hold" data-t="unlock" style="width:calc(var(--u)*22)">Hold to unlock</button></div></div>`;
  return ''}
-function ftPaint(force){if(!FT_ON)return;if(!force&&FT.touchT&&Date.now()-FT.touchT<700)return;try{ftAutoHome();ftEndWatch();ftCalWatch();ftQueue();ftPhotoLoad();ftCatLoad();ftRolesLoad()}catch(e){}let el=$('#ft');if(!el){document.body.insertAdjacentHTML('beforeend','<div id="ft" role="application" aria-label="Fused Touch"></div>');el=$('#ft');ftUnit()}
+function ftPaint(force){if(!FT_ON)return;if(!force&&FT.touchT&&Date.now()-FT.touchT<700)return;try{ftAutoHome();ftEndWatch();ftCalWatch();ftQueue();ftPhotoLoad();ftCatLoad();ftRolesLoad();if(HW.loaded&&!hwConfirmed()&&FT.wiz==null&&!FT.hwAsk&&!/[?&]test/.test(location.search)&&!busyPrint()){FT.hwAsk=1;FT.wiz=1}}catch(e){}let el=$('#ft');if(!el){document.body.insertAdjacentHTML('beforeend','<div id="ft" role="application" aria-label="Fused Touch"></div>');el=$('#ft');ftUnit()}
  if(FT.drag&&!force)return;
  const page={home:ftHome,files:ftFiles,ctl:ftCtl,tools:ftTools,more:ftMore}[FT.page]||ftHome;
  const parts={top:ftTop(),nav:ftNav(),main:FT.wiz!=null?ftWiz():page(),ov:ftPsMore()||(FT.cal&&!['shutdown','error'].includes(S.status.webhooks?.state)?ftCal():'')||ftOverlay()||ftEnd()||ftKp()||ftTq()};
@@ -4032,7 +4237,7 @@ async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=
  else if(a==='calmesh'){FT.cal=null;FT.page='more';FT.sub='mesh'}
  else if(a==='phclear'){store.set('ftPhotoData','');store.set('ftMarks',null);FT.photo=null;FT.mk=null;FT.phT=Date.now()+1e9}
  else if(a==='model'){store.set('ftModel',t.dataset.vv);FT.det=null;FT.detT=0;if(t.dataset.vv!=='auto'&&t.dataset.vv!=='draw'){store.set('ftPhotoData','');FT.photo=null;FT.mk=null}toast(t.dataset.vv==='auto'?'Picture chosen automatically':t.dataset.vv==='draw'?'Using the drawing':'Printer picture set','ok')}
- else if(a==='role'){await ftRoleSet(t.dataset.k,t.dataset.vv);toast('Saved','ok')}
+ else if(a==='hwr'){await hwSave({[t.dataset.o]:{role:t.dataset.vv}},false);toast('Saved','ok')}
  else if(a==='mman'){FT.mman=t.dataset.vv}
  else if(a==='pscam'){FT.psCam=t.dataset.vv!=='0'}
  else if(a==='psmore'){FT.psm=true}
@@ -4061,7 +4266,7 @@ async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=
  else if(a==='swnext'){if(FT.sw.step<2)FT.sw.step++;else ftSpoolCreate()}
  else if(a==='swback'){if(FT.sw.step>0)FT.sw.step--;else{FT.sw=null;FT.sub='spools'}}
  else if(a==='wzopen'){FT.wiz=0}
- else if(a==='wz'){FT.wiz=Math.max(0,FT.wiz+ +t.dataset.d);if(FT.wiz>5){FT.wiz=null;store.set('ftSetup',true);FT.page='home';toast('Setup finished','ok')}}
+ else if(a==='wz'){if(FT.wiz===1&&+t.dataset.d>0)await hwSave({},true);FT.wiz=Math.max(0,FT.wiz+ +t.dataset.d);if(FT.wiz>5){FT.wiz=null;store.set('ftSetup',true);FT.page='home';toast('Setup finished','ok')}}
  else if(a==='wzskip'){FT.wiz=null;store.set('ftSetup',true)}
  else if(a==='sub'){if(!t.dataset.s&&FT.spoolFor){FT.page='tools';FT.spoolFor=null;FT.sub='';ftPaint(true);return}FT.sub=t.dataset.s;if(FT.sub==='spools')FT.spools=null;if(FT.sub==='hist')FT.jobs=null}
  else if(a==='pwr'){api.rpc('machine.device_power.post_device',{device:t.dataset.d,action:t.dataset.on==='1'?'on':'off'}).then(()=>{FT.pw=null}).catch(e=>toast(e.message,'err'))}
@@ -4086,7 +4291,7 @@ function ftCaps(){const has=o=>S.objects.includes(o),M=new Set(C.macros),cf=S.st
   chamber:ch,lights,fil:C.fil,link:!!S.status['gcode_macro _FUSED_LINK'],guard:!!S.status['gcode_macro _FUSED_GUARD'],
   multi:C.tools.length>1||C.ext.length>1,cams:S.cams.length,clean:M.has('CLEAN_NOZZLE'),park:M.has('PARK')}}
 const ftUserMacros=()=>C.macros.filter(m=>!/^_/.test(m)&&!isSysMacro(m)&&!/^(PRINT_START|START_PRINT|PRINT_END|END_PRINT|PAUSE|RESUME|CANCEL_PRINT|M\d+|G\d+|T\d+)$/i.test(m)&&!/^FUSED_/.test(m));
-function ftLights(){return ftCaps().lights.map(n=>{const on=/^output_pin/.test(n)?(st(n,'value')||0)>0:((st(n,'color_data')||[[0]])[0]||[0]).some(x=>x>0);return {n,on,name:short(n).replace(/_/g,' ')}})}
+function ftLights(){return ftCaps().lights.map(n=>{const on=/^output_pin/.test(n)?(st(n,'value')||0)>0:((st(n,'color_data')||[[0]])[0]||[0]).some(x=>x>0);return {n,on,name:ftRName(n)}}).filter(l=>hwEntry(l.n).role!=='none')}
 /* ---- sub pages under More ---- */
 function ftSub(){const k=FT.sub,back=`<button class="ft-btn" data-t="sub" data-s="" style="margin-bottom:calc(var(--u)*1)">‹ Back</button>`;
  if(k==='link')return back+ftLink();
@@ -4207,7 +4412,7 @@ function ftGraph(keys,h){keys=keys.filter(k=>S.th&&S.th[k]&&S.th[k].t.length>1);
  return `<div class="ft-card ft-graph"><div class="ft-row" style="justify-content:space-between"><h3 style="margin:0">Temperatures · last ${Math.round(n/60)||1} min</h3><span class="ft-legend">${keys.map((k,i)=>`<span><i style="background:${FT_GC[i%8]}"></i>${esc(k==='heater_bed'?'Bed':/^extruder/.test(k)?'T'+(C.ext.indexOf(k)>0?C.ext.indexOf(k):0):short(k))}</span>`).join('')}</span></div>
  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Temperature graph">${[0,.25,.5,.75,1].map(f=>`<line x1="0" x2="${W}" y1="${y(mx*f)}" y2="${y(mx*f)}" stroke="rgba(255,255,255,.07)" vector-effect="non-scaling-stroke"/>`).join('')}${keys.map((k,i)=>line(S.th[k].g,FT_GC[i%8],1)+line(S.th[k].t,FT_GC[i%8])).join('')}</svg><div class="ft-mu" style="display:flex;justify-content:space-between"><span>${mx}°</span><span>dashed = target</span></div></div>`}
 /* --- first-run setup wizard on the screen --- */
-const FT_WZ=['Welcome','Your printer','Check','Calibrate','Phone','Done'];
+const FT_WZ=['Welcome','Hardware','Check','Calibrate','Phone','Done'];
 function ftWiz(){const s=FT.wiz,c=ftCaps(),M=ftMMU(),sc=+store.get('ftScale',1);
  const head=`<div class="ft-steps">${FT_WZ.map((t,i)=>`<span class="${i===s?'on':i<s?'ok':''}">${i<s?'✓ ':''}${t}</span>`).join('')}</div>`;
  const nav=(next='Next ›',skip=true)=>`<div class="ft-row ft-wnav">${s?'<button class="ft-btn" data-t="wz" data-d="-1">‹ Back</button>':''}${skip&&s<5?'<button class="ft-btn" data-t="wzskip">Skip setup</button>':''}<button class="ft-btn pri" data-t="wz" data-d="1">${next}</button></div>`;
@@ -4216,11 +4421,7 @@ function ftWiz(){const s=FT.wiz,c=ftCaps(),M=ftMMU(),sc=+store.get('ftScale',1);
  if(s===0)b=`<div class="ft-card" style="text-align:center"><div class="ft-ovt" style="font-size:1.5em;font-weight:800">Welcome to Fused OS</div><p class="ft-mu">A few steps to get this printer ready. Everything can be changed later under More.</p>
   <h3>Is the text a good size?</h3><div class="ft-step ft-seg4">${[[.85,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'X-Large']].map(([v,t])=>`<button class="ft-btn ${Math.abs(sc-v)<.01?'on':''}" data-t="scale" data-val="${v}">${t}</button>`).join('')}</div>
   <p class="ft-mu">Screen ${FT.dim?FT.dim[0]+'×'+FT.dim[1]:''}. Upside down or sideways? On the printer run <code>kiosk.sh --rotate 90</code> (or 180, 270).</p></div>`;
- else if(s===1)b=`<div class="ft-row" style="margin-bottom:calc(var(--u)*.6)"><span class="ft-mu" style="flex:1">Found in your printer.cfg. Screens and buttons follow this list.</span><button class="ft-btn" style="flex:none" data-t="go" data-p="more" data-s="hw">${icon('settings')} Assign fans and sensors</button></div><div class="ft-list ft-2col">
-  ${ok(1,C.ext.length>1||C.tools.length>1?`${Math.max(C.tools.length,C.ext.length)} tools`:'1 extruder',C.tools.length>1?'Toolchanger':'')}${ok(!!S.status.heater_bed,'Heated bed')}${ok(c.probe,'Probe',c.probe?'Z offset and bed mesh':'Not found')}
-  ${ok(c.qgl||c.ztilt,c.qgl?'Quad gantry level':c.ztilt?'Z tilt':'Gantry levelling','')}${ok(c.mesh,'Bed mesh')}${ok(c.shaper,'Input shaper','Accelerometer')}
-  ${ok(!!M,M?`${M.vendor} (${M.name})`:'Multi-colour unit',M?M.gates.length+(M.sys==='afc'?' lanes':' gates'):'None')}${ok(FT.sm,'Spoolman',FT.sm?'Spool tracking':'Not set up')}${ok(c.cams,'Camera',c.cams?S.cams.map(x=>x.name).join(', '):'None')}
-  ${ok(c.lights.length,'Lights',c.lights.length+' found')}${ok(C.fans.length,'Fans',C.fans.length+' found')}${ok(C.fil.length,'Filament sensors',C.fil.length+' found')}${ok(c.excl,'Skip parts','exclude_object')}${ok(c.link,'FusedCloud app')}</div>`;
+ else if(s===1)b=ftHw();
  else if(s===2)b=`<div class="ft-card" style="text-align:center"><b>Check motors, heaters, fans and sensors</b><p class="ft-mu">The self-test moves each axis, heats each heater a little and spins each fan. It takes 3–5 minutes. Keep hands out of the printer.</p>
   ${typeof stwOpen==='function'?'<button class="ft-btn pri" data-t="selftest" style="width:100%">Start self-test</button>':'<p class="ft-mu">Self-test needs fused-guard.</p>'}</div>`;
  else if(s===3){const steps=[['G28','Home all','Every axis finds its endstop','home'],c.qgl&&['G28\nQUAD_GANTRY_LEVEL','Level the gantry','Quad gantry level','layers'],c.ztilt&&['G28\nZ_TILT_ADJUST','Level the bed','Z tilt adjust','layers'],
@@ -4549,30 +4750,21 @@ function ftModelList(){ftCatLoad();const D=FT.cat;if(!D)return '<p class="ft-mu"
  <div class="ft-files ft-models">${L.filter(p=>!man||(p.manufacturer||'Other')===man).map(p=>{const k=p.image.replace(/\.png$/,'');return `<button class="ft-file ${pick===p.id?'act':''}" data-t="model" data-vv="${esc(p.id)}"><img src="printers/${esc(k)}.webp" alt="" loading="lazy"><div><b>${esc(p.name)}</b><span>${esc(p.manufacturer||'')}</span></div></button>`}).join('')}</div>
  <p class="ft-mu" style="margin-top:calc(var(--u)*1)">Printer pictures and marker positions from HelixScreen (GPL-3.0). Product names and photos belong to their makers.</p>`}
 
-/* ================= Fused Touch: hardware roles (which fan is which, which sensor is the chamber, which light) ================= */
-/* Guessed from printer.cfg names like HelixScreen's setup steps; you can change every one under More › Setup › Hardware.
-   Saved on the printer (config/fused/touch_roles.json) so the dashboard, every screen and the app agree. */
-const FT_ROLEDEF=[
- ['part','Part cooling fan','fan',o=>o==='fan'||/^fan_generic /.test(o),[/part|cool|print/i]],
- ['hotend','Hotend fan','fan',o=>/^heater_fan /.test(o),[/hotend|nozzle|extruder|toolhead/i]],
- ['chamberfan','Chamber / filter fan','fan',o=>/^(fan_generic|temperature_fan|controller_fan) /.test(o),[/chamber|filter|nevermore|recirc|bed_fan|bedfan|scrub/i]],
- ['exhaust','Exhaust fan','fan',o=>/^(fan_generic|temperature_fan) /.test(o),[/exhaust|vent|extract/i]],
- ['bed','Bed heater','heat',o=>o==='heater_bed'||/^heater_generic /.test(o),[/^heater_bed$/,/bed/i]],
- ['chamberheat','Chamber heater','heat',o=>/^heater_generic /.test(o),[/chamber|enclosure/i]],
- ['chamber','Chamber temperature','temp',o=>/^(temperature_sensor|temperature_fan|heater_generic) /.test(o),[/chamber|enclosure|case|cabinet/i]],
- ['light','Light','light',o=>/^(neopixel|dotstar|led|pca9533|pca9632|output_pin) /.test(o),[/light|lamp|led|case|chamber_l|caselight|logo/i]]];
-function ftRolesLoad(){if(FT.rolesL)return;FT.rolesL=1;FT.roles=store.get('ftRoles',null);if(api)api.readFile('config','fused/touch_roles.json').then(t=>{try{const r=JSON.parse(t);if(r&&typeof r==='object'){FT.roles=r;store.set('ftRoles',r);FT.last={}}}catch(e){}}).catch(()=>{})}
-function ftRoleOpts(k){const d=FT_ROLEDEF.find(x=>x[0]===k);return d?S.objects.filter(d[3]):[]}
-function ftGuess(k){const d=FT_ROLEDEF.find(x=>x[0]===k),L=ftRoleOpts(k);if(!L.length)return '';for(const re of d[4]){const m=L.find(o=>re.test(o==='fan'?'part fan':o))||(k==='part'&&L.includes('fan')?'fan':null);if(m)return m}
- return ['part','hotend','bed'].includes(k)?(k==='part'&&L.includes('fan')?'fan':L[0]):''}
-function ftRole(k){const r=FT.roles||{};if(k in r)return r[k]&&S.objects.includes(r[k])?r[k]:'';return ftGuess(k)}
-const ftRName=o=>o==='fan'?'Part fan [fan]':o==='heater_bed'?'Heated bed':short(o).replace(/_/g,' ');
-async function ftRoleSet(k,v){const r=Object.assign({},FT.roles||{});FT_ROLEDEF.forEach(([x])=>{if(!(x in r))r[x]=ftGuess(x)});r[k]=v;FT.roles=r;store.set('ftRoles',r);FT.last={};
- try{await api.upload('config',new Blob([JSON.stringify(r,null,1)],{type:'application/json'}),'fused/touch_roles.json')}catch(e){}}
-function ftHw(){const groups=[['Heaters and temperatures',['bed','chamberheat','chamber']],['Fans',['part','hotend','chamberfan','exhaust']],['Light',['light']]];
- return `<p class="ft-mu">Fused OS guessed these from the names in printer.cfg. Tap to change. The printer picture, Home tiles and fan controls follow them.</p>${groups.map(([g,ks])=>`<div class="ft-card" style="margin-top:calc(var(--u)*1)"><h3>${g}</h3>${ks.map(k=>{const d=FT_ROLEDEF.find(x=>x[0]===k),L=ftRoleOpts(k),cur=ftRole(k),opt=!['part','bed'].includes(k)||!L.length;
-  return `<div class="ft-hwr"><div><b>${d[1]}</b><small class="ft-mu">${cur?ftRName(cur):'None'}${!(FT.roles&&k in FT.roles)&&cur?' · guessed':''}</small></div><div class="ft-hwo">${opt?`<button class="ft-btn ${!cur?'on':''}" data-t="role" data-k="${k}" data-vv="">None</button>`:''}${L.map(o=>`<button class="ft-btn ${cur===o?'on':''}" data-t="role" data-k="${k}" data-vv="${esc(o)}">${esc(ftRName(o))}</button>`).join('')||'<span class="ft-mu">Nothing of this kind in printer.cfg</span>'}</div></div>`}).join('')}</div>`).join('')}
- ${C.fil.length?`<div class="ft-card" style="margin-top:calc(var(--u)*1)"><h3>Filament sensors</h3>${C.fil.map(n=>`<div class="ft-hwr"><div><b>${esc(short(n).replace(/_/g,' '))}</b><small class="ft-mu">${st(n,'filament_detected')?'Filament in':'Empty'}</small></div><div class="ft-hwo"><button class="ft-btn ${st(n,'enabled')!==false?'on':''}" data-t="g" data-g="SET_FILAMENT_SENSOR SENSOR=${short(n)} ENABLE=1">On</button><button class="ft-btn ${st(n,'enabled')===false?'on':''}" data-t="g" data-g="SET_FILAMENT_SENSOR SENSOR=${short(n)} ENABLE=0">Off</button></div></div>`).join('')}</div>`:''}`}
+
+/* ================= Fused Touch: hardware roles, from the shared Fused Hardware data (config/fused/hardware.json) ================= */
+const FT_RMAP={part:['fan','part'],hotend:['fan','hotend'],chamberfan:['fan','chamber'],exhaust:['fan','exhaust'],aux:['fan','aux'],bed:['heat','bed'],chamberheat:['heat','chamber'],chamber:['temp','chamber'],light:['light','light']};
+function ftRolesLoad(){if(!HW.loaded&&!HW.loading)hwLoad()}
+function ftRole(k){const m=FT_RMAP[k];if(!m)return '';let o=hwRole(m[0],m[1]);
+ if(!o&&k==='bed'&&S.status.heater_bed)o='heater_bed';if(!o&&k==='chamber')o=hwRole('fan','chamber')&&/^temperature_fan/.test(hwRole('fan','chamber'))?hwRole('fan','chamber'):hwRole('heat','chamber');
+ return o&&S.objects.includes(o)?o:''}
+const ftRName=o=>HWNAME(o)||nice(o);
+function ftHw(){const L=hwList();
+ return `<p class="ft-mu">Found in printer.cfg. Tap what each one is. Screens, the printer picture and the app use these.</p>${Object.entries(HW_KINDS).map(([k,K])=>{const os=L.filter(o=>hwKindOf(o)===k);if(!os.length)return '';
+  return `<div class="ft-card" style="margin-top:calc(var(--u)*1)"><h3>${K.t}</h3>${os.map(o=>{const e=hwEntry(o),fixed=/^extruder\d*$/.test(o);
+   return `<div class="ft-hwr"><div><b>${esc(e.name||nice(o))}</b><small class="ft-mu">${esc(short(o))}${hwValue(o)?' · '+hwValue(o):''}${e.set?'':' · guessed'}</small></div>${fixed?`<div class="ft-mu">Nozzle heater</div>`:`<div class="ft-hwo">${K.roles.filter(r=>r[0]!=='nozzle').map(([r,l])=>`<button class="ft-btn ${e.role===r?'on':''}" data-t="hwr" data-o="${esc(o)}" data-vv="${r}">${l}</button>`).join('')}</div>`}</div>`}).join('')}</div>`}).join('')}
+ ${(()=>{const z=zLevel();return `<div class="ft-card ft-zl ${z.warn.length?'wa':''}" style="margin-top:calc(var(--u)*1)"><h3>Z motors and leveling</h3><div class="ft-hwr"><div><b>${z.motors} Z motor${z.motors===1?'':'s'} · ${esc(z.ok?z.title:z.kind==='mesh_only'?'No gantry leveling needed':z.kind==='delta'?'Delta':'Leveling not set up')}</b><small class="ft-mu">${esc(z.detail)}${z.need&&!z.ok&&z.kind!=='mesh_only'&&z.kind!=='delta'?' · needs '+esc(z.need):''}</small>${z.warn.map(x=>`<small class="ft-zw">${esc(x)}</small>`).join('')}</div></div></div>`})()}
+ ${C.fil.length?`<div class="ft-card" style="margin-top:calc(var(--u)*1)"><h3>Filament sensors</h3>${C.fil.map(n=>`<div class="ft-hwr"><div><b>${esc(short(n).replace(/_/g,' '))}</b><small class="ft-mu">${st(n,'filament_detected')?'Filament in':'Empty'}</small></div><div class="ft-hwo"><button class="ft-btn ${st(n,'enabled')!==false?'on':''}" data-t="g" data-g="SET_FILAMENT_SENSOR SENSOR=${short(n)} ENABLE=1">On</button><button class="ft-btn ${st(n,'enabled')===false?'on':''}" data-t="g" data-g="SET_FILAMENT_SENSOR SENSOR=${short(n)} ENABLE=0">Off</button></div></div>`).join('')}</div>`:''}
+ <p class="ft-mu" style="margin-top:calc(var(--u)*1)">Names can be typed on the dashboard: Settings › Hardware.</p>`}
 
 
 Object.entries({lock:'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',check:'M4 12.5l5 5L20 6.5',ai:'M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',menu:'M4 7h16M4 12h16M4 17h16',spool:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v6M12 15v6'}).forEach(([k,v])=>{if(!P_[k])P_[k]=v});

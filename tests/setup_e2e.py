@@ -9,7 +9,12 @@ async def main():
     print('close hidden:',await pg.evaluate("[...document.querySelectorAll('#stw [data-act=stclose]')].every(b=>b.hidden)"))
     print('print blocked:',await pg.evaluate("__fused.R('printer.print.start',{filename:'x.gcode'}).then(()=>'NOT blocked',e=>e.message)"))
     await pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'_shots','setup_prep.png'))
+    print('start waits for hardware:',await pg.evaluate("document.querySelector('#stw [data-act=sugo]').disabled"))
+    await pg.click('#stw [data-act=hwsetup]'); await pg.wait_for_timeout(500)
+    await pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'_shots','setup_hw.png'))
+    await pg.click('[data-act=hwok]'); await pg.wait_for_timeout(800)
     for k in ('clear','nozzle','path'): await pg.check(f'#stw input[data-k={k}]')
+    print('start ready:',not await pg.evaluate("document.querySelector('#stw [data-act=sugo]').disabled"))
     await pg.click('#stw [data-act=sugo]'); t0=time.time()
     while time.time()-t0<600:
       await pg.wait_for_timeout(5000)

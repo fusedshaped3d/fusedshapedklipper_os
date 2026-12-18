@@ -202,24 +202,24 @@ The installer links the config pack into `~/printer_data/config/fused/`, adds `[
 
 **Step 9 — Keep it updated:** dashboard → *Updates* → *Check for updates* → *Update*. The phone app updates itself from inside the app.
 
-## Other Klipper printers: Creality K1 / K1C / K2 Plus, Snapmaker U1 and more
+## Other Klipper printers: Creality K1 / K1C / K2 Plus, Snapmaker U1, Flashforge, QIDI and more
 
-Fused OS can replace Fluidd or Mainsail on all-in-one Klipper printers whose board is built in, such as:
-- Creality K1, K1C, K1 Max, K1 SE, K2, K2 Plus, K2 Pro and Ender-3 V3 KE
-- Creality Sonic Pad
+**One script, run on the printer, installs Fused OS and Fused Cloud.** It works on all-in-one Klipper printers whose board is built in, and on any other Klipper + Moonraker printer:
+- Creality K1, K1C, K1 Max, K1 SE, K2, K2 Plus, K2 Pro, Ender-3 V3 KE and the Sonic Pad
 - Snapmaker U1
-- rooted Flashforge printers
+- Flashforge Adventurer 5M / 5M Pro with a root Klipper mod
+- QIDI (Q1 Pro, Plus4, X-Max 3 …), Sovol SV06/SV07/SV08, Elegoo Neptune 4, Voron, RatRig and other Debian-based Klipper printers
 
-These boards are much smaller than a Raspberry Pi and cannot run a browser on their own screen. So the full system comes in two parts:
+| Always installed | Optional |
+|---|---|
+| **Fused OS**: the dashboard in place of Fluidd/Mainsail (same address), Fused macros (print setup, print from a layer, tools, power-loss recovery, calibration), skip-a-part for every slicer, print queue, OTA updates | **Fused Touch** on a screen attached to the printer (`--touch`), like installing KlipperScreen. Debian boards only. |
+| **Fused Cloud**: FusedCloud phone app pairing and remote access, Fused Revive, print-from-a-layer file building, tool and maintenance services. Runs as a service on the printer | **Helper device** for the camera AI on boards too small for it (`scripts/install_helper.sh`) |
 
-| Part | Runs on | What you get |
-|---|---|---|
-| **On the printer** (`scripts/install_klipper_device.sh`) | the printer itself | Fused OS dashboard in place of Fluidd/Mainsail (same address), Fused macros (print setup, print from a layer, tools, PLR, calibration), skip-a-part for every slicer, print queue, OTA updates through Moonraker |
-| **Helper device** (`scripts/install_helper.sh`) | a Raspberry Pi, mini PC or old laptop on the same network | AI Guard (camera failure detection), FusedCloud phone app + remote access, Fused Revive (restarts Klipper through Moonraker), print-from-layer file building (sent to the printer), maintenance, Connect touch panels, a second copy of the dashboard, and Fused Touch on the helper's own screen if it has one |
+The printer's settings are filled in automatically: Moonraker address, folders, the camera (read from Moonraker's webcam list), the service for the printer's start-up system, and the Klipper and Moonraker settings Fused needs.
 
-The helper is optional. Without it you get the dashboard and macros; with it you get everything, including AI and the app.
+**On small boards** such as the Creality K1 (MIPS) and K2 (OpenWrt) there is often no `pip` and no compiler. Fused Cloud then uses the pure-Python copies bundled in `guard/` (`fused_nacl.py` for encryption, `guard/vendor/` for `websockets` and `segno`). They give the same pairing, encryption and QR codes; this is tested end to end. The camera AI needs `numpy` and Pillow. Where they can't be installed it switches itself off, says so on the dashboard, and every other service keeps running. To get AI Guard there, add a helper device.
 
-> **Status:** these installers are new. They have been tested on a simulated printer layout, not yet on a real Creality or Snapmaker machine. Rooting and replacing the stock web interface may affect your warranty, and a Creality firmware update can overwrite the setup. Run `--remove` to go back.
+> **Status:** these installers have been tested on simulated K1 (BusyBox), K2 (OpenWrt procd) and Debian/systemd printer layouts, not yet on real Creality, Snapmaker or Flashforge machines. Rooting and replacing the stock web interface may affect your warranty, and a Creality firmware update can overwrite the setup. Run `--remove` to go back.
 
 ### Creality K1 / K1C / K1 Max / K1 SE / Ender-3 V3 KE
 1. **Root:** on the printer's screen, Settings › Root account › accept. Wait for the countdown, then SSH in as `root` (the password is shown on the screen).
@@ -228,66 +228,89 @@ The helper is optional. Without it you get the dashboard and macros; with it you
    git clone --depth 1 https://github.com/Guilouz/Creality-Helper-Script.git /usr/data/helper-script
    sh /usr/data/helper-script/helper.sh
    ```
-3. **Fused OS on the printer:**
+3. **Fused OS + Fused Cloud, one command:**
    ```sh
    git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git /usr/data/fused-os
    sh /usr/data/fused-os/scripts/install_klipper_device.sh
    ```
-   Open `http://<printer-ip>:4408`, the old Fluidd address, which now shows Fused OS. Mainsail at `:4409` is left as it was.
-4. **Helper device** (for AI, the app and remote monitoring): see [below](#helper-device-ai-app-and-cloud-for-any-klipper-printer).
+4. Open `http://<printer-ip>:4408`, the old Fluidd address. The first-time setup opens (see below). Mainsail at `:4409` is left as it was.
 
 ### Creality K2 / K2 Plus / K2 Pro
 1. Root the printer as Creality describes for the K2 series, then SSH in as `root`.
 2. Install Moonraker extensions, nginx and Fluidd with the [K2 Plus Helper Script](https://sw3defy.github.io/Creality-Helper-Script-Wiki-K2-Plus/).
-3. Fused OS on the printer. The K2 keeps its files on `/mnt/UDISK`:
+3. Fused OS + Fused Cloud. The K2 keeps its files on `/mnt/UDISK`:
    ```sh
    git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git /mnt/UDISK/fused-os
    sh /mnt/UDISK/fused-os/scripts/install_klipper_device.sh
    ```
-   If the K2 has no `git` or cannot download over HTTPS, download the repository on a PC and copy it: `scp -r fused-os root@<printer-ip>:/mnt/UDISK/`. Updates are then done the same way.
-4. The K2's processor is slow, so use a helper device for AI Guard and the app.
+   If the K2 has no `git` or can't download over HTTPS, download the repository on a PC and copy it: `scp -r fused-os root@<printer-ip>:/mnt/UDISK/`. Update the same way.
 
-### Snapmaker U1, Sonic Pad and other Klipper printers
-Any printer with root access, Klipper, Moonraker and Fluidd or Mainsail works the same way:
-1. Clone Fused OS into a folder that survives reboots.
-2. Run `sh <that folder>/scripts/install_klipper_device.sh`.
+### Snapmaker U1, Flashforge, QIDI, Sovol, Elegoo and other Klipper printers
+1. Get root/SSH access (QIDI, Sovol and Elegoo give it out of the box; Flashforge needs a root mod).
+2. Clone Fused OS into a folder that survives reboots (on Debian printers: `~/fused-os`).
+3. Run:
+   ```sh
+   sh <that folder>/scripts/install_klipper_device.sh            # Fused OS + Fused Cloud
+   sh <that folder>/scripts/install_klipper_device.sh --touch    # plus Fused Touch on the printer's screen (optional)
+   ```
 
-The installer finds `printer_data` and the Fluidd/Mainsail folder by itself. If it can't, set `PRINTER_DATA=/path/to/printer_data`. Use `--replace mainsail` to take Mainsail's place instead of Fluidd's.
+The installer finds `printer_data` and the Fluidd/Mainsail folder by itself. If it can't, set `PRINTER_DATA=/path/to/printer_data`. Use `--replace mainsail` to take Mainsail's place instead of Fluidd's. A Raspberry Pi printer built from scratch uses `scripts/install.sh` (see [New printer](#new-printer-install-step-by-step)).
 
-### What the printer installer does
-- Puts the Fused OS dashboard where Fluidd (or Mainsail) was, through the printer's existing nginx. The old folder is kept as `<folder>.fused-bak`.
-- Links the Fused macros into `printer_data/config/fused` and adds `[include fused/fused.cfg]` to `printer.cfg` (backup: `printer.cfg.fused-bak`). Use `--no-macros` for the dashboard only.
-- Turns on Moonraker's object processing (skip a part works with every slicer) and the print queue.
-- Adds Fused OS to Moonraker's update manager when the printer has `git`, so OTA updates appear on the dashboard's Updates page.
-- Restarts Moonraker and Klipper and checks that Klipper starts. **If the printer's Klipper rejects a Fused macro**, which can happen with Creality's older Klipper, the installer shows Klipper's message, takes the macros out again and restarts. The printer keeps working with the new dashboard. A newer Klipper (for example the Simple AF or Guppy mod for the K1) usually fixes this.
-- `--remove` puts Fluidd/Mainsail back and takes every Fused line out of the config.
+### What the installer does
+- **Dashboard:** puts Fused OS where Fluidd (or Mainsail) was, through the printer's existing nginx. The old folder is kept as `<folder>.fused-bak`.
+- **Macros:** links the Fused macros into `printer_data/config/fused` and adds `[include fused/fused.cfg]` to `printer.cfg` (backup: `printer.cfg.fused-bak`). Turns on Moonraker's object processing (skip a part works with every slicer) and the print queue. `--no-macros` skips this.
+- **Fused Guard + Fused Cloud service**, for whichever start-up system the printer has:
 
-### Helper device: AI, app and cloud for any Klipper printer
-On a Raspberry Pi (any model with 2 GB+), mini PC or old laptop running Debian, Ubuntu or Raspberry Pi OS, on the same network as the printer:
+  | Printer | Start-up system | Service |
+  |---|---|---|
+  | Creality K1 family | BusyBox | `/etc/init.d/S99fused-guard` |
+  | Creality K2, Sonic Pad | OpenWrt procd | `/etc/init.d/fused-guard` |
+  | QIDI, Sovol, Elegoo, Voron, Pi | systemd | `fused-guard.service` |
+
+  Python packages are installed one at a time where `pip` exists. Ones that can't be installed fall back to the bundled copies. Log: `printer_data/logs/fused-guard.log`.
+- **Settings:** fills in `config/fused/guard.conf` for this printer: Moonraker, folders, camera, and which packages to skip on this board.
+- **OTA updates:** adds Fused OS to Moonraker's update manager when the printer has `git`. After an update the service restarts itself, also on printers without systemd.
+- **Safety net:** restarts Moonraker and Klipper and checks that Klipper starts. **If the printer's Klipper rejects a Fused macro** (possible with Creality's older Klipper), it shows Klipper's message, takes the macros out again and restarts. The dashboard and Fused Cloud keep working. A newer Klipper (for example the Simple AF or Guppy mod for the K1) usually fixes this.
+- **`--remove`** puts Fluidd/Mainsail back, stops and removes the service, and takes every Fused line out of the config. `--no-cloud` (experts only) leaves out the service.
+
+### First-time setup: hardware, Z motors and leveling
+On every printer the first page is the Fused OS setup, like HelixScreen's setup:
+1. **Your hardware.** Fused OS reads `printer.cfg` and lists every fan, heater, temperature sensor and light, including RGB/neopixel strips and several fans of the same kind. It guesses what each one is. You confirm or change it (*fan 1 is the auxiliary fan, fan 2 the exhaust…*) and can give each a name. Every screen, the printer picture and the app use these names. Change them later under Settings › Hardware or on Fused Touch.
+2. **Z motors and leveling.** Fused OS counts the Z motors and picks the right leveling:
+
+   | Z motors | Typical printers | Leveling the setup runs |
+   |---|---|---|
+   | 1 | Creality K1 / K1C, Ender-3 | none needed: the bed mesh does it (`SCREWS_TILT_CALCULATE` if `[screws_tilt_adjust]` is set) |
+   | 2 | Creality K2 Plus, dual-Z gantries | `Z_TILT_ADJUST` |
+   | 3 | Voron Trident, RatRig V-Core | `Z_TILT_ADJUST` |
+   | 4 | Voron 2.4 (flying gantry) | `QUAD_GANTRY_LEVEL` (`Z_TILT_ADJUST` for a 4-screw moving bed) |
+   | delta | FLSUN etc. | none (deltas use `DELTA_CALIBRATE`) |
+
+   It also points out config mistakes: `[quad_gantry_level]` on a printer without 4 Z motors, `[z_tilt]` on a single-motor printer, or `z_positions` with the wrong number of lines. When several Z motors have no leveling section, the report includes a `[z_tilt]` / `[quad_gantry_level]` example sized to your bed. Leveling needs a bed probe.
+3. **Before you start** checks, then the self-test and calibration run, and the results are saved in one go (printer.cfg is backed up first).
+
+### Helper device: AI for printers whose board is too small
+On a Raspberry Pi (2 GB+), mini PC or old laptop running Debian, Ubuntu or Raspberry Pi OS, on the same network as the printer:
 ```bash
 git clone https://github.com/fusedshaped3d/fusedshapedklipper_os.git ~/fused-os
 ~/fused-os/scripts/install_helper.sh --printer 192.168.1.50          # the printer's IP or name
 ~/fused-os/scripts/install_helper.sh --printer 192.168.1.50 --kiosk  # also show Fused Touch on this device's screen
 ```
-This:
-- installs Fused Guard pointed at the printer's Moonraker, and finds the printer's camera for AI Guard
-- serves the dashboard on this device's port 80, connected to the printer
-- updates itself every night
+This runs Fused Guard with the camera AI against the printer's Moonraker, serves the dashboard on port 80 and updates itself every night. If the printer already runs Fused Cloud (from the installer above), the helper notices and adds only the camera AI, so the phone app stays paired with the printer (`link = false` in `~/fused-helper/guard.conf`).
 
-Then pair the FusedCloud app from the dashboard (Settings › FusedCloud app) or from Fused Touch (More › FusedCloud app).
-
-On a helper device:
 - **Print from a layer:** the helper downloads the G-code from the printer, builds the new file and uploads it back before starting.
-- **Fused Revive:** restarts Klipper through Moonraker. If Moonraker itself stops, the helper reports it but cannot restart it.
+- **Fused Revive:** restarts Klipper through Moonraker.
 
 Remove with `install_helper.sh --remove`.
 
 ### What does not work on these printers yet
-- **Fused Touch on the printer's own built-in screen.** These screens are driven by small native programs, not a browser. Use Fused Touch on a phone, a tablet or the helper's screen until a native version exists.
-- **Power-loss recovery** depends on the printer's Klipper and board. It works when the Fused macros load; Creality's own power-loss feature stays as it was otherwise.
-- **The FusedCloud app and AI** need the helper device on Creality K1/K2 boards.
+- **Fused Touch on Creality's or Snapmaker's own built-in screen.** These screens are driven by small native programs, not a browser. The printer keeps its own screen; use the dashboard, the app, or Fused Touch on a phone or tablet (`http://<printer-ip>:4408/?touch=1`).
+- **Camera AI on the K1/K2 board itself** (no numpy there): use a helper device.
+- **Power-loss recovery** depends on the printer's Klipper and board. It works when the Fused macros load; otherwise Creality's own power-loss feature stays as it was.
 
 ## Fused Touch: the printer's touchscreen
+
+**Fused Touch is optional**, like KlipperScreen: install it only if the printer has a screen you want to use (`install.sh --kiosk`, `kiosk.sh`, or `install_klipper_device.sh --touch`). Fused OS and Fused Cloud work without it.
 
 Fused Touch replaces KlipperScreen and HelixScreen. It is a full-screen, finger-first screen built into Fused OS, so it runs on the same printer connection as the dashboard and the FusedCloud app. It shares their print setup, layer-range printing, Fused Guard, Revive, tool data, alerts and phone pairing.
 
@@ -660,6 +683,16 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.28.0 - One-script install with Fused Cloud, hardware setup, Z motors and leveling
+- **One script installs Fused OS and Fused Cloud on the printer** (`install_klipper_device.sh`): Creality K1/K1C/K2 Plus, Snapmaker U1, Flashforge, QIDI, Sovol, Elegoo and others. It sets up a service for BusyBox (K1), OpenWrt procd (K2) or systemd, and fills in the printer's settings and camera.
+- **Works without pip or a compiler:** pure-Python encryption (`guard/fused_nacl.py`, byte-identical to PyNaCl) plus bundled `websockets` and `segno`. Pairing, encryption and QR codes pass the full 28-check end-to-end test this way. Without numpy the camera AI switches itself off and everything else runs.
+- The service restarts itself after an OTA update, also without systemd. Fused Revive restarts Moonraker through the printer's own init script on Creality.
+- **Fused Touch is optional**, like KlipperScreen (`--touch`).
+- **First-time setup, step 1: your hardware.** Every fan, heater, sensor and light (RGB strips, multiple fans) is listed and guessed; you confirm, change and name them. New editor with tabs, role pickers, live values and a fixed Save bar. It's shared by the dashboard, Fused Touch and the printer picture.
+- **Z motors and leveling:** 1 Z motor (K1C): no gantry leveling, mesh only; 2–3 (K2 Plus, Trident): Z tilt; 4 (Voron 2.4): quad gantry level; delta: none. Config mistakes are flagged and missing sections come with an example. Same rules in the setup run (`guard/fused_zlevel.py`), the Calibration page and Fused Touch; `tests/test_zlevel.py` checks both copies.
+- **New setup page:** the detected printer's real picture with a scanning animation, hardware and Z-motor tiles, numbered steps, and a solid footer. Checked for overflowing or overlapping text from 320×568 phones to 1920×1080 (`tests/hw_setup.py`).
+- Fixes: during first-time setup, starting a print opened the print dialog instead of being blocked; the setup results were lost if the page reloaded; a duplicate include in `fused.cfg`.
 
 ## v0.27.0 - Creality, Snapmaker and other Klipper printers
 - **New `scripts/install_klipper_device.sh`** for all-in-one Klipper printers (Creality K1/K1C/K1 Max/K2/K2 Plus, Ender-3 V3 KE, Sonic Pad, Snapmaker U1 and others):

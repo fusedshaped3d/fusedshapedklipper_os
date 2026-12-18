@@ -1,25 +1,36 @@
 #!/bin/sh
-# Fused OS on an all-in-one Klipper printer: Creality K1 / K1C / K1 Max / K1 SE, K2 / K2 Plus / K2 Pro,
-# Ender-3 V3 KE, Creality Sonic Pad, Snapmaker U1, Flashforge with root, and any other printer that already
-# runs Klipper + Moonraker + nginx (for example after Guilouz's Creality Helper Script).
+# Fused OS on a Klipper printer: Creality K1 / K1C / K1 Max / K1 SE, K2 / K2 Plus / K2 Pro, Ender-3 V3 KE,
+# Creality Sonic Pad, Snapmaker U1, Flashforge with root, QIDI, Sovol, Elegoo, and any other printer that
+# already runs Klipper + Moonraker + nginx (for Creality: after Guilouz's Creality Helper Script).
 #
-# What it does ON THE PRINTER (plain POSIX sh: works with BusyBox, no apt, no systemd):
-#   - puts the Fused OS dashboard in place of Fluidd (or Mainsail): same address, same nginx, backup kept
-#   - links the Fused Klipper macros into printer_data/config/fused and includes them
-#   - adds the Fused OS updater to Moonraker (OTA) where the printer's Moonraker supports it
+# ONE script, run ON THE PRINTER (plain POSIX sh: BusyBox, OpenWrt or Debian; systemd not needed):
+#   - Fused OS dashboard in place of Fluidd (or Mainsail): same address, same nginx, backup kept
+#   - Fused Klipper macros linked into printer_data/config/fused and included in printer.cfg
+#   - Fused Guard + Fused Cloud (phone app link, Revive, print-from-layer, tools, maintenance) as a service
+#     for this printer's init system: systemd, OpenWrt procd (K2) or BusyBox init.d (K1). Needs only python3:
+#     packages that can't be installed here are replaced by bundled pure-Python copies. The camera AI needs
+#     numpy + Pillow; where they can't be installed it switches itself off and everything else still runs.
+#   - guard.conf filled in for this printer (Moonraker, folders, camera from Moonraker's webcam list)
+#   - OTA updates through Moonraker where git is available; the service restarts itself after an update
 #   - restarts Moonraker + Klipper and checks that Klipper still starts; if not, it takes the macros out again
-# The AI, the FusedCloud app link and other services run on a helper device (scripts/install_helper.sh).
+#   - Fused Touch (the touchscreen UI) is OPTIONAL, like KlipperScreen: --touch, Debian boards only
+# The first page of the dashboard is then the Fused OS setup: assign fans, heaters, sensors and lights.
 #
 #   sh install_klipper_device.sh                 install (replaces Fluidd, keeps Mainsail if present)
 #   sh install_klipper_device.sh --replace mainsail
-#   sh install_klipper_device.sh --no-macros     dashboard only
+#   sh install_klipper_device.sh --touch [--rotate 90]   also Fused Touch on an attached screen (Debian/systemd)
+#   sh install_klipper_device.sh --no-macros     dashboard + services, no macros
 #   sh install_klipper_device.sh --remove        put Fluidd/Mainsail back and take Fused out
 #   PRINTER_DATA=/path/to/printer_data sh install_klipper_device.sh   if the folder is somewhere unusual
+#   FUSED_PYTHON=/path/to/python3 sh install_klipper_device.sh       use this Python for the services
 set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-REPLACE=""; MACROS=1; REMOVE=0
+REPLACE=""; MACROS=1; REMOVE=0; CLOUD=1; TOUCH=0; ROTATE=0
+ETC="${FUSED_ETC:-/etc}"          # tests point this at a scratch folder
 while [ $# -gt 0 ]; do case "$1" in
   --replace) REPLACE="$2"; shift;; --no-macros) MACROS=0;; --remove) REMOVE=1;;
+  --no-cloud) CLOUD=0;;           # experts only: no Fused Guard / Fused Cloud service on this printer
+  --touch) TOUCH=1;; --rotate) ROTATE="$2"; shift;;
   *) echo "Unknown option $1"; exit 1;; esac; shift; done
 say(){ printf '\033[1;38;5;202m[fused]\033[0m %s\n' "$*"; }
 MR="${MOONRAKER:-http://127.0.0.1:7125}"
@@ -38,12 +49,35 @@ CFG="$PD/config"
 WEBROOTS="${FUSED_WEB_ROOTS:-/usr/data/fluidd /usr/data/mainsail /mnt/UDISK/fluidd /mnt/UDISK/mainsail /usr/share/fluidd /usr/share/mainsail $HOME/fluidd $HOME/mainsail /home/*/fluidd /home/*/mainsail}"
 pickroot(){ for r in $WEBROOTS; do case "$r" in *"$1"*) [ -e "$r" ] && { echo "$r"; return; };; esac; done; }
 case "$(uname -m)" in mips*) BOARD="MIPS (Creality K1 family)";; armv7*) BOARD="ARMv7 (Creality K2 / Sonic Pad)";; aarch64) BOARD="ARM64";; *) BOARD="$(uname -m)";; esac
-say "Printer data: $PD · board: $BOARD · Fused OS from: $REPO"
+# which init system starts services here
+INIT="${FUSED_INIT:-}"
+if [ -z "$INIT" ]; then
+  if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then INIT=systemd
+  elif [ -f "$ETC/rc.common" ] && { [ -x /sbin/procd ] || command -v procd >/dev/null 2>&1; }; then INIT=procd
+  else INIT=busybox; fi
+fi
+SUDO=""; [ "$(id -u)" = 0 ] || { command -v sudo >/dev/null 2>&1 && SUDO=sudo; }
+LIVE=1; [ -n "${FUSED_ETC:-}" ] && LIVE=0     # scratch /etc in tests: write the files, start nothing
+say "Printer data: $PD · board: $BOARD · services: $INIT · Fused OS from: $REPO"
+
+stop_service(){
+  case "$INIT" in
+    systemd) [ "$LIVE" = 1 ] && { $SUDO systemctl disable --now fused-guard 2>/dev/null || true; }
+             $SUDO rm -f "$ETC/systemd/system/fused-guard.service"
+             [ "$LIVE" = 1 ] && { $SUDO systemctl daemon-reload 2>/dev/null || true; } ;;
+    procd)   [ -x "$ETC/init.d/fused-guard" ] && [ "$LIVE" = 1 ] && { "$ETC/init.d/fused-guard" stop || true; "$ETC/init.d/fused-guard" disable || true; }
+             rm -f "$ETC/init.d/fused-guard" ;;
+    busybox) [ -x "$ETC/init.d/S99fused-guard" ] && [ "$LIVE" = 1 ] && { "$ETC/init.d/S99fused-guard" stop || true; }
+             rm -f "$ETC/init.d/S99fused-guard" ;;
+  esac
+  return 0
+}
 
 if [ "$REMOVE" = 1 ]; then
   for r in $WEBROOTS; do [ -L "$r" ] && [ -e "$r.fused-bak" ] && { rm "$r"; mv "$r.fused-bak" "$r"; say "Restored $r"; }; done
   sed -i '/^\[include fused\/fused.cfg\]$/d' "$CFG/printer.cfg"
   sed -i '/^\[include fused\/fused-update.conf\]$/d' "$CFG/moonraker.conf" 2>/dev/null || true
+  stop_service
   rm -rf "$CFG/fused"
   post /server/restart || true; sleep 4; post /printer/restart || true
   say "Fused OS removed. Fluidd/Mainsail are back."; exit 0
@@ -65,32 +99,34 @@ else
 fi
 chmod o+rx "$REPO" "$REPO/dashboard" 2>/dev/null || true
 
-# ---- 2. Klipper macros
+# ---- 2. Klipper macros + the Moonraker settings Fused needs
+mkdir -p "$CFG/fused"
 if [ "$MACROS" = 1 ]; then
   mkdir -p "$CFG/fused/probes"
   for f in "$REPO"/klipper/probes/*; do [ -e "$f" ] && ln -sf "$f" "$CFG/fused/probes/"; done
   for f in "$REPO"/klipper/*.cfg; do ln -sf "$f" "$CFG/fused/"; done
-  [ -f "$CFG/fused/guard.conf" ] || cp "$REPO/guard/guard.conf" "$CFG/fused/guard.conf"
   cp "$CFG/printer.cfg" "$CFG/printer.cfg.fused-bak"
   grep -q '^\[include fused/fused.cfg\]' "$CFG/printer.cfg" || sed -i '1i [include fused/fused.cfg]' "$CFG/printer.cfg"
 fi
-# Moonraker: objects in files from any slicer (skip a part), print queue
+[ -f "$CFG/fused/guard.conf" ] || cp "$REPO/guard/guard.conf" "$CFG/fused/guard.conf"
+# objects in files from any slicer (skip a part), print queue
 if grep -q '^\[file_manager\]' "$CFG/moonraker.conf"; then
   grep -q 'enable_object_processing' "$CFG/moonraker.conf" || sed -i '/^\[file_manager\]/a enable_object_processing: True' "$CFG/moonraker.conf"
 else printf '\n[file_manager]\nenable_object_processing: True\n' >> "$CFG/moonraker.conf"; fi
 grep -q '^\[job_queue\]' "$CFG/moonraker.conf" || printf '\n[job_queue]\nload_on_startup: False\n' >> "$CFG/moonraker.conf"
 
-# ---- 3. OTA updates through Moonraker (needs git on the printer)
+# ---- 3. OTA updates through Moonraker (needs git on the printer; fused-guard restarts itself after an update)
 if command -v git >/dev/null 2>&1 && [ -d "$REPO/.git" ] && [ "${NO_OTA:-0}" != 1 ]; then
+  MS="klipper"; [ "$INIT" = systemd ] && [ "$CLOUD" = 1 ] && MS="klipper fused-guard"
   cat > "$CFG/fused/fused-update.conf" <<EOF
-# Fused OS updates on an all-in-one printer (written by install_klipper_device.sh)
+# Fused OS updates (written by install_klipper_device.sh)
 [update_manager fused-os]
 type: git_repo
 channel: dev
 path: $REPO
 origin: https://github.com/fusedshaped3d/fusedshapedklipper_os.git
 primary_branch: main
-managed_services: klipper
+managed_services: $MS
 EOF
   grep -q '^\[include fused/fused-update.conf\]' "$CFG/moonraker.conf" || printf '\n[include fused/fused-update.conf]\n' >> "$CFG/moonraker.conf"
   say "OTA: Fused OS appears under Updates in the dashboard"
@@ -98,7 +134,141 @@ else
   say "OTA not set up (no git here). Update later with: git -C $REPO pull, or copy a new release over $REPO"
 fi
 
-# ---- 4. restart and make sure Klipper still starts
+# ---- 4. Fused Guard + Fused Cloud on the printer (always installed: it is part of Fused OS)
+if [ "$CLOUD" = 1 ]; then
+  mkdir -p "$PD/logs"
+  GC="$CFG/fused/guard.conf"
+  # Python: given, else a venv next to printer_data (sees the system packages), else the system python3
+  PY="${FUSED_PYTHON:-}"
+  if [ -z "$PY" ]; then
+    command -v python3 >/dev/null 2>&1 || { echo "python3 not found. Moonraker runs on Python: set FUSED_PYTHON=/path/to/python3"; exit 1; }
+    VENV="$(dirname "$PD")/fused-guard-env"
+    [ -x "$VENV/bin/python" ] || python3 -m venv --system-site-packages "$VENV" >/dev/null 2>&1 || rm -rf "$VENV"
+    if [ -x "$VENV/bin/python" ]; then PY="$VENV/bin/python"; else PY="$(command -v python3)"; fi
+  fi
+  PYV="$("$PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])' 2>/dev/null || true)"
+  case "$PYV" in 3.[0-7]|"") echo "Fused Guard needs Python 3.8 or newer (found ${PYV:-none} at $PY)"; exit 1;; esac
+  # boards that can't build numpy / Pillow / PyNaCl: don't try. Bundled stand-ins; camera AI off.
+  SKIP="${FUSED_DEPS_SKIP-}"
+  if [ -z "${FUSED_DEPS_SKIP+x}" ]; then
+    case "$(uname -m)" in
+      mips*) SKIP="numpy, PIL, nacl";;
+      armv7*) [ "$INIT" = systemd ] || SKIP="numpy, PIL, nacl";;   # OpenWrt K2 / Sonic Pad: no wheels, no compiler
+    esac
+  fi
+  if [ "${NO_PIP:-0}" != 1 ] && "$PY" -m pip --version >/dev/null 2>&1; then
+    say "Installing Python packages for Fused Guard (one at a time; a failing one is replaced by a bundled copy)"
+    while read -r req; do
+      case "$req" in ""|\#*) continue;; esac
+      mod="$(echo "$req" | sed 's/[<>=].*//')"
+      case "$mod" in pillow) mod=PIL;; pynacl) mod=nacl;; esac
+      case ", $SKIP," in *", $mod,"*) continue;; esac
+      "$PY" -c "import $mod" >/dev/null 2>&1 && continue
+      "$PY" -m pip install -q --disable-pip-version-check "$req" >/dev/null 2>&1 \
+        || say "  $req not installed here (fine: a bundled copy is used or that feature stays off)"
+    done < "$REPO/guard/requirements.txt"
+  else
+    say "No pip for $PY: Fused Cloud uses the bundled pure-Python packages"
+  fi
+  # fill in guard.conf for this printer (only the keys that depend on where things are)
+  setk(){ if grep -q "^$1 *=" "$GC"; then sed -i "s|^$1 *=.*|$1 = $2|" "$GC"; else printf '%s = %s\n' "$1" "$2" >> "$GC"; fi; }
+  setk moonraker "$MR"
+  setk data_dir "$CFG/fused"
+  setk model "$REPO/guard/models/fused_guard.onnx"
+  setk deps_skip "$SKIP"
+  [ "$INIT" = systemd ] || setk revive_sudo false
+  if ! grep -q '^snapshot_url *= *[a-z/]' "$GC"; then
+    SNAP="$(get /server/webcams/list | tr ',' '\n' | sed -n 's/.*"snapshot_url": *"\([^"]*\)".*/\1/p' | head -n1)"
+    case "$SNAP" in http*) setk snapshot_url "$SNAP";; /*) setk snapshot_url "http://127.0.0.1$SNAP";; esac
+    [ -n "$SNAP" ] && say "Camera found: $SNAP"
+  fi
+  cat > "$CFG/fused/fused-guard.env" <<EOF
+# written by install_klipper_device.sh
+FUSED_PY="$PY"
+FUSED_REPO="$REPO"
+FUSED_CONF="$GC"
+FUSED_LOG="$PD/logs/fused-guard.log"
+FUSED_DEPS_LOG="$PD/logs/fused-deps.log"
+EOF
+  chmod +x "$REPO/scripts/fused-guard-run.sh"
+  RUN="$REPO/scripts/fused-guard-run.sh $CFG/fused/fused-guard.env"
+  case "$INIT" in
+    systemd)
+      $SUDO mkdir -p "$ETC/systemd/system"
+      $SUDO tee "$ETC/systemd/system/fused-guard.service" >/dev/null <<EOF
+[Unit]
+Description=Fused Guard + Fused Cloud (Fused OS)
+After=moonraker.service
+Wants=moonraker.service
+
+[Service]
+Type=simple
+User=$(id -un)
+Environment=FUSED_DEPS_LOG=$PD/logs/fused-deps.log
+ExecStart=$PY $REPO/guard/fused_guard.py $GC
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+      if [ "$LIVE" = 1 ]; then
+        $SUDO systemctl daemon-reload && $SUDO systemctl enable fused-guard >/dev/null 2>&1 && $SUDO systemctl restart fused-guard
+      fi
+      ASVC="$PD/moonraker.asvc"; [ -f "$ASVC" ] && { grep -qx fused-guard "$ASVC" || echo fused-guard >> "$ASVC"; } ;;
+    procd)
+      mkdir -p "$ETC/init.d"
+      cat > "$ETC/init.d/fused-guard" <<EOF
+#!/bin/sh /etc/rc.common
+# Fused Guard + Fused Cloud (Fused OS) - written by install_klipper_device.sh
+START=99
+STOP=10
+USE_PROCD=1
+start_service() {
+	procd_open_instance
+	procd_set_param command /bin/sh $RUN
+	procd_set_param respawn 3600 10 0
+	procd_close_instance
+}
+EOF
+      chmod +x "$ETC/init.d/fused-guard"
+      [ "$LIVE" = 1 ] && { "$ETC/init.d/fused-guard" enable; "$ETC/init.d/fused-guard" restart; } ;;
+    busybox)
+      mkdir -p "$ETC/init.d"
+      cat > "$ETC/init.d/S99fused-guard" <<EOF
+#!/bin/sh
+# Fused Guard + Fused Cloud (Fused OS) - written by install_klipper_device.sh. Started at boot by rcS.
+PIDF=/var/run/fused-guard.pid
+start(){ [ -f \$PIDF ] && kill -0 "\$(cat \$PIDF)" 2>/dev/null && return 0
+         nohup /bin/sh $RUN >/dev/null 2>&1 &
+         echo \$! > \$PIDF; }
+stop(){ if [ -f \$PIDF ]; then kill "\$(cat \$PIDF)" 2>/dev/null; rm -f \$PIDF; fi
+        pkill -f "$REPO/guard/fused_guard.py" 2>/dev/null; return 0; }
+case "\$1" in start) start;; stop) stop;; restart|reload) stop; sleep 1; start;;
+  status) [ -f \$PIDF ] && kill -0 "\$(cat \$PIDF)" 2>/dev/null && echo running || echo stopped;;
+  *) echo "Usage: \$0 {start|stop|restart|status}";; esac
+EOF
+      chmod +x "$ETC/init.d/S99fused-guard"
+      [ "$LIVE" = 1 ] && "$ETC/init.d/S99fused-guard" restart ;;
+  esac
+  say "Fused Guard + Fused Cloud run as a $INIT service (log: $PD/logs/fused-guard.log)"
+  case ", $SKIP," in *", numpy,"*)
+    say "Camera AI is off on this board (numpy can't run here). Fused Cloud and everything else run."
+    say "For AI Guard add a helper device: scripts/install_helper.sh --printer <this printer's IP>";; esac
+fi
+
+# ---- 5. Fused Touch: optional, like KlipperScreen (a Debian board with a screen: Pi, CB1, QIDI, Sovol ...)
+if [ "$TOUCH" = 1 ]; then
+  if [ "$INIT" = systemd ] && command -v apt-get >/dev/null 2>&1; then
+    FT_URL="http://localhost/?touch=1"; [ "$REPLACE" = fluidd ] && FT_URL="http://localhost:4408/?touch=1"
+    bash "$REPO/scripts/kiosk.sh" --rotate "$ROTATE" --url "${FUSED_TOUCH_URL:-$FT_URL}" \
+      || say "Fused Touch could not be set up (the rest of Fused OS is fine)"
+  else
+    say "Fused Touch needs a Debian board with systemd. This printer keeps its own screen; use the app or the dashboard."
+  fi
+fi
+
+# ---- 6. restart and make sure Klipper still starts
 [ "${NO_RESTART:-0}" = 1 ] && { say "Done (no restart). Open http://<printer-ip>:<$REPLACE port>"; exit 0; }
 say "Restarting Moonraker and Klipper"
 post /server/restart || true; sleep 6; post /printer/restart || true
@@ -107,9 +277,11 @@ while [ $i -lt 30 ]; do sleep 2; i=$((i+1)); st="$(get /server/info | sed -n 's/
 if [ "$st" != ready ] && [ "$MACROS" = 1 ]; then
   msg="$(get /printer/info | sed -n 's/.*"state_message": *"\([^"]*\)".*/\1/p' | head -c 300)"
   say "Klipper did not start with the Fused macros: ${msg:-$st}"
-  say "Taking the macros out again so the printer works (dashboard stays). Details: $CFG/klippy.log"
+  say "Taking the macros out again so the printer works (dashboard and services stay). Details: $PD/logs/klippy.log"
   sed -i '/^\[include fused\/fused.cfg\]$/d' "$CFG/printer.cfg"; post /printer/restart || true
   exit 2
 fi
 say "Done. Open the printer's web address on the port $REPLACE used (Creality: Fluidd :4408, Mainsail :4409)."
-say "For AI Guard, the FusedCloud phone app and remote monitoring, set up a helper device: scripts/install_helper.sh"
+say "The first page is the Fused OS setup: assign every fan, heater, sensor and light, then the checks run."
+[ "$CLOUD" = 1 ] && say "FusedCloud app: the setup's Phone step (and Settings > Phone app) shows the pairing QR code."
+exit 0

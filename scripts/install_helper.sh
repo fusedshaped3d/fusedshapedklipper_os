@@ -50,6 +50,10 @@ SNAP="$(curl -fs "$MR/server/webcams/list" | python3 -c 'import json,sys
 w=[c for c in json.load(sys.stdin)["result"].get("webcams",[]) if c.get("enabled",True)]
 print(w[0].get("snapshot_url","") if w else "")' 2>/dev/null || true)"
 if [ -n "$SNAP" ]; then case "$SNAP" in http*) ;; *) SNAP="http://$PRN${SNAP#.}";; esac; setc snapshot_url "$SNAP"; say "Camera: $SNAP"; else say "No camera found on the printer (AI Guard needs one)"; fi
+# the printer already runs Fused Cloud itself (install_klipper_device.sh): the phone app pairs with the printer
+if curl -fs "http://$PRN:$MPORT/server/files/config/fused/fused-guard.env" >/dev/null 2>&1; then
+  setc link false; say "The printer runs Fused Cloud itself: this helper adds the camera AI only"
+else setc link true; fi
 
 say "Fused Guard service (AI, app link, Revive, print from a layer)"
 sed "s|%USER%|$USER|; s|%HOME%|$HOME|g; s|$HOME/printer_data/config/fused/guard.conf|$DATA/guard.conf|; s|^After=moonraker.service|After=network-online.target|; s|^Wants=moonraker.service|Wants=network-online.target|" \

@@ -25,6 +25,7 @@ Continuous metrics while printing: heater hold power per degree, heater temperat
 fan speed per PWM, MCU retransmits, MCU load, host CPU temperature and throttling, TMC
 temperature / warnings, tool-change time per tool.
 """
+from fused_zlevel import analyze as zanalyze
 import glob, json, logging, math, os, re, shutil, threading, time, urllib.request
 
 log = logging.getLogger("fused-health")
@@ -821,13 +822,20 @@ class Health(threading.Thread):
                     "found": found, "missing": miss}
 
         def level():
-            if "quad_gantry_level" in objs:
-                G("G28" if "xyz" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400"); G("QUAD_GANTRY_LEVEL", timeout=900)
-                return {"detail": "quad gantry levelled"}
-            if "z_tilt" in objs:
-                G("G28" if "xyz" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400"); G("Z_TILT_ADJUST", timeout=900)
-                return {"detail": "Z tilt adjusted"}
-            return {"status": "skip", "detail": "no multi-motor Z leveling configured"}
+            # by Z motor count: 1 = mesh only (K1C), 2-3 = Z tilt (K2 Plus, Trident), 4 = QGL (Voron 2.4)
+            z = zanalyze(cfgset, objs)
+            warn = (" · " + " ".join(z["warn"])) if z["warn"] else ""
+            if not z["cmd"]:
+                fine = z["kind"] in ("mesh_only", "delta")
+                r = {"status": "warn" if z["warn"] or not fine else "skip",
+                     "detail": z["detail"] + ("" if fine or not z["need"] else ": needs " + z["need"]) + warn}
+                if z["snippet"]:
+                    r["missing"] = [{"part": "Leveling config", "where": "printer.cfg", "config": z["snippet"], "why": z["detail"]}]
+                return r
+            G("G28" if "xyz" not in (st("toolhead")["toolhead"].get("homed_axes") or "") else "M400")
+            G(z["cmd"], timeout=900)
+            return {"detail": "%s done (%d Z motor%s)%s" % (z["title"], z["motors"], "s" if z["motors"] > 1 else "", warn),
+                    "status": "warn" if z["warn"] else "pass"}
 
         def belts():
             if not has_acc:
@@ -876,7 +884,8 @@ class Health(threading.Thread):
                ("pid", "Heater PID tuning", pid), ("mesh", "Bed mesh", mesh), ("tooloffs", "Tool offsets (camera)", tooloffs)]
         has_tmc_xy = any(re.match(r"tmc\w+ stepper_[xy]\d*$", o) for o in objs)
         if "all" in calib:                                   # full calibration: everything this printer supports
-            calib = [c for c, ok in (("level", "quad_gantry_level" in objs or "z_tilt" in objs), ("shaper", has_acc), ("belts", has_acc),
+            zl = zanalyze(cfgset, objs)       # runs when it can level, or to report the missing config
+            calib = [c for c, ok in (("level", bool(zl["cmd"]) or zl["kind"] == "setup_needed" or bool(zl["warn"])), ("shaper", has_acc), ("belts", has_acc),
                                      ("motornoise", has_acc and has_tmc_xy),
                                      ("pid_all", True), ("mesh", "bed_mesh" in objs and has_probe),
                                      ("tooloffs", "toolchanger" in objs and bool(self.cfg.get("nozzle_cam_url", "").strip()))) if ok]

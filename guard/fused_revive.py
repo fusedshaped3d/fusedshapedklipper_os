@@ -16,7 +16,7 @@ real hardware fault the number of recoveries is capped per hour (revive_max); af
 stops and leaves the error on screen. Settings in guard.conf: revive (true), revive_grace (seconds
 to wait before acting), revive_max (per hour), revive_sudo (true: use `sudo -n systemctl`).
 """
-import shutil, json, logging, subprocess, threading, time
+import glob, os, shutil, json, logging, subprocess, threading, time
 
 log = logging.getLogger("fused-revive")
 LADDER = ("firmware_restart", "restart", "klipper_service", "moonraker_service")
@@ -40,8 +40,15 @@ class Revive(threading.Thread):
 
     # -- helpers
     def _systemctl(self, svc):
-        if getattr(self.mr, "remote", False) or not shutil.which("systemctl"):
-            # helper device, or a printer without systemd (Creality, Snapmaker): restart through Moonraker
+        if getattr(self.mr, "remote", False) or not shutil.which("systemctl") or not os.path.isdir("/run/systemd/system"):
+            # helper device, or a printer without systemd (Creality K1 BusyBox, K2 OpenWrt): restart through Moonraker,
+            # or for Moonraker itself through the printer's own init script (/etc/init.d/S56moonraker_service ...)
+            if not getattr(self.mr, "remote", False):
+                for f in sorted(glob.glob("/etc/init.d/*%s*" % svc)):
+                    if os.access(f, os.X_OK):
+                        r = subprocess.run([f, "restart"], capture_output=True, text=True, timeout=90)
+                        if r.returncode == 0:
+                            return
             if svc == "klipper":
                 try:
                     self.mr._req("/machine/services/restart?service=klipper", b"{}", timeout=30)

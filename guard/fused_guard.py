@@ -794,6 +794,23 @@ class Guard:
             self._last, self.last_push = s, time.time()
             self.mr.set_var("checks", self.res)
 
+    def _exit_on_update(self):
+        """An OTA update changed Fused OS: exit so the service manager starts the new version. Moonraker restarts
+        systemd services itself, but BusyBox/OpenWrt printers (Creality K1/K2) have no systemd."""
+        vf = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION")
+        read = lambda: open(vf).read().strip() if os.path.exists(vf) else ""
+        start = read()
+        while True:
+            time.sleep(60)
+            try:
+                now = read()
+                if now and start and now != start:
+                    log.info("Fused OS updated %s -> %s: restarting fused-guard", start, now)
+                    time.sleep(5)
+                    os._exit(0)
+            except Exception as e:
+                log.debug("update watch: %s", e)
+
     def _restart_when_idle(self, files):
         """New macro files were linked after an update: restart Klipper when nothing is printing so they load."""
         time.sleep(20)
@@ -812,6 +829,12 @@ class Guard:
 
     def run(self):
         interval = self.cfg.getfloat("interval", 3.0)
+        self.start_services()
+        self.vision_loop(interval)
+
+    def start_services(self):
+        """Everything except the camera AI: these also run on boards where numpy/Pillow can't be installed."""
+        threading.Thread(target=self._exit_on_update, daemon=True, name="fused-update-watch").start()
         try:
             from fused_analysis import Analyzer
             Analyzer(os.path.join(self.dir, "analysis")).start()
@@ -857,10 +880,14 @@ class Guard:
         if linked:                             # load them: restart Klipper once it is idle (never during a print)
             threading.Thread(target=self._restart_when_idle, args=(linked,), daemon=True).start()
         try:
+            if str(self.cfg.get("link", "true")).strip().lower() in ("0", "false", "no", "off"):
+                raise RuntimeError("link = false in guard.conf (the printer itself runs Fused Cloud)")
             from fused_link import Link
             Link(self.cfg, self.mr, self.dir).start()
         except Exception as e:
             log.warning("link thread not started: %s", e)
+
+    def vision_loop(self, interval):
         was_printing, last_state = False, None
         while True:
             try:
@@ -958,7 +985,9 @@ def main():
     cp.read(p)
     cfg = cp["guard"] if cp.has_section("guard") else cp["DEFAULT"]
     logging.basicConfig(level=cfg.get("log_level", "INFO"), format="%(asctime)s %(name)s %(message)s")
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, here)
+    sys.path.append(os.path.join(here, "vendor"))   # bundled pure-Python websockets/segno: used only when not installed
     log.info("Fused Guard v3 starting")
     try:   # new packages arrive with Fused OS updates: install anything missing before the services load
         import fused_deps
@@ -967,7 +996,36 @@ def main():
             log.error("Python packages that could not be installed: %s", ", ".join(r["failed"]))
     except Exception as e:
         log.error("dependency check failed: %s", e)
-    Guard(cfg).run()
+    try:
+        g = Guard(cfg)
+    except Exception as e:                     # numpy/Pillow missing (small printer boards): run everything else
+        log.error("camera AI is off on this board (%s). Fused Cloud, Revive, print-from-layer, tools and "
+                  "maintenance still run. For AI Guard use a helper device: scripts/install_helper.sh", e)
+        g = Lite(cfg)
+    g.run()
+
+
+class Lite(Guard):
+    """Fused Guard without the camera AI, for boards where numpy or Pillow can't be installed."""
+    def __init__(self, cfg):                    # pylint: disable=super-init-not-called
+        self.cfg = cfg
+        self.mr = Moonraker(cfg.get("moonraker", "http://127.0.0.1:7125"))
+        self.dir = os.path.expanduser(cfg.get("data_dir", "~/printer_data/config/fused"))
+        self.objs = []
+
+    def run(self):
+        self.start_services()
+        told = False
+        while True:
+            try:
+                if not told:
+                    self.mr.set_var("state", "off")
+                    self.mr.say("Fused Guard: camera AI is off on this board; Fused Cloud and the other services run. "
+                                "For AI Guard add a helper device (README).")
+                    told = True
+            except Exception:
+                pass
+            time.sleep(60)
 
 
 if __name__ == "__main__":

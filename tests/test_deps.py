@@ -49,5 +49,22 @@ fused_deps.ensure(None, installer, checker)
 check("second run installs nothing", calls == [])
 check("status log written", os.path.getsize(fused_deps.STATUS_FILE) > 0)
 
+
+# board without pip (Creality K1/K2): no install attempts; bundled stand-ins reported, nothing "failed" that has one
+saved = fused_deps.have_pip
+fused_deps.have_pip = lambda: False
+present.clear()
+calls.clear()
+r = fused_deps.ensure(None, fused_deps.pip_install, lambda m: False)   # real installer path: must not run pip
+check("no pip: nothing attempted", calls == [] and not r["installed"])
+check("no pip: nacl/websockets/segno use the bundled copies",
+      all(any(k.startswith(p) for k in r["fallback"]) for p in ("pynacl", "websockets", "segno")))
+check("no pip: core packages with a fallback are not failures", not r["failed"])
+fused_deps.have_pip = saved
+
+calls.clear(); present.clear(); present.update({"websockets", "segno", "zeroconf"})
+r = fused_deps.ensure({"deps_skip": "numpy, PIL, nacl"}, installer, checker)
+check("deps_skip: skipped packages are never installed", calls == [])
+check("deps_skip: their stand-ins are reported", "numpy>=1.24" in r["fallback"] and "pynacl>=1.5" in r["fallback"])
 print("%d failed" % fails)
 sys.exit(1 if fails else 0)
