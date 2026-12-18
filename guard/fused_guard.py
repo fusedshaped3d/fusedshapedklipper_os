@@ -96,6 +96,40 @@ class Moonraker:
                 msg = str(e)
             raise MoonrakerError(msg, e.code) from None
 
+    @property
+    def remote(self):
+        """True when this service runs on a helper device (Pi/PC) and talks to a printer over the network,
+        e.g. a Creality K1C/K2 or Snapmaker whose own board is too small for the AI and cloud services."""
+        host = urllib.parse.urlparse(self.url).hostname or ""
+        return host not in ("127.0.0.1", "localhost", "::1", "")
+
+    def download(self, root, rel, dest, timeout=120):
+        """Copy a printer file (e.g. root='gcodes') to a local path through Moonraker."""
+        url = self.url + "/server/files/%s/%s" % (root, urllib.parse.quote(rel.lstrip("/")))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with urllib.request.urlopen(url, timeout=timeout) as r, open(dest + ".part", "wb") as f:
+            while True:
+                b = r.read(1 << 16)
+                if not b:
+                    break
+                f.write(b)
+        os.replace(dest + ".part", dest)
+        return dest
+
+    def upload(self, local, rel, root="gcodes", timeout=300):
+        """Send a local file to the printer through Moonraker (multipart, streamed from disk)."""
+        bnd = "----fused" + str(int(time.time() * 1000))
+        d, name = os.path.split(rel.lstrip("/"))
+        head = ("--%s\r\nContent-Disposition: form-data; name=\"root\"\r\n\r\n%s\r\n" % (bnd, root)
+                + ("--%s\r\nContent-Disposition: form-data; name=\"path\"\r\n\r\n%s\r\n" % (bnd, d) if d else "")
+                + "--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: application/octet-stream\r\n\r\n" % (bnd, name)).encode()
+        tail = ("\r\n--%s--\r\n" % bnd).encode()
+        body = head + open(local, "rb").read() + tail
+        req = urllib.request.Request(self.url + "/server/files/upload", data=body,
+                                     headers={"Content-Type": "multipart/form-data; boundary=" + bnd})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode()).get("result")
+
     def objects(self):
         return self._req("/printer/objects/list")["objects"]
 

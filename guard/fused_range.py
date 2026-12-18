@@ -20,7 +20,7 @@ scan() also reads what the pre-print screen needs: tools used, filament type/col
 tool, temperatures, bed temperature, nozzle size, size on the plate, objects, highest
 acceleration, slicer, estimated time.
 """
-import json, logging, os, re, threading, time
+import urllib.parse, json, logging, os, re, threading, time
 
 log = logging.getLogger("fused-range")
 
@@ -441,6 +441,18 @@ class Range(threading.Thread):
         setvar(self.mr, self.MACRO, k, v)
 
     def path(self, rel):
+        if getattr(self.mr, "remote", False):          # helper device: fetch the file from the printer once
+            if ".." in rel.split("/"):
+                raise ValueError("file is outside the G-code folder")
+            loc = os.path.join(self.dir, "remote_gcodes", rel.lstrip("/"))
+            meta = {}
+            try:
+                meta = self.mr._req("/server/files/metadata?filename=" + urllib.parse.quote(rel), timeout=15)
+            except Exception:
+                pass
+            if not os.path.isfile(loc) or (meta.get("size") and os.path.getsize(loc) != meta["size"]):
+                self.mr.download("gcodes", rel, loc)
+            return loc
         p = os.path.realpath(os.path.join(self.gdir, rel.lstrip("/")))
         if not p.startswith(os.path.realpath(self.gdir) + os.sep):
             raise ValueError("file is outside the G-code folder")
@@ -468,7 +480,15 @@ class Range(threading.Thread):
             base = os.path.splitext(os.path.basename(rel))[0]
             name = "%s__L%s-%s%s.gcode" % (base, a, b or len(info["layers"]), "_cut" if mode == "cut" else "")
             outrel = "fused_range/" + name
-            res = build(src, os.path.join(self.gdir, outrel), int(a), int(b) if b else None, mode, info)
+            remote = getattr(self.mr, "remote", False)
+            dest = os.path.join(self.dir, "remote_out", name) if remote else os.path.join(self.gdir, outrel)
+            res = build(src, dest, int(a), int(b) if b else None, mode, info)
+            if remote:                                 # send the new file to the printer
+                self.mr.upload(dest, outrel)
+                try:
+                    os.remove(dest)
+                except OSError:
+                    pass
             res["out"] = outrel; res["file"] = rel; res["t"] = int(time.time())
             self.var("built", res); self.var("state", "idle")
             self.mr.say("Fused Range: layers %d-%d of %s ready%s" % (res["from"], res["to"], rel, ", starting" if start else ""))

@@ -16,7 +16,7 @@ real hardware fault the number of recoveries is capped per hour (revive_max); af
 stops and leaves the error on screen. Settings in guard.conf: revive (true), revive_grace (seconds
 to wait before acting), revive_max (per hour), revive_sudo (true: use `sudo -n systemctl`).
 """
-import json, logging, subprocess, threading, time
+import shutil, json, logging, subprocess, threading, time
 
 log = logging.getLogger("fused-revive")
 LADDER = ("firmware_restart", "restart", "klipper_service", "moonraker_service")
@@ -40,6 +40,15 @@ class Revive(threading.Thread):
 
     # -- helpers
     def _systemctl(self, svc):
+        if getattr(self.mr, "remote", False) or not shutil.which("systemctl"):
+            # helper device, or a printer without systemd (Creality, Snapmaker): restart through Moonraker
+            if svc == "klipper":
+                try:
+                    self.mr._req("/machine/services/restart?service=klipper", b"{}", timeout=30)
+                except Exception:
+                    self.mr._req("/printer/firmware_restart", b"{}", timeout=30)
+                return
+            raise RuntimeError("Moonraker is not answering and cannot be restarted from here")
         cmd = (["sudo", "-n"] if self.sudo else []) + ["systemctl", "restart", svc]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if r.returncode:
