@@ -4179,6 +4179,76 @@ body.ft .toasts .toast:nth-last-child(n+3){display:none}
 #ft.land .ft-ps2pc{font-size:1.7em}#ft.land .ft-ps2i{gap:calc(var(--u)*.5);padding:calc(var(--u)*.7) calc(var(--u)*.9)!important}
 #ft.land .ft-ps2s span{padding:calc(var(--u)*.3) calc(var(--u)*.3)}
 #ft.land .ft-ps2sub span{flex:none}#ft.land .ft-ps2sub span:last-child{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* ---- Control: one screen per tab, no scrolling ---- */
+.ft-ctlv{display:flex;flex-direction:column;gap:calc(var(--u)*.8);height:100%;min-height:0}
+.ft-ctltabs{flex:none;margin:0!important}.ft-ctltabs .ft-btn{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.5);min-height:calc(var(--u)*4.4)}.ft-ctltabs svg.ic{width:1.1em;height:1.1em;flex:none}.ft-ctltabs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ft.port .ft-ctltabs .ft-btn{flex-direction:column;gap:2px;font-size:.85em}
+.ft-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*11.5),1fr));gap:calc(var(--u)*.7);align-content:start}
+.ft-ct{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:calc(var(--u)*.7);row-gap:1px;align-items:center;min-height:calc(var(--u)*6.6);padding:calc(var(--u)*.7) calc(var(--u)*.9);border-radius:calc(var(--u)*1.2);border:1px solid var(--ln);background:rgba(255,255,255,.05);color:inherit;font:inherit;text-align:left;overflow:hidden;cursor:pointer;transition:transform .12s,border-color .2s,background .2s}
+.ft-ct:active{transform:scale(.97)}.ft-ct.on{border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 9%,transparent)}
+.ft-ct.auto{cursor:default;opacity:.75;border-style:dashed}.ft-ct[disabled]{opacity:.75}
+.ft-cti{grid-row:1/4;display:grid;place-items:center;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);border-radius:calc(var(--u)*1);background:rgba(255,255,255,.06);color:var(--mu)}.ft-cti svg.ic{width:1.5em;height:1.5em}
+.ft-ct.on .ft-cti{color:var(--ac)}.ft-cti.heat{color:#ff6a3d!important;box-shadow:0 0 calc(var(--u)*1.2) color-mix(in srgb,#ff6a3d 35%,transparent);animation:ftglow 1.8s ease-in-out infinite}.ft-cti.glow{color:#ffd15c!important;box-shadow:0 0 calc(var(--u)*1.4) color-mix(in srgb,#ffd15c 45%,transparent)}
+.ft-spin svg.ic{animation:ftspin var(--sp,0s) linear infinite}.ft-spin[style*="--sp:0s"] svg.ic{animation:none}
+@keyframes ftspin{to{transform:rotate(360deg)}}@keyframes ftglow{50%{box-shadow:0 0 calc(var(--u)*2) color-mix(in srgb,#ff6a3d 55%,transparent)}}
+.ft-ctv{font-size:1.45em;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}.ft-ctv small{font-size:.55em;color:var(--mu);font-weight:600}.ft-ctw{font-size:1.25em}
+.ft-ctl{font-size:.8em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ft-ctg{font-size:.68em;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-ct.hs-heat{border-color:color-mix(in srgb,#ff4d3d 65%,transparent)}.ft-ct.hs-at{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}.ft-ct.hs-drift{border-color:var(--wa)}
+.ft-cgraph{flex:1 1 0;min-height:calc(var(--u)*7);display:flex;align-items:stretch;padding:calc(var(--u)*.6) calc(var(--u)*.8)!important;overflow:hidden}.ft-cgraph>*{width:100%}.ft-cgraph svg{width:100%;height:100%}.ft-cgraph h3{display:none}
+.ft-crow{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:calc(var(--u)*.6);flex:none}.ft-crow .ft-btn{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.4);min-height:calc(var(--u)*4.2);white-space:nowrap;overflow:hidden}
+.ft-crow svg.ic,.ft-seg svg.ic{width:1.05em;height:1.05em;flex:none}
+/* move */
+.ft-cmove{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:calc(var(--u)*.8)}
+.ft-cpad{display:flex;padding:calc(var(--u)*.8)!important;min-height:0}
+.ft-jog2{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.85fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:calc(var(--u)*.6);min-height:0}
+.ft-jog2 .ft-jb{min-height:0;height:100%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:1.15em;font-weight:800}
+.ft-jog2 .ft-jb small{font-size:.55em;color:var(--mu);font-weight:700}.ft-jog2 .ft-jb svg.ic{width:1.2em;height:1.2em}
+.ft-jog2>:nth-child(4n){margin-left:calc(var(--u)*.6)}
+.ft-cside{display:flex;flex-direction:column;gap:calc(var(--u)*.6);min-height:0;justify-content:space-between}
+.ft-cpos{display:grid;grid-template-columns:repeat(3,1fr);padding:calc(var(--u)*.6) calc(var(--u)*.8)!important;flex:none}.ft-cpos span{display:flex;align-items:baseline;justify-content:center;gap:calc(var(--u)*.4)}
+.ft-cpos i{font-style:normal;font-weight:800;color:var(--ac)}.ft-cpos b{font-size:1.1em;font-variant-numeric:tabular-nums}.ft-cpos .nh i{color:var(--wa)}.ft-cpos .nh b{color:var(--mu)}
+.ft-clab{font-size:.72em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:calc(var(--u)*.5);flex:none}.ft-seg .ft-btn{display:flex;align-items:center;justify-content:center;gap:4px;min-height:calc(var(--u)*4);padding:0 calc(var(--u)*.4);white-space:nowrap;overflow:hidden}.ft-seg small{font-size:.7em;color:inherit;opacity:.75}
+.ft-cnote{flex:none;margin:0;text-align:center;font-size:.8em}
+#ft.port .ft-cmove{grid-template-columns:1fr;grid-template-rows:minmax(0,1.1fr) auto}
+/* value pop-up */
+.ft-vp .ft-vpbox{width:min(100%,calc(var(--u)*50));display:flex;flex-direction:column;gap:calc(var(--u)*1);padding:calc(var(--u)*1.3)!important;text-align:left}
+.ft-vph{display:flex;align-items:center;gap:calc(var(--u)*.9)}
+.ft-vpi{display:grid;place-items:center;flex:none;width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);border-radius:calc(var(--u)*1.2);background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);transition:box-shadow .3s,color .3s}.ft-vpi svg.ic{width:2em;height:2em}
+.ft-vpi.heat{color:#ff6a3d;background:color-mix(in srgb,#ff6a3d calc(var(--hv,0)*30% + 10%),transparent);box-shadow:0 0 calc(var(--u)*2.5*var(--hv,0)) color-mix(in srgb,#ff6a3d 50%,transparent)}
+.ft-vpt{flex:1;min-width:0;display:flex;flex-direction:column}.ft-vpt b{font-size:1.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ft-vpt small{color:var(--mu)}.ft-vpchg{color:var(--ac);font-weight:700}
+.ft-vpx{flex:none;width:calc(var(--u)*4.4);height:calc(var(--u)*4.4)}
+.ft-vpmain{display:grid;grid-template-columns:1fr .8fr minmax(0,1.6fr) .8fr 1fr;gap:calc(var(--u)*.5);align-items:stretch}
+.ft-vpm{min-height:calc(var(--u)*5.2);font-weight:800;padding:0}.ft-vpm.sm{opacity:.85;font-size:.9em}
+.ft-vpn{border:0;background:none;color:inherit;font:inherit;font-size:2.6em;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}.ft-vpn small{font-size:.45em;color:var(--mu);margin-left:2px}
+.ft-vpsl{position:relative;height:calc(var(--u)*4);display:flex;align-items:center}
+.ft-vpsl::before{content:"";position:absolute;left:0;right:0;height:calc(var(--u)*1.2);border-radius:99px;background:rgba(255,255,255,.1)}
+.ft-vpfill{position:absolute;left:0;height:calc(var(--u)*1.2);border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 60%,#fff 0%),var(--ac));transition:width .12s;pointer-events:none}
+.ft-vpsl input{position:relative;width:100%;height:100%;margin:0;background:none;-webkit-appearance:none;appearance:none}
+.ft-vpsl input::-webkit-slider-runnable-track{height:calc(var(--u)*1.2);background:transparent}
+.ft-vpsl input::-webkit-slider-thumb{-webkit-appearance:none;width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);margin-top:calc(var(--u)*-1.1);border-radius:50%;background:#fff;border:calc(var(--u)*.35) solid var(--ac);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.ft-vpsl input::-moz-range-thumb{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8);border-radius:50%;background:#fff;border:calc(var(--u)*.35) solid var(--ac)}
+.ft-vppre{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:calc(var(--u)*.5)}.ft-vppre .ft-btn{min-height:calc(var(--u)*4.2);padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;white-space:nowrap;overflow:hidden}.ft-vppre small{font-size:.68em;opacity:.75}
+.ft-vpf{display:grid;grid-template-columns:1fr 2fr;gap:calc(var(--u)*.6)}.ft-vpf .ft-btn{min-height:calc(var(--u)*4.8);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.4);font-weight:700}
+.ft-vp.ft-sheet{align-items:center}
+@media (prefers-reduced-motion:reduce){.ft-spin svg.ic,.ft-cti.heat{animation:none}}
+.ft-cgrid.dense{grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*9.4),1fr));gap:calc(var(--u)*.55)}
+.ft-cgrid.dense .ft-ct{min-height:calc(var(--u)*5);padding:calc(var(--u)*.5) calc(var(--u)*.6);column-gap:calc(var(--u)*.5);grid-template-rows:auto auto}
+.ft-cgrid.dense .ft-cti{grid-row:1/3;width:calc(var(--u)*2.9);height:calc(var(--u)*2.9)}.ft-cgrid.dense .ft-cti svg.ic{width:1.2em;height:1.2em}
+.ft-cgrid.dense .ft-ctv{font-size:1.2em}.ft-cgrid.dense .ft-ctw{font-size:1.05em}.ft-cgrid.dense .ft-ctl{font-size:.74em}
+.ft-cgrid.dense .ft-ctg{display:none}
+.ft-cheat.dense .ft-ct.on .ft-ctl::after{content:attr(data-g)}
+.ft-cgrid.dense2{grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*8.2),1fr))}.ft-cgrid.dense2 .ft-ct{min-height:calc(var(--u)*4.4)}
+#ft.port .ft-cgrid.dense{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ft.port .ft-cgrid.dense .ft-cti{display:none}#ft.port .ft-cgrid.dense .ft-ct{grid-template-columns:1fr}
+#ft.land .ft-cfans.dense{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ft-cheat .ft-ct.act::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:3px;background:var(--ac)}
+.ft-cgraph.ft-graph{flex:1 1 0;min-height:calc(var(--u)*6);display:flex;flex-direction:column;gap:calc(var(--u)*.3);padding:calc(var(--u)*.6) calc(var(--u)*.9)!important;overflow:hidden}
+.ft-cgraph.ft-graph>*{flex:none;width:100%}.ft-cgraph.ft-graph svg{flex:1 1 0;min-height:0;height:auto;margin:0}
+.ft-cgraph.ft-graph h3{display:block;font-size:.72em}
+#ft.port .ft-ps2g{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ft.port .ft-ps2 .ft-bt{grid-template-columns:1fr;grid-template-rows:auto auto}#ft.port .ft-ps2 .ft-bt svg.ic{display:none}
+#ft.port .ft-crow .ft-btn{white-space:nowrap!important;font-size:.9em;padding:0 calc(var(--u)*.4)}
 `;
 /* ================= Fused Touch (touchscreen on the printer) =================
    Open with ?touch=1 (scripts/kiosk.sh does) or Settings > Fused Touch. Same printer connection, print
@@ -4236,26 +4306,44 @@ function ftFiles(){if(!S.files){if(S.conn&&!FT.fl){FT.fl=1;loadFiles().then(()=>
  return `<div class="ft-row" style="margin-bottom:calc(var(--u)*1)"><span class="ft-mu" style="flex:1">${S.files.length} files, newest first. Tap one to set up the print.</span><button class="ft-btn" style="flex:none" data-t="go" data-p="more" data-s="hist">${icon('history')} History</button><button class="ft-btn" style="flex:none" data-t="reload" aria-label="Reload files">${icon('refresh')}</button></div>
  <div class="ft-files">${L.map(ftFile).join('')}</div>${S.files.length>48&&!FT.more?`<button class="ft-btn" style="width:100%;margin-top:calc(var(--u)*1)" data-t="more">Show all ${S.files.length}</button>`:''}`}
 const ftLightOn=()=>{const l=C.leds[0];if(l){const c=(st(l,'color_data')||[[0]])[0]||[0];return c.some(x=>x>0)}const p=C.pins.find(p=>/light|led|lamp/i.test(p));return p?(st(p,'value')||0)>0:false};
-function ftCtl(){const tabs=[['temp','Temperature'],['move','Move'],['fan','Fans & power']];
- let b='';if(FT.ctl==='temp'){const hs=[...C.ext,...C.heat];
-  b=ftGraph(hs.filter(h=>h==='heater_bed'||h===(st('toolhead','extruder')||'extruder')||(st(h,'target')||0)>0).slice(0,6))+`<div class="ft-grid" style="margin-top:calc(var(--u)*1)">${hs.map(h=>{const t=st(h,'temperature'),g=st(h,'target')||0,nm=h==='heater_bed'?'Bed':/^extruder/.test(h)?(C.ext.length>1?'T'+(C.ext.indexOf(h)):'Nozzle'):short(h);
-   return `<div class="ft-card ft-temp"><div class="ft-row" style="justify-content:space-between"><b>${esc(nm)}</b><span class="ft-mu">${g>0?'target '+Math.round(g)+'°':'off'}</span></div><button class="now ft-kpbtn" data-t="kpo" data-kind="heat" data-ref="${h}" data-l="${esc(nm)}" aria-label="Type a target for ${esc(nm)}">${t==null?'–':Math.round(t)+'°'}</button>
-    <div class="ft-step">${[-10,-1,1,10].map(d=>`<button class="ft-btn" data-t="heat" data-h="${h}" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
-    <div class="ft-step ft-pre"><button class="ft-btn ${g>0?'':'on'}" data-t="heat" data-h="${h}" data-val="0">Off</button>${ftPre(h).slice(0,3).map(([n,v])=>`<button class="ft-btn ${Math.round(g)===v?'on':''}" data-t="heat" data-h="${h}" data-val="${v}">${n}<small>${v}°</small></button>`).join('')}</div></div>`}).join('')}</div>`}
- else if(FT.ctl==='move'){const p=st('toolhead','position')||[0,0,0],busy=busyPrint();
-  b=`<div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*22),1fr))"><div class="ft-card"><h3>X / Y</h3><div class="ft-row" style="gap:calc(var(--u)*1.2);align-items:flex-start"><div class="ft-jog">
-   <span></span><button class="ft-btn" data-t="jog" data-a="Y" data-s="1" aria-label="Y+">Y+</button><span></span>
-   <button class="ft-btn" data-t="jog" data-a="X" data-s="-1" aria-label="X-">X−</button><button class="ft-btn" data-t="g" data-g="G28 X Y" aria-label="Home X and Y">${icon('home')}</button><button class="ft-btn" data-t="jog" data-a="X" data-s="1" aria-label="X+">X+</button>
-   <span></span><button class="ft-btn" data-t="jog" data-a="Y" data-s="-1" aria-label="Y-">Y−</button><span></span></div>
-   <div style="display:grid;gap:calc(var(--u)*.6)"><button class="ft-btn" data-t="jog" data-a="Z" data-s="1">Z+</button><button class="ft-btn" data-t="g" data-g="G28 Z">${icon('home')} Z</button><button class="ft-btn" data-t="jog" data-a="Z" data-s="-1">Z−</button></div></div>
-   <div class="ft-mu" style="margin-top:calc(var(--u)*.8)">X ${p[0].toFixed(1)} · Y ${p[1].toFixed(1)} · Z ${p[2].toFixed(2)}</div></div>
-   <div class="ft-card"><h3>Step</h3><div class="ft-row">${[0.1,1,10,50].map(v=>`<button class="ft-btn ${FT.step===v?'on':''}" data-t="step" data-val="${v}">${v} mm</button>`).join('')}</div>
-   <div class="ft-row" style="margin-top:calc(var(--u)*1)"><button class="ft-btn" data-t="g" data-g="G28">${icon('home')} Home all</button><button class="ft-btn" data-t="g" data-g="M84" ${busy?'disabled':''}>Motors off</button></div>
-   ${busy?`<h3 style="margin-top:calc(var(--u)*1.2)">Z offset (live)</h3><div class="ft-row">${[-0.05,-0.01,0.01,0.05].map(d=>`<button class="ft-btn" data-t="g" data-g="SET_GCODE_OFFSET Z_ADJUST=${d} MOVE=1">${d>0?'+':''}${d}</button>`).join('')}</div>`:''}</div></div>`}
- else{const ORD=['part','aux','chamber','exhaust','bedfan','extra','electronics','hotend'],RL={};const fans=hwList().filter(o=>hwKindOf(o)==='fan'&&(o==='fan'||/^fan_generic /.test(o))&&hwEntry(o).role!=='none').sort((a,b)=>ORD.indexOf(hwEntry(a).role)-ORD.indexOf(hwEntry(b).role));fans.forEach(f=>RL[f]=ftRName(f));const autoF=hwList().filter(o=>hwKindOf(o)==='fan'&&!(o==='fan'||/^fan_generic /.test(o))&&hwEntry(o).role!=='none');
-  b=`<div class="ft-grid">${fans.map(f=>{const v=Math.round((st(f,'speed')||0)*100);return `<div class="ft-card"><h3>${esc(RL[f]||short(f).replace(/_/g,' '))}${RL[f]&&f!=='fan'?` <span class="ft-mu" style="text-transform:none;font-weight:500">· ${esc(short(f))}</span>`:''}</h3><button class="ft-big ft-kpbtn" data-t="kpo" data-kind="fan" data-ref="${esc(f)}" data-l="${esc(RL[f]||short(f))}">${v}%</button><input type="range" class="ft-slider" min="0" max="100" step="5" value="${v}" data-t-fan="${esc(f)}" aria-label="${esc(f)} speed"><div class="ft-row">${[0,50,100].map(x=>`<button class="ft-btn" data-t="fan" data-f="${esc(f)}" data-val="${x}">${x}%</button>`).join('')}</div></div>`}).join('')}
-   ${autoF.map(f=>`<div class="ft-card"><h3>${esc(ftRName(f))} <span class="ft-mu" style="text-transform:none;font-weight:500">· automatic</span></h3><div class="ft-big">${Math.round((st(f,'speed')||0)*100)}%</div><p class="ft-mu">${/^heater_fan/.test(f)?'Runs by itself when the nozzle is hot.':/^controller_fan/.test(f)?'Runs by itself when the motors or heaters are on.':'Runs by itself to hold its temperature.'}</p></div>`).join('')}${ftPower()}${ftLights().map(l=>`<div class="ft-card"><h3>${esc(l.name)}</h3><div class="ft-big">${l.on?'On':'Off'}</div><div class="ft-row" style="margin-top:calc(var(--u)*.8)"><button class="ft-btn ${l.on?'on':''}" data-t="light" data-n="${esc(l.n)}">${icon('light')} ${l.on?'Turn off':'Turn on'}</button></div>${ftLedColours(l.n)}</div>`).join('')}</div>`}
- return `<div class="ft-tabs">${tabs.map(([k,t])=>`<button class="ft-btn ${FT.ctl===k?'on':''}" data-t="ctl" data-c="${k}">${t}</button>`).join('')}</div>${b}`}
+function ftCtl(){const tabs=[['temp','Temperature','temp'],['move','Move','move'],['fan','Fans & power','fan']];let b='';
+ const tab=`<div class="ft-tabs ft-ctltabs">${tabs.map(([k,t,i])=>`<button class="ft-btn ${FT.ctl===k?'on':''}" data-t="ctl" data-c="${k}">${icon(i)}<span>${t}</span></button>`).join('')}</div>`;
+ if(FT.ctl==='temp'){const hs=[...C.ext,...C.heat],act=st('toolhead','extruder')||'extruder';
+  const nm=h=>h==='heater_bed'?'Bed':/^extruder/.test(h)?(C.ext.length>1?'T'+C.ext.indexOf(h):'Nozzle'):ftRName(h);
+  const tiles=hs.map(h=>{const t=st(h,'temperature'),g=st(h,'target')||0,hs2=ftHState(h),pw=st(h,'power');
+   return `<button class="ft-ct ${g>0?'on':''} ${hs2?'hs-'+hs2:''} ${h===act&&C.ext.length>1?'act':''}" data-t="vpo" data-kind="heat" data-ref="${esc(h)}" data-l="${esc(nm(h))}" aria-label="${esc(nm(h))}: set temperature">
+    <span class="ft-cti ${g>0?'heat':''}">${icon(h==='heater_bed'?'layers':'temp')}</span><span class="ft-ctv">${t==null?'–':Math.round(t)}<small>°</small></span>
+    <span class="ft-ctl">${esc(nm(h))}${h===act&&C.ext.length>1&&hs.length<=6?' · active':''}</span><span class="ft-ctg">${g>0?'→ '+Math.round(g)+'°':'Off'}${g>0&&pw!=null?' · '+Math.round(pw*100)+'%':''}</span></button>`}).join('');
+  b=`<div class="ft-cgrid ft-cheat ${hs.length>6?'dense':''} ${hs.length>10?'dense2':''}">${tiles}</div>${(ftGraph(hs.filter(h=>h==='heater_bed'||h===act||(st(h,'target')||0)>0).slice(0,6),120)||'<div class="ft-card ft-graph"><p class="ft-mu">The temperature graph appears after a minute.</p></div>').replace('ft-card ft-graph','ft-card ft-graph ft-cgraph')}
+   <div class="ft-crow"><button class="ft-btn" data-t="alloff">${icon('power')} Heaters off</button>${C.macros.includes('PREHEAT')||ftPre(act).length?ftPre(act).slice(0,2).map(([n,v])=>`<button class="ft-btn" data-t="preall" data-n="${esc(n)}">${icon('temp')} ${esc(n)}</button>`).join(''):''}</div>`}
+ else if(FT.ctl==='move'){const p=st('toolhead','position')||[0,0,0,0],busy=busyPrint(),ha=(st('toolhead','homed_axes')||'').toUpperCase();
+  const j=(a,sg,l)=>`<button class="ft-btn ft-jb" data-t="jog" data-a="${a}" data-s="${sg}" aria-label="${a}${sg>0?'+':'-'}" ${busy?'disabled':''}>${l}</button>`;
+  b=`<div class="ft-cmove"><div class="ft-card ft-cpad"><div class="ft-jog2">
+    <span></span>${j('Y',1,'Y+')}<span></span>${j('Z',1,'Z+')}
+    ${j('X',-1,'X−')}<button class="ft-btn ft-jb" data-t="g" data-g="G28 X Y" aria-label="Home X and Y" ${busy?'disabled':''}>${icon('home')}<small>XY</small></button>${j('X',1,'X+')}<button class="ft-btn ft-jb" data-t="g" data-g="G28 Z" aria-label="Home Z" ${busy?'disabled':''}>${icon('home')}<small>Z</small></button>
+    <span></span>${j('Y',-1,'Y−')}<span></span>${j('Z',-1,'Z−')}</div></div>
+   <div class="ft-cside"><div class="ft-card ft-cpos">${['X','Y','Z'].map((a,i)=>`<span class="${ha.includes(a)?'':'nh'}"><i>${a}</i><b>${(p[i]||0).toFixed(i===2?2:1)}</b></span>`).join('')}</div>
+    <div class="ft-clab">Step</div><div class="ft-seg">${[0.1,1,10,50].map(v=>`<button class="ft-btn ${FT.step===v?'on':''}" data-t="step" data-val="${v}">${v}<small> mm</small></button>`).join('')}</div>
+    <div class="ft-crow"><button class="ft-btn" data-t="g" data-g="G28" ${busy?'disabled':''}>${icon('home')} Home all</button><button class="ft-btn" data-t="g" data-g="M84" ${busy?'disabled':''}>${icon('power')} Motors off</button></div>
+    ${busy?`<div class="ft-clab">Z offset (live) · ${((st('gcode_move','homing_origin')||[0,0,0])[2]||0).toFixed(3)} mm</div><div class="ft-seg">${[-0.05,-0.01,0.01,0.05].map(d=>`<button class="ft-btn" data-t="g" data-g="SET_GCODE_OFFSET Z_ADJUST=${d} MOVE=1">${d>0?'+':''}${d}</button>`).join('')}</div>`
+     :`<div class="ft-clab">Extruder · ${esc(st('toolhead','extruder')||'extruder')}</div><div class="ft-seg">${[[-10,'up','Retract 10'],[10,'extrude','Extrude 10']].map(([d,i,l])=>`<button class="ft-btn" data-t="g" data-g="M83\nG1 E${d} F300" ${(st(st('toolhead','extruder')||'extruder','can_extrude')===false)?'disabled':''}>${icon(i)} ${l}</button>`).join('')}</div>`}
+   </div></div>${busy?'<p class="ft-mu ft-cnote">Moving is locked while printing.</p>':''}`}
+ else{const ORD=['part','aux','chamber','exhaust','bedfan','extra','electronics','hotend'];
+  const fans=hwList().filter(o=>hwKindOf(o)==='fan'&&(o==='fan'||/^fan_generic /.test(o))&&hwEntry(o).role!=='none').sort((a,b)=>ORD.indexOf(hwEntry(a).role)-ORD.indexOf(hwEntry(b).role));
+  const autoF=hwList().filter(o=>hwKindOf(o)==='fan'&&!(o==='fan'||/^fan_generic /.test(o))&&hwEntry(o).role!=='none');
+  const cf=S.status.configfile?.settings||{},lights=ftLights(),lightN=new Set(lights.map(l=>l.n));
+  const pins=(C.pins||[]).filter(pn=>!lightN.has(pn)&&!/^output_pin _/.test(pn)&&hwEntry(pn).role!=='none');
+  const fanT=(f,auto)=>{const v=Math.round((st(f,'speed')||0)*100);return `<button class="ft-ct ${v>0?'on':''} ${auto?'auto':''}" ${auto?'disabled':`data-t="vpo" data-kind="fan" data-ref="${esc(f)}" data-l="${esc(ftRName(f))}"`} aria-label="${esc(ftRName(f))} ${v}%">
+   <span class="ft-cti ft-spin" style="--sp:${v?(2.2-1.9*v/100).toFixed(2)+'s':'0s'}">${icon('fan')}</span><span class="ft-ctv">${v}<small>%</small></span><span class="ft-ctl">${esc(ftRName(f))}</span><span class="ft-ctg">${auto?(/^heater_fan/.test(f)?'Auto · with the nozzle':/^controller_fan/.test(f)?'Auto · with motors':'Auto · holds its temperature'):'Tap to set'}</span></button>`};
+  const pinT=pn=>{const pwm=/true|1/i.test(String((cf[pn]||{}).pwm||'')),v=st(pn,'value')||0;
+   return pwm?`<button class="ft-ct ${v>0?'on':''}" data-t="vpo" data-kind="pin" data-ref="${esc(pn)}" data-l="${esc(ftRName(pn))}"><span class="ft-cti">${icon('power')}</span><span class="ft-ctv">${Math.round(v*100)}<small>%</small></span><span class="ft-ctl">${esc(ftRName(pn))}</span><span class="ft-ctg">Output · tap to set</span></button>`
+    :`<button class="ft-ct ${v>0?'on':''}" data-t="pin" data-p="${esc(pn)}" data-on="${v>0?0:1}" aria-pressed="${v>0}"><span class="ft-cti">${icon('power')}</span><span class="ft-ctv ft-ctw">${v>0?'On':'Off'}</span><span class="ft-ctl">${esc(ftRName(pn))}</span><span class="ft-ctg">Tap to switch</span></button>`};
+  ftPower();
+  const pwr=(FT.pw||[]).map(d=>{const on=d.status==='on';return `<button class="ft-ct ${on?'on':''}" data-t="pwr" data-d="${esc(d.device)}" data-on="${on?0:1}" aria-pressed="${on}"><span class="ft-cti">${icon('power')}</span><span class="ft-ctv ft-ctw">${on?'On':'Off'}</span><span class="ft-ctl">${esc(d.device.replace(/_/g,' '))}</span><span class="ft-ctg">Power · tap to switch</span></button>`}).join('');
+  const lig=lights.map(l=>`<button class="ft-ct ${l.on?'on':''}" data-t="light" data-n="${esc(l.n)}" aria-pressed="${l.on}"><span class="ft-cti ${l.on?'glow':''}">${icon('light')}</span><span class="ft-ctv ft-ctw">${l.on?'On':'Off'}</span><span class="ft-ctl">${esc(l.name)}</span><span class="ft-ctg">Light · tap to switch</span></button>`).join('');
+  const nItems=fans.length+lights.length+pins.length+(FT.pw||[]).length+autoF.length;
+  b=`<div class="ft-cgrid ft-cfans ${nItems>8?'dense':''} ">${fans.map(f=>fanT(f,false)).join('')}${lig}${pins.map(pinT).join('')}${pwr}${autoF.map(f=>fanT(f,true)).join('')}</div>`}
+ return `<div class="ft-ctlv ft-ctl-${FT.ctl}">${tab}${b}</div>`}
 function ftTools(){if(FT.gate)return `<button class="ft-btn" data-t="gate" data-id="" style="margin-bottom:calc(var(--u)*1)">‹ Back</button>`+ftGatePage();const M=ftMMU(),asp=FT.sm&&FT.smId!=null?ftSpoolOf(FT.smId):null;
  const top=(M?ftUnitCard(M):'')+(FT.sm?`<button class="ft-li" style="margin:calc(var(--u)*1) 0" data-t="go" data-p="more" data-s="spools">${asp?ftSpoolRow(asp,'<span class="ft-chip ac">In use</span>'):icon('spool')+'<span>Spoolman<small>Pick the spool in use, or add a new one</small></span>'}›</button>`:'');
  if(!ftCaps().multi)return top+(ftCaps().load||ftCaps().unload?`<div class="ft-row">${ftCaps().load?`<button class="ft-btn" data-t="g" data-g="LOAD_FILAMENT">${icon('extrude')} Load</button>`:''}${ftCaps().unload?`<button class="ft-btn" data-t="g" data-g="UNLOAD_FILAMENT">${icon('up')} Unload</button>`:''}</div>`:'');
@@ -4302,7 +4390,7 @@ function ftOverlay(){const w=S.status.webhooks||{};
 function ftPaint(force){if(!FT_ON)return;if(!force&&FT.touchT&&Date.now()-FT.touchT<700)return;try{ftAutoHome();ftEndWatch();ftCalWatch();ftQueue();ftPhotoLoad();ftCatLoad();ftRolesLoad();if(HW.loaded&&!hwConfirmed()&&FT.wiz==null&&!FT.hwAsk&&!/[?&]test/.test(location.search)&&!busyPrint()){FT.hwAsk=1;FT.wiz=1}}catch(e){}let el=$('#ft');if(!el){document.body.insertAdjacentHTML('beforeend','<div id="ft" role="application" aria-label="Fused Touch"></div>');el=$('#ft');ftUnit()}
  if(FT.drag&&!force)return;
  const page={home:ftHome,files:ftFiles,ctl:ftCtl,tools:ftTools,more:ftMore}[FT.page]||ftHome;
- const parts={top:ftTop(),nav:ftNav(),main:FT.wiz!=null?ftWiz():page(),ov:ftPsMore()||(FT.cal&&!['shutdown','error'].includes(S.status.webhooks?.state)?ftCal():'')||ftOverlay()||ftEnd()||ftKp()||ftTq()};
+ const parts={top:ftTop(),nav:ftNav(),main:FT.wiz!=null?ftWiz():page(),ov:ftPsMore()||(FT.cal&&!['shutdown','error'].includes(S.status.webhooks?.state)?ftCal():'')||ftOverlay()||ftEnd()||ftKp()||ftVp()||ftTq()};
  ftTheme();if(!el.children.length){el.innerHTML=`<div id="ftTop"></div><div id="ftNav" style="display:contents"></div><main class="ft-main" id="ftMain"></main><div id="ftOv" style="display:contents"></div>`}
  const put=(id,h,k)=>{if(FT.last[k]!==h){FT.last[k]=h;const n=$('#'+id);if(id==='ftMain'){const y=n.scrollTop;n.innerHTML=h;n.scrollTop=y}else n.outerHTML=`<div id="${id}" style="display:contents">${h}</div>`}};
  put('ftTop',parts.top,'top');put('ftNav',parts.nav,'nav');{const pk=FT.page+'|'+(FT.sub||'')+'|'+(FT.gate||'')+'|'+(FT.wiz??'')+'|'+(FT.ctl||'');put('ftMain',parts.main,'main');if(FT.pk!==pk){FT.pk=pk;const n=$('#ftMain');if(n){n.classList.remove('ft-enter');void n.offsetWidth;n.classList.add('ft-enter');n.scrollTop=0}}}$$('#ft .ft-media .cam svg').forEach(v=>v.setAttribute('preserveAspectRatio','xMidYMid slice'));put('ftOv',parts.ov,'ov')}
@@ -4350,6 +4438,15 @@ async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=
  else if(a==='kpok')ftKpSet();
  else if(a==='tq'){FT.tq=t.dataset.h;FT.tqL=t.dataset.l}
  else if(a==='tqx'){FT.tq=null}
+ else if(a==='noop'){return}
+ else if(a==='vpo')ftVpOpen(t.dataset.kind,t.dataset.ref,t.dataset.l);
+ else if(a==='vpx'){FT.vp=null}
+ else if(a==='vpd'){const v=FT.vp;if(!v)return;v.val=Math.max(v.min,Math.min(v.max,Math.round((v.val+ +t.dataset.d)*10)/10));ftVpSync();return}
+ else if(a==='vpp'){const v=FT.vp;if(!v)return;v.val=+t.dataset.val;ftVpSync();return}
+ else if(a==='vpok'){ftVpSet()}
+ else if(a==='pin'){G(`SET_PIN PIN=${short(t.dataset.p)} VALUE=${t.dataset.on==='1'?1:0}`).catch(e=>toast(e.message,'err'))}
+ else if(a==='alloff'){G('TURN_OFF_HEATERS').then(()=>toast('All heaters off','ok')).catch(()=>{})}
+ else if(a==='preall'){const n=t.dataset.n,cmds=[...C.ext,...C.heat].map(h=>{const pr=ftPre(h).find(x=>x[0]===n);return pr?heatCmd(h,pr[1]):''}).filter(Boolean);if(cmds.length)G(cmds.join('\n')).then(()=>toast('Heating for '+n,'ok')).catch(()=>{})}
  else if(a==='stripgate'){FT.page='tools';FT.sub='';FT.gate=t.dataset.id}
  else if(a==='ledc'){const c=t.dataset.c.split(',');G(`SET_LED LED=${short(t.dataset.n)} RED=${c[0]} GREEN=${c[1]} BLUE=${c[2]} WHITE=${c[3]}`).catch(()=>{})}
  else if(a==='theme'){store.set('ftTheme',t.dataset.vv);ftTheme()}
@@ -4580,12 +4677,40 @@ const FT_LEDC=[['Off',[0,0,0,0]],['White',[0,0,0,1]],['Warm',[1,.6,.25,0]],['Red
 const ftLedColours=n=>/^(neopixel|dotstar|led|pca9533|pca9632) /.test(n)?`<div class="ft-pick ft-colp" style="margin-top:calc(var(--u)*.8)">${FT_LEDC.map(([t,c])=>`<button class="ft-btn" data-t="ledc" data-n="${esc(n)}" data-c="${c.join(',')}" aria-label="${t}"><i class="ft-dot" style="background:${t==='Off'?'#111':t==='White'?'#fff':`rgb(${c.slice(0,3).map(x=>Math.round(x*255)).join(',')})`}"></i></button>`).join('')}</div>`:'';
 
 function ftTq(){const h=FT.tq;if(!h)return '';const t=st(h,'temperature'),g=st(h,'target')||0;
- return `<div class="ft-ov ft-sheet" data-t="tqx"><div class="box ft-card" data-stop="1"><div class="ft-row" style="justify-content:space-between;width:100%"><b>${esc(FT.tqL||'')}</b><span class="ft-mu">now ${t==null?'–':Math.round(t)}°</span></div>
+ return `<div class="ft-ov ft-sheet" data-t="tqx"><div class="box ft-card" data-t="noop"><div class="ft-row" style="justify-content:space-between;width:100%"><b>${esc(FT.tqL||'')}</b><span class="ft-mu">now ${t==null?'–':Math.round(t)}°</span></div>
  <button class="ft-big ft-kpbtn" data-t="kpo" data-kind="heat" data-ref="${h}" data-l="${esc(FT.tqL||'')}" style="font-size:3em" aria-label="Type a temperature">${Math.round(g)}°<span class="ft-mu" style="font-size:.35em;font-weight:600"> ${g>0?'target':'off'} ⌨</span></button>
  <div class="ft-step" style="width:100%;grid-template-columns:repeat(4,1fr)">${[-10,-5,5,10].map(d=>`<button class="ft-btn" data-t="heat" data-h="${h}" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
  <div class="ft-step ft-pre" style="width:100%"><button class="ft-btn ${g>0?'':'on'}" data-t="heat" data-h="${h}" data-val="0">Off</button>${ftPre(h).slice(0,3).map(([n,v])=>`<button class="ft-btn ${Math.round(g)===v?'on':''}" data-t="heat" data-h="${h}" data-val="${v}">${n}<small>${v}°</small></button>`).join('')}</div>
  <button class="ft-btn pri" style="width:100%" data-t="tqx">Done</button></div></div>`}
 
+
+/* --- value pop-up for fans, heaters and adjustable outputs: set, OK applies and closes, ✕ / Cancel / outside closes --- */
+function ftVpOpen(kind,ref,label){const cf=S.status.configfile?.settings||{};let v;
+ if(kind==='heat'){const max=+(cf[ref]?.max_temp||(ref==='heater_bed'?120:300));const cur=Math.round(st(ref,'target')||0);
+  v={min:0,max,step:5,fine:1,unit:'°',val:cur,pre:[['Off',0],...ftPre(ref).slice(0,4)]}}
+ else{const cur=Math.round(((kind==='pin'?st(ref,'value'):st(ref,'speed'))||0)*100);v={min:0,max:100,step:10,fine:1,unit:'%',val:cur,pre:[['Off',0],['25%',25],['50%',50],['75%',75],['Full',100]]}}
+ FT.vp=Object.assign(v,{kind,ref,label,orig:v.val});FT.tq=null}
+function ftVpCmd(v,n){return v.kind==='heat'?heatCmd(v.ref,n):v.kind==='pin'?`SET_PIN PIN=${short(v.ref)} VALUE=${(n/100).toFixed(3)}`:v.ref==='fan'?`M106 S${Math.round(n*2.55)}`:`SET_FAN_SPEED FAN=${short(v.ref)} SPEED=${(n/100).toFixed(3)}`}
+function ftVpSet(){const v=FT.vp;if(!v)return;const n=Math.max(v.min,Math.min(v.max,Math.round(v.val)));
+ G(ftVpCmd(v,n)).then(()=>toast(`${v.label}: ${n===0&&v.kind==='heat'?'off':n+v.unit}`,'ok')).catch(e=>toast(e.message,'err'));FT.vp=null;FT.last.ov=null}
+function ftVpSync(fromSlider){const v=FT.vp,o=document.querySelector('#ft .ft-vp');if(!v||!o)return;const n=Math.round(v.val);
+ o.querySelector('.ft-vpn').firstChild.nodeValue=String(n);o.querySelector('.ft-vpok span').textContent=v.kind==='heat'&&n===0?'Turn off':`Set ${n}${v.unit}`;
+ if(!fromSlider){const r=o.querySelector('[data-vp-range]');if(r)r.value=n}
+ o.querySelectorAll('[data-t=vpp]').forEach(b=>b.classList.toggle('on',+b.dataset.val===n));
+ const ic=o.querySelector('.ft-vpi');if(ic){ic.style.setProperty('--sp',n&&v.kind!=='heat'?(2.2-1.9*n/v.max).toFixed(2)+'s':'0s');ic.classList.toggle('heat',v.kind==='heat'&&n>0);ic.style.setProperty('--hv',(n/v.max).toFixed(2))}
+ o.querySelector('.ft-vpchg').textContent=n===v.orig?'':`was ${v.orig}${v.unit}`;
+ const f=o.querySelector('.ft-vpfill');if(f)f.style.width=(n/v.max*100).toFixed(1)+'%'}
+function ftVp(){const v=FT.vp;if(!v)return '';const n=Math.round(v.val),now=v.kind==='heat'?st(v.ref,'temperature'):null,ico=v.kind==='heat'?(v.ref==='heater_bed'?'layers':'temp'):v.kind==='pin'?'power':'fan';
+ return `<div class="ft-ov ft-sheet ft-vp" data-t="vpx"><div class="box ft-card ft-vpbox" data-t="noop" role="dialog" aria-label="${esc(v.label)}">
+  <div class="ft-vph"><span class="ft-vpi ${v.kind!=='heat'?'ft-spin':''} ${v.kind==='heat'&&n>0?'heat':''}" style="--sp:${n&&v.kind!=='heat'?(2.2-1.9*n/v.max).toFixed(2)+'s':'0s'};--hv:${(n/v.max).toFixed(2)}">${icon(ico)}</span>
+   <div class="ft-vpt"><b>${esc(v.label)}</b><small>${now!=null?`now ${Math.round(now)}° · `:''}${v.kind==='heat'?'target':'speed'} <span class="ft-vpchg"></span></small></div>
+   <button class="ft-ib ft-vpx" data-t="vpx" aria-label="Close without changing">${icon('x')}</button></div>
+  <div class="ft-vpmain"><button class="ft-btn ft-vpm" data-t="vpd" data-d="-${v.step}" aria-label="Minus ${v.step}">−${v.step}</button><button class="ft-btn ft-vpm sm" data-t="vpd" data-d="-${v.fine}" aria-label="Minus ${v.fine}">−${v.fine}</button>
+   <button class="ft-vpn" data-t="kpo" data-kind="${v.kind==='pin'?'fan':v.kind}" data-ref="${esc(v.ref)}" data-l="${esc(v.label)}" aria-label="Type a value">${n}<small>${v.unit}</small></button>
+   <button class="ft-btn ft-vpm sm" data-t="vpd" data-d="${v.fine}" aria-label="Plus ${v.fine}">+${v.fine}</button><button class="ft-btn ft-vpm" data-t="vpd" data-d="${v.step}" aria-label="Plus ${v.step}">+${v.step}</button></div>
+  <div class="ft-vpsl"><i class="ft-vpfill" style="width:${(n/v.max*100).toFixed(1)}%"></i><input type="range" min="${v.min}" max="${v.max}" step="1" value="${n}" data-vp-range aria-label="${esc(v.label)}"></div>
+  <div class="ft-vppre">${v.pre.map(([l,x])=>`<button class="ft-btn ${x===n?'on':''}" data-t="vpp" data-val="${x}">${esc(l)}${v.kind==='heat'&&x?`<small>${x}°</small>`:''}</button>`).join('')}</div>
+  <div class="ft-vpf"><button class="ft-btn" data-t="vpx">Cancel</button><button class="ft-btn pri ft-vpok" data-t="vpok">${icon('check')}<span>${v.kind==='heat'&&n===0?'Turn off':`Set ${n}${v.unit}`}</span></button></div></div></div>`}
 /* --- number keypad (no on-screen keyboard needed) --- */
 function ftKpOpen(kind,ref,label){const cf=S.status.configfile?.settings||{};let max=300,unit='°',cur=0;
  if(kind==='heat'){const sec=ref==='heater_bed'?'heater_bed':ref.replace(/^heater_generic /,'heater_generic ');max=+(cf[sec]?.max_temp||cf[ref]?.max_temp||(ref==='heater_bed'?120:300));cur=Math.round(st(ref,'target')||0)}
@@ -4599,6 +4724,7 @@ function ftKp(){const k=FT.kp;if(!k)return '';const v=k.val===''?String(k.cur):k
  <div class="ft-kpg">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(x=>`<button class="ft-btn" data-t="kp" data-k="${x}" aria-label="${x==='⌫'?'Delete':x==='C'?'Clear':x}">${x}</button>`).join('')}</div>
  <div class="ft-step" style="grid-template-columns:1fr 2fr;width:100%"><button class="ft-btn" data-t="kpx">Cancel</button><button class="ft-btn pri" data-t="kpok" ${k.val===''||bad?'disabled':''}>${bad?'Max '+k.max+k.unit:'Set '+(k.val||'')+k.unit}</button></div></div></div>`}
 function ftKpSet(){const k=FT.kp,n=Math.round(+k.val);if(isNaN(n)||n<0||n>k.max)return;
+ if(FT.vp&&FT.vp.ref===k.ref){FT.vp.val=n;FT.kp=null;return}
  const g=k.kind==='heat'?heatCmd(k.ref,n):k.kind==='speed'?`M220 S${Math.max(1,n)}`:k.kind==='flow'?`M221 S${Math.max(1,n)}`:k.ref==='fan'?`M106 S${Math.round(n*2.55)}`:`SET_FAN_SPEED FAN=${short(k.ref)} SPEED=${n/100}`;
  G(g).catch(()=>{});FT.kp=null}
 
@@ -4890,6 +5016,7 @@ if(FT_ON){document.body.classList.add('ft');
  // hold to unlock (child lock), slider drags pause repainting
  addEventListener('pointerdown',e=>{FT.touchT=Date.now();const u=e.target.closest('#ft [data-t=unlock]');if(u){u.classList.add('go');FT.lockT=setTimeout(()=>{FT.locked=false;ftPaint(true)},1600)}if(e.target.closest('#ft input[type=range]'))FT.drag=true},true);
  addEventListener('pointerup',()=>{clearTimeout(FT.lockT);$$('#ft .ft-hold.go').forEach(x=>x.classList.remove('go'));if(FT.drag){FT.drag=false;setTimeout(()=>ftPaint(true),300)}},true);
+ addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vpRange!=null&&FT.vp){FT.vp.val=+e.target.value;ftVpSync(true)}},true);
  addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.tFan;if(f!=null){const v=+e.target.value;G(f==='fan'?`M106 S${Math.round(v*2.55)}`:`SET_FAN_SPEED FAN=${short(f)} SPEED=${v/100}`).catch(()=>{})}},true);
  setInterval(()=>{if(!FT.off)ftPaint()},500);setInterval(ftSleepTick,2000);setInterval(ftAlerts,1000);setInterval(ftSaver,10000);ftSmCheck();setInterval(ftSmCheck,30000);if(!store.get('ftSetup',false)&&!/[?&]test/.test(location.search))FT.wiz=0;setTimeout(ftOtaCheck,20000);setInterval(ftOtaCheck,120000)}
 

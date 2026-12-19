@@ -721,6 +721,13 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.29.3 - Fused Touch Control: one screen per tab, value pop-ups
+- **No scrolling:** Temperature, Move and Fans & power each fit on one screen at every size tested (800×480, 1024×600, 480×800, 1280×720, 480×272), also with 8 tool heads or 16 fans/lights/outputs; tiles go compact when there are many.
+- **Temperature:** a tile per heater (active tool marked), the graph sized to the space left, and *Heaters off* / preheat shortcuts.
+- **Move:** the jog pad fills its half, with the position (unhomed axes marked), step sizes, Home all / Motors off, and live Z offset while printing or extrude/retract when idle.
+- **Fans & power:** compact tiles for fans (the fan icon spins with the speed), lights, outputs and power devices; automatic fans are shown read-only.
+- **Value pop-up** for fans, heaters and adjustable outputs: it opens with an animation and has an animated icon (spinning fan, glowing heater), −/+ steps, a slider, presets (PLA/PETG/… or 0–100%) and a tap-to-type keypad. **OK applies and closes; ✕, Cancel or tapping outside closes without changing anything.** Tapping inside a pop-up no longer closes it.
+
 ## v0.29.2 - Fused Touch printing screen, rebuilt
 - **Progress always on top:** percentage, time left, elapsed, finish time, filament and the next job in the queue; nothing hides behind the buttons any more.
 - **Live strip:** speed (mm/s and %), flow (mm³/s and %), acceleration and Z offset. Tap it for Tune.
