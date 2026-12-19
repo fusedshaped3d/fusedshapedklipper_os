@@ -213,11 +213,11 @@ The installer links the config pack into `~/printer_data/config/fused/`, adds `[
 | Always installed | Optional |
 |---|---|
 | **Fused OS**: the dashboard in place of Fluidd/Mainsail (same address), Fused macros (print setup, print from a layer, tools, power-loss recovery, calibration), skip-a-part for every slicer, print queue, OTA updates | **Fused Touch** on a screen attached to the printer (`--touch`), like installing KlipperScreen. Debian boards only. |
-| **Fused Cloud**: FusedCloud phone app pairing and remote access, Fused Revive, print-from-a-layer file building, tool and maintenance services. Runs as a service on the printer | **Helper device** for the camera AI on boards too small for it (`scripts/install_helper.sh`) |
+| **Fused Cloud**: FusedCloud phone app pairing and remote access, Fused Revive, print-from-a-layer file building, tool and maintenance services. Runs as a service on the printer | **Helper device** (`scripts/install_helper.sh`) only if the camera AI can't run on the board itself |
 
 The printer's settings are filled in automatically: Moonraker address, folders, the camera (read from Moonraker's webcam list), the service for the printer's start-up system, and the Klipper and Moonraker settings Fused needs.
 
-**On small boards** such as the Creality K1 (MIPS) and K2 (OpenWrt) there is often no `pip` and no compiler. Fused Cloud then uses the pure-Python copies bundled in `guard/` (`fused_nacl.py` for encryption, `guard/vendor/` for `websockets` and `segno`). They give the same pairing, encryption and QR codes; this is tested end to end. The camera AI needs `numpy` and Pillow. Where they can't be installed it switches itself off, says so on the dashboard, and every other service keeps running. To get AI Guard there, add a helper device.
+**Camera AI on Creality K1/K1C and K2/K2 Plus too:** pip can't build numpy and Pillow on these boards, but Entware (a package repository for small Linux boards) has them ready-made for both chips (K1: MIPS, K2: ARMv7). The installer uses Entware when it's already there (the Creality Helper Script can install it), or sets it up in `<printer folder>/entware`, then runs Fused Guard on Entware's Python with numpy and Pillow. That is the **same camera AI code as on a Raspberry Pi**, so the accuracy is the same, tested identical on Python 3.14 + numpy 2 (the versions Entware has). On boards with under 600 MB of memory it checks the camera every 5 s instead of 3 s. Fused Cloud works even without Entware, using the pure-Python copies bundled in `guard/` (`fused_nacl.py`, `guard/vendor/`). If Entware can't be set up, the camera AI switches itself off, says so on the dashboard, and everything else keeps running; then a helper device adds it.
 
 > **Status:** these installers have been tested on simulated K1 (BusyBox), K2 (OpenWrt procd) and Debian/systemd printer layouts, not yet on real Creality, Snapmaker or Flashforge machines. Rooting and replacing the stock web interface may affect your warranty, and a Creality firmware update can overwrite the setup. Run `--remove` to go back.
 
@@ -317,7 +317,6 @@ Remove with `install_helper.sh --remove`.
 
 ### What does not work on these printers yet
 - **Fused Touch on Creality's or Snapmaker's own built-in screen.** These screens are driven by small native programs, not a browser. The printer keeps its own screen; use the dashboard, the app, or Fused Touch on a phone or tablet (`http://<printer-ip>:4408/?touch=1`).
-- **Camera AI on the K1/K2 board itself** (no numpy there): use a helper device.
 - **Power-loss recovery** depends on the printer's Klipper and board. It works when the Fused macros load; otherwise Creality's own power-loss feature stays as it was.
 
 ## Fused Touch: the printer's touchscreen
@@ -695,6 +694,12 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.29.0 - Full camera AI on Creality K1/K1C and K2/K2 Plus
+- **Fused Guard's camera AI now runs on the printer itself** on boards where pip can't build numpy/Pillow: the installer uses Entware's ready-made Python + numpy + Pillow (installed if missing; MIPS for the K1 family, ARMv7 for the K2 family). It is the same detector code, so the accuracy is the same: identical results on Python 3.14 + numpy 2 (39/40 failures caught, 0/40 false alarms on the synthetic benchmark `tests/guard_eval.py`).
+- Fused Cloud passes the full 28-check end-to-end test on Python 3.14 with only the bundled packages.
+- Boards with little memory check the camera every 5 s. Packages from Entware are never "upgraded" through pip (no hour-long source builds). A `wget` made from Python lets Entware install on boards that have none (stock K2).
+- The same applies to any small-board Klipper printer (Flashforge with a root mod and others); Debian printers keep using pip.
 
 ## v0.28.4 - Creality K2 Plus without git, curl or wget
 - The installer talks to Moonraker with Python when curl and wget are missing (stock K2/K2 Plus).

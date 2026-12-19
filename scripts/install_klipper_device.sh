@@ -56,6 +56,44 @@ write_units(){ { echo "# Fused OS for this printer - written by install_klipper_
   rm -f "$CFG/fused/fused.cfg"; mv "$CFG/fused/fused.cfg.new" "$CFG/fused/fused.cfg"; }
 klippy_state(){ get /server/info | sed -n 's/.*"klippy_state": *"\([a-z]*\)".*/\1/p'; }
 klippy_msg(){ get /printer/info | sed -n 's/.*"state_message": *"\([^"]*\)".*/\1/p' | head -c 300 | tr -d '\\' ; }
+# download a URL to a file: curl, wget, else Python (stock K2 has neither)
+fetch(){ if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"
+  elif command -v wget >/dev/null 2>&1; then wget -q "$1" -O "$2"
+  else "$PYHTTP" -c "import sys,urllib.request;open(sys.argv[2],'wb').write(urllib.request.urlopen(sys.argv[1],timeout=120).read())" "$1" "$2"; fi; }
+# Entware: a package repository for small Linux boards. Sets EPY to a Python with numpy + Pillow, or fails.
+entware_python(){
+  OPT="${FUSED_OPT:-/opt}"; OPKG="$OPT/bin/opkg"; EPY="$OPT/bin/python3"
+  if [ ! -x "$OPKG" ]; then
+    case "$(uname -m)" in
+      mips*) if [ "$("$PYHTTP" -c 'import sys;print(sys.byteorder)' 2>/dev/null)" = little ]; then EARCH=mipselsf-k3.4; else EARCH=mipssf-k3.4; fi;;
+      armv7*|armv6*) EARCH=armv7sf-k3.2;; aarch64) EARCH=aarch64-k3.10;; x86_64) EARCH=x64-k3.2;; *) return 1;;
+    esac
+    if [ -e "$OPT" ] && [ ! -L "$OPT" ] && [ -n "$(ls -A "$OPT" 2>/dev/null)" ]; then
+      say "Camera AI: $OPT is used by something else, not installing Entware there"; return 1; fi
+    say "Camera AI: installing Entware ($EARCH) in $(dirname "$PD")/entware (one time, a few minutes)"
+    EBASE="$(dirname "$PD")/entware"; mkdir -p "$EBASE"
+    if [ "$OPT" = /opt ]; then [ -d /opt ] && [ ! -L /opt ] && rmdir /opt 2>/dev/null; ln -sfn "$EBASE" /opt 2>/dev/null || return 1
+    else mkdir -p "$OPT"; fi
+    mkdir -p "$OPT/bin" "$OPT/etc" "$OPT/lib/opkg" "$OPT/tmp" "$OPT/var/lock"
+    EURL="${FUSED_ENTWARE_URL:-http://bin.entware.net/$EARCH}"
+    fetch "$EURL/installer/opkg" "$OPKG" && chmod 755 "$OPKG" && fetch "$EURL/installer/opkg.conf" "$OPT/etc/opkg.conf" || { say "Camera AI: could not download Entware"; return 1; }
+    # opkg downloads with wget: give it one made from Python where the board has none (stock K2)
+    if ! command -v wget >/dev/null 2>&1 && [ ! -x "$OPT/bin/wget" ]; then
+      printf '#!/bin/sh\n# wget for opkg, made from Python by Fused OS (this board has no wget)\nout=""; url=""\nwhile [ $# -gt 0 ]; do case "$1" in -O) out="$2"; shift;; -q|-T|--timeout=*|-t|--tries=*|-c) case "$1" in -T|-t) shift;; esac;; -*) ;; *) url="$1";; esac; shift; done\nexec %s -c "import sys,urllib.request;d=urllib.request.urlopen(sys.argv[1],timeout=120).read();(sys.stdout.buffer.write(d) if sys.argv[2] in (\\"\\",\\"-\\") else open(sys.argv[2],\\"wb\\").write(d))" "$url" "${out:--}"\n' "$PYHTTP" > "$OPT/bin/wget"
+      chmod 755 "$OPT/bin/wget"
+    fi
+    PATH="$OPT/bin:$OPT/sbin:$PATH"; export PATH
+    "$OPKG" update >/dev/null 2>&1 || { say "Camera AI: Entware package list not reachable"; return 1; }
+    "$OPKG" install entware-opt >/dev/null 2>&1 || true
+  fi
+  PATH="$OPT/bin:$OPT/sbin:$PATH"; export PATH
+  "$OPKG" update >/dev/null 2>&1 || true
+  say "Camera AI: installing Python, numpy and Pillow from Entware"
+  "$OPKG" install python3 python3-numpy python3-pillow >/dev/null 2>&1 || true
+  "$OPKG" install python3-pip >/dev/null 2>&1 || true
+  [ -x "$EPY" ] && "$EPY" -c "import numpy, PIL" >/dev/null 2>&1 || { say "Camera AI: numpy/Pillow from Entware didn't work on this board"; return 1; }
+  return 0
+}
 # restart Klipper and wait until it is ready (0) or reports an error (1)
 klipper_try(){ post /printer/restart || true; sleep 3; i=0
   while [ $i -lt 40 ]; do st="$(klippy_state)"; [ "$st" = ready ] && return 0; [ "$st" = error ] && return 1; sleep 2; i=$((i+1)); done; return 1; }
@@ -184,13 +222,21 @@ if [ "$CLOUD" = 1 ]; then
       armv7*) [ "$INIT" = systemd ] || SKIP="numpy, PIL, nacl";;   # OpenWrt K2 / Sonic Pad: no wheels, no compiler
     esac
   fi
+  # Camera AI on small boards (Creality K1/K1C = MIPS, K2/K2 Plus = ARMv7): pip can't build numpy/Pillow there,
+  # but Entware has them ready-made. Run Fused Guard on Entware's Python: the same camera AI as on a Pi.
+  case ", $SKIP," in *", numpy,"*)
+    if [ "${FUSED_ENTWARE:-1}" = 1 ] && entware_python; then
+      PY="$EPY"; SKIP=""; PIPSKIP="numpy, PIL"; PYV="$("$PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])')"
+      say "Camera AI: on, with Entware's Python $PYV + numpy + Pillow"
+    fi;;
+  esac
   if [ "${NO_PIP:-0}" != 1 ] && "$PY" -m pip --version >/dev/null 2>&1; then
     say "Installing Python packages for Fused Guard (one at a time; a failing one is replaced by a bundled copy)"
     while read -r req; do
       case "$req" in ""|\#*) continue;; esac
       mod="$(echo "$req" | sed 's/[<>=].*//')"
       case "$mod" in pillow) mod=PIL;; pynacl) mod=nacl;; esac
-      case ", $SKIP," in *", $mod,"*) continue;; esac
+      case ", $SKIP, ${PIPSKIP:-}," in *", $mod,"*) continue;; esac
             "$PY" -m pip install -q --upgrade --disable-pip-version-check "$req" >/dev/null 2>&1 \
         || say "  $req not installed here (fine: a bundled copy is used or that feature stays off)"
     done < "$REPO/guard/requirements.txt"
@@ -203,6 +249,8 @@ if [ "$CLOUD" = 1 ]; then
   setk data_dir "$CFG/fused"
   setk model "$REPO/guard/models/fused_guard.onnx"
   setk deps_skip "$SKIP"
+  MEMK="$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo 2>/dev/null)"
+  if [ -n "$MEMK" ] && [ "$MEMK" -lt 600000 ] && [ -z "$SKIP" ]; then setk interval 5; say "Small memory (${MEMK} kB): the camera is checked every 5 s"; fi
   [ "$INIT" = systemd ] || setk revive_sudo false
   if ! grep -q '^snapshot_url *= *[a-z/]' "$GC"; then
     SNAP="$(get /server/webcams/list | tr ',' '\n' | sed -n 's/.*"snapshot_url": *"\([^"]*\)".*/\1/p' | head -n1)"
@@ -280,7 +328,7 @@ EOF
   esac
   say "Fused Guard + Fused Cloud run as a $INIT service (log: $PD/logs/fused-guard.log)"
   case ", $SKIP," in *", numpy,"*)
-    say "Camera AI is off on this board (numpy can't run here). Fused Cloud and everything else run."
+    say "Camera AI is off: numpy and Pillow could not be installed (no Entware). Fused Cloud and everything else run."
     say "For AI Guard add a helper device: scripts/install_helper.sh --printer <this printer's IP>";; esac
 fi
 
