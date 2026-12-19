@@ -479,6 +479,7 @@ Errors from the unit pop up with their own codes (MM-101 … MM-108). From the p
 | "MCU shutdown" / "Klipper error" | Fused Revive restarts the firmware, then Klipper and Moonraker automatically within ~10 s. If it gives up (more than 6 times in an hour), there is a real hardware fault: check wiring, the thermistor and the USB cable. |
 | Printer shows Offline in the app | Check the printer is on and has internet. It reconnects by itself; pull down / reopen the app to retry at once. |
 | Camera black in the app | Check the camera works in the dashboard (Crowsnest). The app uses the first camera in Moonraker. |
+| Touchscreen goes black when a ribbon camera is connected (Pi 4) | Both auto-detect over the same connection at boot. In `/boot/firmware/config.txt` set `camera_auto_detect=0` and `display_auto_detect=0`, then add `dtoverlay=vc4-kms-dsi-7inch` and `dtoverlay=imx219` (your sensor) and reboot. Ribbon cameras need crowsnest `mode: camera-streamer`. |
 | Power cut during a print | Power on, open Control → **Power-loss Recovery** → *Resume print*. Make sure the part is still stuck to the bed. |
 | App update says "Allow install unknown apps" | Allow it for Fused once in Android settings, go back and tap Update now again. |
 | Update shows version 0.0.0 on the printer | The repository needs a release tag for the version (for example `v0.17.0`). |
@@ -720,6 +721,11 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.29.6 - Ribbon cameras (IMX219, IMX708) in the hardware scan
+- The hardware scan finds Raspberry Pi ribbon (CSI) cameras through libcamera and suggests the right crowsnest setup (`mode: camera-streamer` with the camera's libcamera path) instead of `ustreamer`, which only works with USB webcams.
+- The scan now sees Fused Touch (`fused-touch.service`) and no longer reports the touchscreen as "not used yet".
+- Troubleshooting: a DSI touchscreen (BTT PI TFT50, official 7") and a ribbon camera on a Raspberry Pi 4 can stop each other working when both are left to auto-detect. Set both explicitly in `/boot/firmware/config.txt`: `camera_auto_detect=0`, `display_auto_detect=0`, `dtoverlay=vc4-kms-v3d`, `dtoverlay=vc4-kms-dsi-7inch`, `dtoverlay=imx219`.
 
 ## v0.29.5 - Boot: only the Fused animation, no boot text
 - The boot animation now stays on until Fused Touch draws its first screen, as desktop login screens do. Before, the system closed the animation before Fused Touch started, and the login prompt and boot text showed in between.

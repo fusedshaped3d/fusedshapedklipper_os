@@ -114,9 +114,19 @@ def scan(cfgset, objs, webcams, guard_cfg):
     # ---- cameras
     cams_used = " ".join(json.dumps(w) for w in webcams).lower()
     seen = set()
+    # ribbon (CSI) cameras: IMX219, IMX708 ... work through libcamera, so crowsnest needs camera-streamer, not ustreamer
+    lc = _run(["rpicam-hello", "--list-cameras"]) or _run(["libcamera-hello", "--list-cameras"])
+    for m in re.finditer(r"^\s*\d+\s*:\s*(\w+)\s*\[[^\]]*\]\s*\(([^)]+)\)", lc, re.M):
+        sensor, path = m.group(1), m.group(2)
+        seen.add(sensor)
+        configured = bool(webcams)
+        part("Cameras", "%s ribbon camera" % sensor.upper(), "ok" if configured else "new",
+             path + ("" if configured else ": found, but not streaming yet (crowsnest with camera-streamer)"),
+             "" if configured else "# ~/printer_data/config/crowsnest.conf\n[cam 1]\nmode: camera-streamer\nenable_rtsp: false\nport: 8080\n"
+             "device: %s\nresolution: 1280x720\nmax_fps: 15" % path, path)
     for v in sorted(glob.glob("/sys/class/video4linux/video*")):
         name = _read(v + "/name"); idx = _read(v + "/index")
-        if idx not in ("", "0") or name in seen or re.search(r"bcm2835|codec|isp|hevc|rpivid|pispbe|rp1-cfe", name, re.I):
+        if idx not in ("", "0") or name in seen or re.search(r"bcm2835|codec|isp|hevc|rpivid|pispbe|rp1-cfe|unicam", name, re.I):
             continue
         seen.add(name)
         dev = "/dev/" + os.path.basename(v)
@@ -127,7 +137,7 @@ def scan(cfgset, objs, webcams, guard_cfg):
         if not seen:
             part("Cameras", "Webcam '%s'" % w.get("name", "?"), "missing", "set up in Moonraker but no camera is plugged in", "", w.get("name", ""))
     # ---- displays
-    kiosk = os.path.exists("/etc/systemd/system/fused-kiosk.service")
+    kiosk = any(os.path.exists("/etc/systemd/system/%s.service" % n) for n in ("fused-touch", "fused-kiosk"))
     for s in glob.glob("/sys/class/drm/card*-*/status"):
         if _read(s) == "connected":
             n = os.path.basename(os.path.dirname(s)).split("-", 1)[1]
