@@ -877,7 +877,16 @@ class Guard:
                     log.info("linked new macro file %s", f)
         except Exception as e:
             log.warning("could not link macro files: %s", e)
-        if linked:                             # load them: restart Klipper once it is idle (never during a print)
+        units = None
+        try:                                   # Creality/Flashforge/Sovol installs: this printer's own fused.cfg
+            from fused_units import Units
+            units = Units(self.mr, self.dir, kdir)
+            units = units if units.device_install() else None
+        except Exception as e:
+            log.warning("units: %s", e)
+        if units is not None and units.todo():  # new parts after an update: add each one Klipper accepts
+            threading.Thread(target=units.sync, daemon=True, name="fused-units").start()
+        elif linked:                           # load them: restart Klipper once it is idle (never during a print)
             threading.Thread(target=self._restart_when_idle, args=(linked,), daemon=True).start()
         try:
             if str(self.cfg.get("link", "true")).strip().lower() in ("0", "false", "no", "off"):

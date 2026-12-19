@@ -230,9 +230,9 @@ The printer's settings are filled in automatically: Moonraker address, folders, 
    ```
 3. **Fused OS + Fused Cloud, one command:**
    ```sh
-   git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git /usr/data/fused-os
-   sh /usr/data/fused-os/scripts/install_klipper_device.sh
+   cd /usr/data && { [ -d fused-os ] && git -C fused-os pull --ff-only || git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git fused-os; } && sh fused-os/scripts/install_klipper_device.sh
    ```
+   The same command installs the first time and updates to the newest version later (run it again any time).
 4. Open `http://<printer-ip>:4408`, the old Fluidd address. The first-time setup opens (see below). Mainsail at `:4409` is left as it was.
 
 ### Creality K2 / K2 Plus / K2 Pro
@@ -240,8 +240,7 @@ The printer's settings are filled in automatically: Moonraker address, folders, 
 2. Install Moonraker extensions, nginx and Fluidd with the [K2 Plus Helper Script](https://sw3defy.github.io/Creality-Helper-Script-Wiki-K2-Plus/).
 3. Fused OS + Fused Cloud. The K2 keeps its files on `/mnt/UDISK`:
    ```sh
-   git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git /mnt/UDISK/fused-os
-   sh /mnt/UDISK/fused-os/scripts/install_klipper_device.sh
+   cd /mnt/UDISK && { [ -d fused-os ] && git -C fused-os pull --ff-only || git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git fused-os; } && sh fused-os/scripts/install_klipper_device.sh
    ```
    If the K2 has no `git` or can't download over HTTPS, download the repository on a PC and copy it: `scp -r fused-os root@<printer-ip>:/mnt/UDISK/`. Update the same way.
 
@@ -271,7 +270,7 @@ The installer finds `printer_data` and the Fluidd/Mainsail folder by itself. If 
   Python packages are installed one at a time where `pip` exists. Ones that can't be installed fall back to the bundled copies. Log: `printer_data/logs/fused-guard.log`.
 - **Settings:** fills in `config/fused/guard.conf` for this printer: Moonraker, folders, camera, and which packages to skip on this board.
 - **OTA updates:** adds Fused OS to Moonraker's update manager when the printer has `git`. After an update the service restarts itself, also on printers without systemd.
-- **Safety net:** restarts Moonraker and Klipper and checks that Klipper starts. **If the printer's Klipper rejects a Fused macro** (possible with Creality's older Klipper), it shows Klipper's message, takes the macros out again and restarts. The dashboard and Fused Cloud keep working. A newer Klipper (for example the Simple AF or Guppy mod for the K1) usually fixes this.
+- **Every feature this printer's Klipper accepts, nothing it rejects:** the installer writes the printer's own `config/fused/fused.cfg` with every part of Fused OS and restarts Klipper. Printer makers often ship an older Klipper (Creality K1/K1C, Flashforge) that may reject a part, for example `[exclude_object]` or one macro. When that happens the installer tests the parts one at a time (about 10 s each) and keeps every part that loads, so the phone app, Fused Guard and the rest keep working. Only the rejected parts are left out, each with Klipper's message, in `config/fused/install.json` and in Settings › Fused OS on this printer. After an OTA update, Fused Guard adds new parts the same way. If Klipper doesn't start even without Fused OS, the problem is in `printer.cfg` itself and the installer takes Fused out again.
 - **`--remove`** puts Fluidd/Mainsail back, stops and removes the service, and takes every Fused line out of the config. `--no-cloud` (experts only) leaves out the service.
 
 ### First-time setup: hardware, Z motors and leveling
@@ -696,6 +695,12 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.28.2 - Every feature on Creality K1/K1C, Flashforge, Sovol and DIY Klipper printers
+- **No more "needs Fused OS 0.11":** on printers whose own Klipper rejected one Fused part, the old installer took all of them out, which also removed the phone app link and Fused Guard status. Now it keeps every part that loads and leaves out only the rejected ones. The four standard sections (`exclude_object`, `pause_resume`, `display_status`, `respond`) have their own files, so each is tested separately.
+- After OTA updates, Fused Guard adds new parts on these printers one at a time and takes back any that Klipper rejects (`guard/fused_units.py`, `tests/test_units.py`).
+- The dashboard explains why a feature is missing (a rejected part with Klipper's message, macros not loaded, or service not answering) instead of naming a version. New Settings card: *Fused OS on this printer* (version, Fused Cloud, camera AI, parts left out).
+- Installer: BusyBox-safe edits of printer.cfg/moonraker.conf; the report `config/fused/install.json`; one command that installs or updates.
 
 ## v0.28.1 - Printer picker, still pictures, photo import, always-newest installers
 - **Printer picker:** tap the printer's name on the setup page (or Settings › This printer) to choose its model from a photo grid with maker tabs and search. The choice is saved on the printer (`hardware.json`), so every screen shows the same printer.

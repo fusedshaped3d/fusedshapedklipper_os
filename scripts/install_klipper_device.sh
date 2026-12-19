@@ -44,6 +44,15 @@ say(){ printf '\033[1;38;5;202m[fused]\033[0m %s\n' "$*"; }
 MR="${MOONRAKER:-http://127.0.0.1:7125}"
 post(){ if command -v curl >/dev/null 2>&1; then curl -fs -X POST "$MR$1" >/dev/null 2>&1; else wget -qO- --post-data='' "$MR$1" >/dev/null 2>&1; fi; }
 get(){ if command -v curl >/dev/null 2>&1; then curl -fs "$MR$1" 2>/dev/null; else wget -qO- "$MR$1" 2>/dev/null; fi; }
+write_units(){ { echo "# Fused OS for this printer - written by install_klipper_device.sh ($(cat "$REPO/VERSION" 2>/dev/null))"
+  echo "# Parts this printer's Klipper rejected are left out and listed in fused/install.json."
+  set -f; for u in $1; do echo "[include $u]"; done; set +f; } > "$CFG/fused/fused.cfg.new"
+  rm -f "$CFG/fused/fused.cfg"; mv "$CFG/fused/fused.cfg.new" "$CFG/fused/fused.cfg"; }
+klippy_state(){ get /server/info | sed -n 's/.*"klippy_state": *"\([a-z]*\)".*/\1/p'; }
+klippy_msg(){ get /printer/info | sed -n 's/.*"state_message": *"\([^"]*\)".*/\1/p' | head -c 300 | tr -d '\\' ; }
+# restart Klipper and wait until it is ready (0) or reports an error (1)
+klipper_try(){ post /printer/restart || true; sleep 3; i=0
+  while [ $i -lt 40 ]; do st="$(klippy_state)"; [ "$st" = ready ] && return 0; [ "$st" = error ] && return 1; sleep 2; i=$((i+1)); done; return 1; }
 
 # ---- where things are on this printer
 PD="${PRINTER_DATA:-}"
@@ -112,14 +121,19 @@ mkdir -p "$CFG/fused"
 if [ "$MACROS" = 1 ]; then
   mkdir -p "$CFG/fused/probes"
   for f in "$REPO"/klipper/probes/*; do [ -e "$f" ] && ln -sf "$f" "$CFG/fused/probes/"; done
-  for f in "$REPO"/klipper/*.cfg; do ln -sf "$f" "$CFG/fused/"; done
-  cp "$CFG/printer.cfg" "$CFG/printer.cfg.fused-bak"
-  grep -q '^\[include fused/fused.cfg\]' "$CFG/printer.cfg" || sed -i '1i [include fused/fused.cfg]' "$CFG/printer.cfg"
+  for f in "$REPO"/klipper/*.cfg; do [ "$(basename "$f")" = fused.cfg ] || ln -sf "$f" "$CFG/fused/"; done
+  # this printer's own fused.cfg: every part of Fused OS. If its Klipper rejects a part, step 6 leaves only that out.
+  UNITS="$(sed -n 's/^\[include \([^]]*\)\].*/\1/p' "$REPO/klipper/fused.cfg")"
+  write_units "$UNITS"
+  [ -f "$CFG/printer.cfg.fused-bak" ] || cp "$CFG/printer.cfg" "$CFG/printer.cfg.fused-bak"
+  if ! grep -q '^\[include fused/fused.cfg\]' "$CFG/printer.cfg"; then
+    { echo '[include fused/fused.cfg]'; cat "$CFG/printer.cfg"; } > "$CFG/printer.cfg.fused-tmp" && mv "$CFG/printer.cfg.fused-tmp" "$CFG/printer.cfg"
+  fi
 fi
 [ -f "$CFG/fused/guard.conf" ] || cp "$REPO/guard/guard.conf" "$CFG/fused/guard.conf"
 # objects in files from any slicer (skip a part), print queue
 if grep -q '^\[file_manager\]' "$CFG/moonraker.conf"; then
-  grep -q 'enable_object_processing' "$CFG/moonraker.conf" || sed -i '/^\[file_manager\]/a enable_object_processing: True' "$CFG/moonraker.conf"
+  grep -q 'enable_object_processing' "$CFG/moonraker.conf" || { awk '{print} /^\[file_manager\]/{print "enable_object_processing: True"}' "$CFG/moonraker.conf" > "$CFG/moonraker.conf.fused-tmp" && mv "$CFG/moonraker.conf.fused-tmp" "$CFG/moonraker.conf"; }
 else printf '\n[file_manager]\nenable_object_processing: True\n' >> "$CFG/moonraker.conf"; fi
 grep -q '^\[job_queue\]' "$CFG/moonraker.conf" || printf '\n[job_queue]\nload_on_startup: False\n' >> "$CFG/moonraker.conf"
 
@@ -275,19 +289,37 @@ if [ "$TOUCH" = 1 ]; then
   fi
 fi
 
-# ---- 6. restart and make sure Klipper still starts
+# ---- 6. restart, and keep every part of Fused OS this printer's Klipper accepts
+SKIPPED=""; ALLERR=""
 [ "${NO_RESTART:-0}" = 1 ] && { say "Done (no restart). Open http://<printer-ip>:<$REPLACE port>"; exit 0; }
 say "Restarting Moonraker and Klipper"
-post /server/restart || true; sleep 6; post /printer/restart || true
-i=0; st=""
-while [ $i -lt 30 ]; do sleep 2; i=$((i+1)); st="$(get /server/info | sed -n 's/.*"klippy_state": *"\([a-z]*\)".*/\1/p')"; [ "$st" = ready ] && break; [ "$st" = error ] && break; done
-if [ "$st" != ready ] && [ "$MACROS" = 1 ]; then
-  msg="$(get /printer/info | sed -n 's/.*"state_message": *"\([^"]*\)".*/\1/p' | head -c 300)"
-  say "Klipper did not start with the Fused macros: ${msg:-$st}"
-  say "Taking the macros out again so the printer works (dashboard and services stay). Details: $PD/logs/klippy.log"
-  sed -i '/^\[include fused\/fused.cfg\]$/d' "$CFG/printer.cfg"; post /printer/restart || true
-  exit 2
+post /server/restart || true; sleep 6
+if [ "$MACROS" = 1 ] && ! klipper_try; then
+  ALLERR="$(klippy_msg)"
+  say "This printer's Klipper didn't accept all of Fused OS: ${ALLERR:-unknown error}"
+  say "Testing the parts one at a time and keeping every part that works (about 10 s each)"
+  write_units ""
+  if ! klipper_try; then
+    say "Klipper doesn't start even without Fused OS: the problem is in printer.cfg itself. Taking Fused out of it."
+    sed -i '/^\[include fused\/fused.cfg\]$/d' "$CFG/printer.cfg"; post /printer/restart || true; exit 2
+  fi
+  KEEP=""; set -f
+  for u in $UNITS; do
+    write_units "$KEEP $u"
+    if klipper_try; then KEEP="$KEEP $u"; say "  ok    $u"
+    else m="$(klippy_msg)"; SKIPPED="$SKIPPED$u|$m;"; say "  left out $u: $m"; write_units "$KEEP"; fi
+  done
+  set +f; write_units "$KEEP"; klipper_try || true
 fi
+# report for the dashboard (Settings > Fused status) and for support
+{ printf '{"repo":"%s","version":"%s","date":"%s","board":"%s","init":"%s","python":"%s","ai":%s,"cloud":%s,"klipper_error":"%s","skipped":[' \
+    "$REPO" "$(cat "$REPO/VERSION" 2>/dev/null)" "$(date '+%Y-%m-%d %H:%M')" "$BOARD" "$INIT" "${PYV:-}" \
+    "$(case ", ${SKIP:-}," in *", numpy,"*) echo false;; *) echo true;; esac)" "$([ "$CLOUD" = 1 ] && echo true || echo false)" \
+    "$(echo "$ALLERR" | tr -d '"')"
+  first=1; IFS=';'; for e in $SKIPPED; do [ -n "$e" ] || continue; [ $first = 1 ] || printf ','; first=0
+    printf '{"file":"%s","error":"%s"}' "${e%%|*}" "$(echo "${e#*|}" | tr -d '"')"; done; unset IFS
+  printf ']}\n'; } > "$CFG/fused/install.json"
+[ -n "$SKIPPED" ] && say "Fused OS runs. Left out because this Klipper rejected them: $(echo "$SKIPPED" | tr ';' '\n' | sed 's/|.*//' | tr '\n' ' ')(see fused/install.json; a newer Klipper fixes this)"
 say "Done. Open the printer's web address on the port $REPLACE used (Creality: Fluidd :4408, Mainsail :4409)."
 say "The first page is the Fused OS setup: assign every fan, heater, sensor and light, then the checks run."
 [ "$CLOUD" = 1 ] && say "FusedCloud app: the setup's Phone step (and Settings > Phone app) shows the pairing QR code."
