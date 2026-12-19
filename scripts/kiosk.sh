@@ -21,6 +21,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --rotate) ROT="$2"; shift;; --output) OUT="$2"; shift;; --url) URL="$2"; shift;;
   --status) cat "$CONF" 2>/dev/null; systemctl --no-pager status fused-touch.service | head -5; exit 0;;
   --remove) sudo systemctl disable --now fused-touch.service fused-kiosk.service 2>/dev/null || true
+            sudo systemctl enable getty@tty1.service >/dev/null 2>&1 || true   # the login prompt on the screen again
             sudo rm -f /etc/systemd/system/fused-touch.service /usr/local/bin/fused-touch-session; sudo systemctl daemon-reload
             echo "Fused Touch removed."; exit 0;;
   *) echo "Unknown option $1"; exit 1;; esac; shift; done
@@ -67,7 +68,9 @@ sudo tee /etc/systemd/system/fused-touch.service >/dev/null <<UNIT
 Description=Fused Touch (printer touchscreen)
 After=network-online.target moonraker.service nginx.service seatd.service systemd-user-sessions.service plymouth-start.service
 Wants=seatd.service
-Conflicts=getty@tty7.service
+# Keep the boot animation until Fused Touch draws (as desktop login screens do): no boot text or login prompt in between.
+Conflicts=getty@tty7.service getty@tty1.service plymouth-quit.service
+OnFailure=plymouth-quit.service
 [Service]
 User=$USER
 PAMName=login
@@ -87,6 +90,8 @@ sudo systemctl enable --now seatd.service 2>/dev/null || true
 sudo systemctl set-default graphical.target >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable fused-touch.service >/dev/null
+# no login prompt on the screen (SSH still works; kiosk.sh --remove brings it back)
+sudo systemctl disable getty@tty1.service >/dev/null 2>&1 || true
 sudo systemctl restart fused-touch.service
 [ "$NOSPLASH" = 1 ] || "$(dirname "$0")/bootsplash.sh"
 echo "== Fused Touch is on. Rotation $ROT°, output ${OUT:-auto}, $URL"

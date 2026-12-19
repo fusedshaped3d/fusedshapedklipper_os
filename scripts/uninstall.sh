@@ -57,6 +57,7 @@ for f in systemd/system/fused-guard.service systemd/system/fused-touch.service s
 done
 $SUDO rm -f /usr/local/bin/fused-touch-session 2>/dev/null
 [ "$LIVE" = 1 ] && command -v systemctl >/dev/null 2>&1 && $SUDO systemctl daemon-reload >/dev/null 2>&1 || true
+[ "$LIVE" = 1 ] && [ -d /run/systemd/system ] && $SUDO systemctl enable getty@tty1.service >/dev/null 2>&1 || true   # Fused Touch hid the login prompt
 
 # ---- 2. web: Fluidd/Mainsail back
 for r in ${FUSED_WEB_ROOTS:-/usr/data/fluidd /usr/data/mainsail /mnt/UDISK/fluidd /mnt/UDISK/mainsail /usr/share/fluidd /usr/share/mainsail $HOME/fluidd $HOME/mainsail /home/*/fluidd /home/*/mainsail}; do

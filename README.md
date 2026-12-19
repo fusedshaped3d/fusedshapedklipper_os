@@ -721,6 +721,15 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.29.5 - Boot: only the Fused animation, no boot text
+- The boot animation now stays on until Fused Touch draws its first screen, as desktop login screens do. Before, the system closed the animation before Fused Touch started, and the login prompt and boot text showed in between.
+- The login prompt is no longer shown on the printer's screen (SSH works as before; `kiosk.sh --remove` or the uninstall brings it back).
+- Kernel messages go to a hidden console even when the boot line has no `console=tty1` entry, and early udev messages are silenced too.
+- **To get this on a printer that already has Fused Touch:**
+  ```sh
+  cd ~/fused-os && git pull && ~/fused-os/scripts/kiosk.sh && sudo reboot
+  ```
+
 ## v0.29.4 - Fix: Moonraker "managed_services ... invalid value 'fused-guard'"
 - Newer Moonraker accepts only `klipper`, `moonraker` or the update entry's own name in `managed_services`, and rejects `fused-guard`, which also stops Fused OS updates. The update entry now lists only `klipper`. Fused Guard restarts itself when an update changes `VERSION` (it has done this since v0.28 on every init system), so nothing is lost.
 - Printers installed with `install.sh` (Pi) get the fix with the update. Printers installed with `install_klipper_device.sh` keep their own copy of the file, and Fused Guard now rewrites it and restarts Moonraker by itself.
