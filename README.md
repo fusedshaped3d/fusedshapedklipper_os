@@ -721,6 +721,13 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.29.2 - Fused Touch printing screen, rebuilt
+- **Progress always on top:** percentage, time left, elapsed, finish time, filament and the next job in the queue; nothing hides behind the buttons any more.
+- **Live strip:** speed (mm/s and %), flow (mm³/s and %), acceleration and Z offset. Tap it for Tune.
+- **Control tiles:** nozzle, bed and chamber temperature (tap to set), part fan (tap to set) and an on/off switch for each light.
+- **Slim button bar:** Pause/Resume, Tune, More, Cancel at a normal size; in portrait the icon sits above the label so nothing is cut off.
+- The printer picture with markers is gone from this screen; the left panel shows the camera or the file's picture. Checked on 800×480, 1024×600, 480×800 and 390×844.
+
 ## v0.29.1 - Uninstall from any printer
 - **`scripts/uninstall.sh`** removes Fused OS from a Raspberry Pi / Debian printer, Creality K1/K1C/K2/K2 Plus, Snapmaker, Flashforge, Sovol, QIDI or a helper device: services for every init system, the dashboard (Fluidd/Mainsail restored, nginx ports back), Fused's config lines, Fused Touch, the boot animation and the Python environment. Settings are backed up first. `--purge` also deletes the folder, the backup and an Entware that Fused installed; `-y` skips the question. Tested on simulated K1 and Raspberry Pi layouts.
 - `install_klipper_device.sh --remove` now runs the full uninstall.
