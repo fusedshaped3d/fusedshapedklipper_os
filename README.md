@@ -721,6 +721,15 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.29.4 - Fix: Moonraker "managed_services ... invalid value 'fused-guard'"
+- Newer Moonraker accepts only `klipper`, `moonraker` or the update entry's own name in `managed_services`, and rejects `fused-guard`, which also stops Fused OS updates. The update entry now lists only `klipper`. Fused Guard restarts itself when an update changes `VERSION` (it has done this since v0.28 on every init system), so nothing is lost.
+- Printers installed with `install.sh` (Pi) get the fix with the update. Printers installed with `install_klipper_device.sh` keep their own copy of the file, and Fused Guard now rewrites it and restarts Moonraker by itself.
+- **Fix it now on a printer showing the warning** (Moonraker can't update Fused OS while the warning is there):
+  ```sh
+  cd ~/fused-os && git pull && sudo systemctl restart moonraker
+  ```
+  Creality K1/K1C: `cd /usr/data/fused-os && git pull`, then restart Moonraker from Fluidd/the dashboard (or reboot).
+
 ## v0.29.3 - Fused Touch Control: one screen per tab, value pop-ups
 - **No scrolling:** Temperature, Move and Fans & power each fit on one screen at every size tested (800×480, 1024×600, 480×800, 1280×720, 480×272), also with 8 tool heads or 16 fans/lights/outputs; tiles go compact when there are many.
 - **Temperature:** a tile per heater (active tool marked), the graph sized to the space left, and *Heaters off* / preheat shortcuts.
@@ -983,7 +992,7 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 - **Tool steps only on toolchangers.** "Tool pickups" and "Tool offsets (camera)" no longer appear in the self-test on single-tool printers; tool offsets still need a nozzle camera.
 
 ## v0.9.3
-- **Fix: Moonraker warning "managed_services ... invalid value 'fused-guard'".** Moonraker only restarts services listed in `~/printer_data/moonraker.asvc`. The installer added `fused-guard` only if that file already existed; it now creates the file with Moonraker's default list when it's missing and always adds `fused-guard`. Existing printers: run `echo fused-guard >> ~/printer_data/moonraker.asvc && sudo systemctl restart moonraker` once (or re-run `scripts/install.sh`).
+- **Fix: Moonraker warning "managed_services ... invalid value 'fused-guard'".** Moonraker only restarts services listed in `~/printer_data/moonraker.asvc`. The installer added `fused-guard` only if that file already existed; it now creates the file with Moonraker's default list when it's missing and always adds `fused-guard`. (Superseded in v0.29.4: newer Moonraker rejects `fused-guard` there no matter what, so the entry now lists only `klipper`.)
 
 ## v0.9.2
 - **New default look: Nova.** A futuristic dark theme: deep-space background with a faint grid and soft colour glows, glass panels with thin glowing edges, neon accent on the active page and selected buttons, glowing progress bars and status pills, display font for page titles, monospaced glowing numbers. The old themes are still under Setup → Theme. Falls back to solid panels on browsers without blur support and respects reduced-motion.

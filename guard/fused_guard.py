@@ -25,7 +25,7 @@ temps (host / MCU / chamber limits) and filament (runout while printing).
 State goes to the _FUSED_GUARD macro so the dashboard and Klipper both see it.
 Each check is switched on/off and set to pause or notify from the dashboard.
 """
-import configparser, io, json, logging, os, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import configparser, io, json, logging, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 log = logging.getLogger("fused-guard")
 CAM_CHECKS = ["camera", "spaghetti", "plate", "foreign", "first_layer", "detach", "layer_shift"]
@@ -794,6 +794,28 @@ class Guard:
             self._last, self.last_push = s, time.time()
             self.mr.set_var("checks", self.res)
 
+    def _fix_update_conf(self):
+        """Older installs listed fused-guard in managed_services; newer Moonraker rejects that and disables Fused OS
+        updates. Rewrite it to "klipper" (fused-guard restarts itself after an update) and restart Moonraker."""
+        f = os.path.join(self.dir, "fused-update.conf")
+        try:
+            if os.path.islink(f) or not os.path.isfile(f):
+                return False                  # a link to the repository's file: fixed by the update itself
+            txt = open(f).read()
+            new = re.sub(r"(?m)^managed_services:.*fused-guard.*$", "managed_services: klipper", txt)
+            if new == txt:
+                return False
+            open(f, "w").write(new)
+            log.info("fixed managed_services in %s (Moonraker rejected fused-guard)", f)
+            try:
+                self.mr._req("/server/restart", b"{}")
+            except Exception:
+                pass
+            return True
+        except Exception as e:
+            log.debug("update conf: %s", e)
+            return False
+
     def _exit_on_update(self):
         """An OTA update changed Fused OS: exit so the service manager starts the new version. Moonraker restarts
         systemd services itself, but BusyBox/OpenWrt printers (Creality K1/K2) have no systemd."""
@@ -835,6 +857,7 @@ class Guard:
     def start_services(self):
         """Everything except the camera AI: these also run on boards where numpy/Pillow can't be installed."""
         threading.Thread(target=self._exit_on_update, daemon=True, name="fused-update-watch").start()
+        self._fix_update_conf()
         try:                                   # installs without git (Creality K2 from a zip): update from GitHub
             from fused_selfupdate import SelfUpdate
             SelfUpdate(self.cfg, self.mr, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).start()

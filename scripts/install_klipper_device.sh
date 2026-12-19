@@ -186,7 +186,7 @@ grep -q '^\[job_queue\]' "$CFG/moonraker.conf" || printf '\n[job_queue]\nload_on
 
 # ---- 3. OTA updates through Moonraker (needs git on the printer; fused-guard restarts itself after an update)
 if command -v git >/dev/null 2>&1 && [ -d "$REPO/.git" ] && [ "${NO_OTA:-0}" != 1 ]; then
-  MS="klipper"; [ "$INIT" = systemd ] && [ "$CLOUD" = 1 ] && MS="klipper fused-guard"
+  MS="klipper"   # never fused-guard: newer Moonraker rejects it; fused-guard restarts itself after an update
   cat > "$CFG/fused/fused-update.conf" <<EOF
 # Fused OS updates (written by install_klipper_device.sh)
 [update_manager fused-os]
