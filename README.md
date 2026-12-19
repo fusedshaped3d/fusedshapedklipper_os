@@ -696,6 +696,9 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
 
+## v0.28.3 - Setup page on every printer
+- The dashboard's first-time setup opens on every printer whose hardware isn't set up yet, also when the printer's Klipper rejected Fused's health macro (some Creality/Flashforge firmware). It then covers your hardware and printer picture, says why the automatic checks can't run there, and ends with *Finish setup*.
+
 ## v0.28.2 - Every feature on Creality K1/K1C, Flashforge, Sovol and DIY Klipper printers
 - **No more "needs Fused OS 0.11":** on printers whose own Klipper rejected one Fused part, the old installer took all of them out, which also removed the phone app link and Fused Guard status. Now it keeps every part that loads and leaves out only the rejected ones. The four standard sections (`exclude_object`, `pause_resume`, `display_status`, `respond`) have their own files, so each is tested separately.
 - After OTA updates, Fused Guard adds new parts on these printers one at a time and takes back any that Klipper rejects (`guard/fused_units.py`, `tests/test_units.py`).
