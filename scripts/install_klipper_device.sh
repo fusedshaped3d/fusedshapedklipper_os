@@ -42,8 +42,14 @@ while [ $# -gt 0 ]; do case "$1" in
   *) echo "Unknown option $1"; exit 1;; esac; shift; done
 say(){ printf '\033[1;38;5;202m[fused]\033[0m %s\n' "$*"; }
 MR="${MOONRAKER:-http://127.0.0.1:7125}"
-post(){ if command -v curl >/dev/null 2>&1; then curl -fs -X POST "$MR$1" >/dev/null 2>&1; else wget -qO- --post-data='' "$MR$1" >/dev/null 2>&1; fi; }
-get(){ if command -v curl >/dev/null 2>&1; then curl -fs "$MR$1" 2>/dev/null; else wget -qO- "$MR$1" 2>/dev/null; fi; }
+# Moonraker calls: curl, else wget, else Python (the Creality K2 has neither curl nor wget)
+PYHTTP="$(command -v python3 || true)"
+post(){ if command -v curl >/dev/null 2>&1; then curl -fs -X POST "$MR$1" >/dev/null 2>&1
+  elif command -v wget >/dev/null 2>&1; then wget -qO- --post-data='' "$MR$1" >/dev/null 2>&1
+  else "$PYHTTP" -c "import sys,urllib.request;urllib.request.urlopen(urllib.request.Request(sys.argv[1],data=b'',method='POST'),timeout=30)" "$MR$1" >/dev/null 2>&1; fi; }
+get(){ if command -v curl >/dev/null 2>&1; then curl -fs "$MR$1" 2>/dev/null
+  elif command -v wget >/dev/null 2>&1; then wget -qO- "$MR$1" 2>/dev/null
+  else "$PYHTTP" -c "import sys,urllib.request;sys.stdout.write(urllib.request.urlopen(sys.argv[1],timeout=30).read().decode())" "$MR$1" 2>/dev/null; fi; }
 write_units(){ { echo "# Fused OS for this printer - written by install_klipper_device.sh ($(cat "$REPO/VERSION" 2>/dev/null))"
   echo "# Parts this printer's Klipper rejected are left out and listed in fused/install.json."
   set -f; for u in $1; do echo "[include $u]"; done; set +f; } > "$CFG/fused/fused.cfg.new"

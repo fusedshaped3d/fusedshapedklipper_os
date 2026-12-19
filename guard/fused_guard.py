@@ -835,6 +835,11 @@ class Guard:
     def start_services(self):
         """Everything except the camera AI: these also run on boards where numpy/Pillow can't be installed."""
         threading.Thread(target=self._exit_on_update, daemon=True, name="fused-update-watch").start()
+        try:                                   # installs without git (Creality K2 from a zip): update from GitHub
+            from fused_selfupdate import SelfUpdate
+            SelfUpdate(self.cfg, self.mr, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).start()
+        except Exception as e:
+            log.warning("self-update not started: %s", e)
         try:
             from fused_analysis import Analyzer
             Analyzer(os.path.join(self.dir, "analysis")).start()

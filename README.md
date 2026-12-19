@@ -238,11 +238,11 @@ The printer's settings are filled in automatically: Moonraker address, folders, 
 ### Creality K2 / K2 Plus / K2 Pro
 1. Root the printer as Creality describes for the K2 series, then SSH in as `root`.
 2. Install Moonraker extensions, nginx and Fluidd with the [K2 Plus Helper Script](https://sw3defy.github.io/Creality-Helper-Script-Wiki-K2-Plus/).
-3. Fused OS + Fused Cloud. The K2 keeps its files on `/mnt/UDISK`:
+3. Fused OS + Fused Cloud. The stock K2 has no git, curl or wget, so this command downloads with Python (it installs the first time and updates to the newest version when run again):
    ```sh
-   cd /mnt/UDISK && { [ -d fused-os ] && git -C fused-os pull --ff-only || git clone --depth 1 https://github.com/fusedshaped3d/fusedshapedklipper_os.git fused-os; } && sh fused-os/scripts/install_klipper_device.sh
+   python3 -c "import urllib.request,zipfile,io,shutil,os;d='/mnt/UDISK';z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen('https://github.com/fusedshaped3d/fusedshapedklipper_os/archive/refs/heads/main.zip').read()));shutil.rmtree(d+'/fused-os.new',True);z.extractall(d+'/fused-os.new');shutil.rmtree(d+'/fused-os',True);os.rename(d+'/fused-os.new/fusedshapedklipper_os-main',d+'/fused-os')" && sh /mnt/UDISK/fused-os/scripts/install_klipper_device.sh
    ```
-   If the K2 has no `git` or can't download over HTTPS, download the repository on a PC and copy it: `scp -r fused-os root@<printer-ip>:/mnt/UDISK/`. Update the same way.
+   Without git, Moonraker can't update Fused OS, so Fused Guard does: every 6 hours it checks GitHub and, while the printer is idle, installs the newest version and keeps the previous one as `fused-os.prev` (`auto_update = false` in `config/fused/guard.conf` turns this off).
 
 ### Snapmaker U1, Flashforge, QIDI, Sovol, Elegoo and other Klipper printers
 1. Get root/SSH access (QIDI, Sovol and Elegoo give it out of the box; Flashforge needs a root mod).
@@ -695,6 +695,11 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.28.4 - Creality K2 Plus without git, curl or wget
+- The installer talks to Moonraker with Python when curl and wget are missing (stock K2/K2 Plus).
+- New install/update command for the K2 that downloads with Python.
+- Installs without git update themselves from GitHub (`guard/fused_selfupdate.py`): checked every 6 hours, installed only while idle, previous version kept, incomplete downloads rejected (`tests/test_selfupdate.py`).
 
 ## v0.28.3 - Setup page on every printer
 - The dashboard's first-time setup opens on every printer whose hardware isn't set up yet, also when the printer's Klipper rejected Fused's health macro (some Creality/Flashforge firmware). It then covers your hardware and printer picture, says why the automatic checks can't run there, and ends with *Finish setup*.
