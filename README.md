@@ -1243,4 +1243,7 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.29.7
+- Touch fix for a Raspberry Pi 4 with a ribbon camera and a DSI screen (such as the BTT PI TFT50). They share one I2C bus, so with the camera connected the touch driver could fail at boot (`edt_ft5x06 … error -5`) and touch stayed dead. `kiosk.sh` now installs `fused-touch-fix.service`, which binds the touch chip again after boot. `kiosk.sh --remove` removes it.
+
+

@@ -22,7 +22,9 @@ while [ $# -gt 0 ]; do case "$1" in
   --status) cat "$CONF" 2>/dev/null; systemctl --no-pager status fused-touch.service | head -5; exit 0;;
   --remove) sudo systemctl disable --now fused-touch.service fused-kiosk.service 2>/dev/null || true
             sudo systemctl enable getty@tty1.service >/dev/null 2>&1 || true   # the login prompt on the screen again
-            sudo rm -f /etc/systemd/system/fused-touch.service /usr/local/bin/fused-touch-session; sudo systemctl daemon-reload
+            sudo systemctl disable fused-touch-fix.service 2>/dev/null || true
+            sudo rm -f /etc/systemd/system/fused-touch.service /usr/local/bin/fused-touch-session \
+                       /etc/systemd/system/fused-touch-fix.service /usr/local/bin/fused-touch-fix; sudo systemctl daemon-reload
             echo "Fused Touch removed."; exit 0;;
   *) echo "Unknown option $1"; exit 1;; esac; shift; done
 case "$ROT" in 0|90|180|270) ;; *) echo "Rotation must be 0, 90, 180 or 270"; exit 1;; esac
@@ -85,11 +87,48 @@ RestartSec=3
 [Install]
 WantedBy=graphical.target
 UNIT
+# Touch fix: on a Pi 4 the ribbon camera and the DSI screen's touch chip share one I2C bus.
+# With a camera connected the touch driver can start too early, fail once (error -5) and never retry,
+# so touch is dead until someone binds it by hand. This binds any touch chip left without a driver.
+sudo tee /usr/local/bin/fused-touch-fix >/dev/null <<'EOF'
+#!/bin/sh
+# Binds touch chips the kernel gave up on at boot (edt-ft5x06, Goodix, ILI). Safe to run any time.
+for try in 1 2 3 4 5 6 7 8 9 10; do
+  left=0
+  for dev in /sys/bus/i2c/devices/*-0038 /sys/bus/i2c/devices/*-005d /sys/bus/i2c/devices/*-0014 /sys/bus/i2c/devices/*-0041; do
+    [ -e "$dev" ] || continue
+    [ -e "$dev/driver" ] && continue
+    id=$(basename "$dev")
+    for drv in edt_ft5x06 Goodix-TS ili210x_i2c; do
+      [ -e "/sys/bus/i2c/drivers/$drv/bind" ] || continue
+      echo "$id" > "/sys/bus/i2c/drivers/$drv/bind" 2>/dev/null && { echo "fused-touch-fix: $id bound to $drv"; break; }
+    done
+    [ -e "$dev/driver" ] || left=1
+  done
+  [ "$left" = 0 ] && exit 0
+  sleep 2
+done
+echo "fused-touch-fix: a touch chip still has no driver (check power and cables)"
+exit 0
+EOF
+sudo chmod +x /usr/local/bin/fused-touch-fix
+sudo tee /etc/systemd/system/fused-touch-fix.service >/dev/null <<UNIT
+[Unit]
+Description=Fused Touch: start the touch chip if the kernel gave up at boot (camera + DSI screen)
+After=systemd-modules-load.service
+Before=fused-touch.service
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/local/bin/fused-touch-fix
+[Install]
+WantedBy=multi-user.target
+UNIT
 sudo usermod -aG video,input,render,tty "$USER" 2>/dev/null || true
 sudo systemctl enable --now seatd.service 2>/dev/null || true
 sudo systemctl set-default graphical.target >/dev/null
 sudo systemctl daemon-reload
-sudo systemctl enable fused-touch.service >/dev/null
+sudo systemctl enable fused-touch.service fused-touch-fix.service >/dev/null
 # no login prompt on the screen (SSH still works; kiosk.sh --remove brings it back)
 sudo systemctl disable getty@tty1.service >/dev/null 2>&1 || true
 sudo systemctl restart fused-touch.service
