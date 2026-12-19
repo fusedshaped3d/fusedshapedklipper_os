@@ -71,7 +71,7 @@ entware_python(){
     if [ -e "$OPT" ] && [ ! -L "$OPT" ] && [ -n "$(ls -A "$OPT" 2>/dev/null)" ]; then
       say "Camera AI: $OPT is used by something else, not installing Entware there"; return 1; fi
     say "Camera AI: installing Entware ($EARCH) in $(dirname "$PD")/entware (one time, a few minutes)"
-    EBASE="$(dirname "$PD")/entware"; mkdir -p "$EBASE"
+    EBASE="$(dirname "$PD")/entware"; mkdir -p "$EBASE"; touch "$EBASE/.fused-installed"   # uninstall.sh --purge removes only this one
     if [ "$OPT" = /opt ]; then [ -d /opt ] && [ ! -L /opt ] && rmdir /opt 2>/dev/null; ln -sfn "$EBASE" /opt 2>/dev/null || return 1
     else mkdir -p "$OPT"; fi
     mkdir -p "$OPT/bin" "$OPT/etc" "$OPT/lib/opkg" "$OPT/tmp" "$OPT/var/lock"
@@ -134,6 +134,9 @@ stop_service(){
   return 0
 }
 
+if [ "$REMOVE" = 1 ] && [ -f "$REPO/scripts/uninstall.sh" ] && [ -z "${FUSED_OLD_REMOVE:-}" ]; then
+  exec sh "$REPO/scripts/uninstall.sh" -y
+fi
 if [ "$REMOVE" = 1 ]; then
   for r in $WEBROOTS; do [ -L "$r" ] && [ -e "$r.fused-bak" ] && { rm "$r"; mv "$r.fused-bak" "$r"; say "Restored $r"; }; done
   sed -i '/^\[include fused\/fused.cfg\]$/d' "$CFG/printer.cfg"

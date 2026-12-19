@@ -13,7 +13,8 @@ Current version: see [`VERSION`](VERSION) · Phone app: [download the latest APK
 - [Detailed Feature Guide](#detailed-feature-guide)
 - [Repository structure](#repository-structure)
 - [New printer: install step by step](#new-printer-install-step-by-step)
-- [Other Klipper printers: Creality K1 / K1C / K2 Plus, Snapmaker U1 and more](#other-klipper-printers-creality-k1--k1c--k2-plus-snapmaker-u1-and-more)
+- [Other Klipper printers: Creality K1 / K1C / K2 Plus, Snapmaker U1, Flashforge, QIDI and more](#other-klipper-printers-creality-k1--k1c--k2-plus-snapmaker-u1-flashforge-qidi-and-more)
+- [Uninstall: remove Fused OS from any printer](#uninstall-remove-fused-os-from-any-printer)
 - [Fused Touch: the printer's touchscreen](#fused-touch-the-printers-touchscreen)
 - [Dashboard across All Platforms](#dashboard-across-all-platforms-desktop-tablet-kiosk--mobile)
 - [Fused Cloud Panel & Fused Link](#fused-cloud-panel--fused-link-app--relay)
@@ -219,7 +220,7 @@ The printer's settings are filled in automatically: Moonraker address, folders, 
 
 **Camera AI on Creality K1/K1C and K2/K2 Plus too:** pip can't build numpy and Pillow on these boards, but Entware (a package repository for small Linux boards) has them ready-made for both chips (K1: MIPS, K2: ARMv7). The installer uses Entware when it's already there (the Creality Helper Script can install it), or sets it up in `<printer folder>/entware`, then runs Fused Guard on Entware's Python with numpy and Pillow. That is the **same camera AI code as on a Raspberry Pi**, so the accuracy is the same, tested identical on Python 3.14 + numpy 2 (the versions Entware has). On boards with under 600 MB of memory it checks the camera every 5 s instead of 3 s. Fused Cloud works even without Entware, using the pure-Python copies bundled in `guard/` (`fused_nacl.py`, `guard/vendor/`). If Entware can't be set up, the camera AI switches itself off, says so on the dashboard, and everything else keeps running; then a helper device adds it.
 
-> **Status:** these installers have been tested on simulated K1 (BusyBox), K2 (OpenWrt procd) and Debian/systemd printer layouts, not yet on real Creality, Snapmaker or Flashforge machines. Rooting and replacing the stock web interface may affect your warranty, and a Creality firmware update can overwrite the setup. Run `--remove` to go back.
+> **Status:** these installers have been tested on simulated K1 (BusyBox), K2 (OpenWrt procd) and Debian/systemd printer layouts, not yet on real Creality, Snapmaker or Flashforge machines. Rooting and replacing the stock web interface may affect your warranty, and a Creality firmware update can overwrite the setup. To go back, see [Uninstall](#uninstall-remove-fused-os-from-any-printer).
 
 ### Creality K1 / K1C / K1 Max / K1 SE / Ender-3 V3 KE
 1. **Root:** on the printer's screen, Settings › Root account › accept. Wait for the countdown, then SSH in as `root` (the password is shown on the screen).
@@ -271,7 +272,7 @@ The installer finds `printer_data` and the Fluidd/Mainsail folder by itself. If 
 - **Settings:** fills in `config/fused/guard.conf` for this printer: Moonraker, folders, camera, and which packages to skip on this board.
 - **OTA updates:** adds Fused OS to Moonraker's update manager when the printer has `git`. After an update the service restarts itself, also on printers without systemd.
 - **Every feature this printer's Klipper accepts, nothing it rejects:** the installer writes the printer's own `config/fused/fused.cfg` with every part of Fused OS and restarts Klipper. Printer makers often ship an older Klipper (Creality K1/K1C, Flashforge) that may reject a part, for example `[exclude_object]` or one macro. When that happens the installer tests the parts one at a time (about 10 s each) and keeps every part that loads, so the phone app, Fused Guard and the rest keep working. Only the rejected parts are left out, each with Klipper's message, in `config/fused/install.json` and in Settings › Fused OS on this printer. After an OTA update, Fused Guard adds new parts the same way. If Klipper doesn't start even without Fused OS, the problem is in `printer.cfg` itself and the installer takes Fused out again.
-- **`--remove`** puts Fluidd/Mainsail back, stops and removes the service, and takes every Fused line out of the config. `--no-cloud` (experts only) leaves out the service.
+- **`--remove`** runs the full uninstall (`scripts/uninstall.sh`): Fluidd/Mainsail back, service removed, every Fused line out of the config, settings backed up. `--no-cloud` (experts only) leaves out the service.
 
 ### First-time setup: hardware, Z motors and leveling
 On every printer the first page is the Fused OS setup, like HelixScreen's setup:
@@ -313,11 +314,36 @@ This runs Fused Guard with the camera AI against the printer's Moonraker, serves
 - **Print from a layer:** the helper downloads the G-code from the printer, builds the new file and uploads it back before starting.
 - **Fused Revive:** restarts Klipper through Moonraker.
 
-Remove with `install_helper.sh --remove`.
+Remove with `sh ~/fused-os/scripts/uninstall.sh` (see [Uninstall](#uninstall-remove-fused-os-from-any-printer)).
 
 ### What does not work on these printers yet
 - **Fused Touch on Creality's or Snapmaker's own built-in screen.** These screens are driven by small native programs, not a browser. The printer keeps its own screen; use the dashboard, the app, or Fused Touch on a phone or tablet (`http://<printer-ip>:4408/?touch=1`).
 - **Power-loss recovery** depends on the printer's Klipper and board. It works when the Fused macros load; otherwise Creality's own power-loss feature stays as it was.
+
+## Uninstall: remove Fused OS from any printer
+One script removes everything Fused OS added, on every kind of machine. Fluidd/Mainsail come back at the same address, and Klipper keeps working with your own `printer.cfg` (calibration values Klipper saved stay).
+
+| Machine | Command (run on that machine, over SSH) |
+|---|---|
+| Raspberry Pi / Debian printers (Voron, RatRig, Sovol, QIDI, Elegoo, own builds) | `sh ~/fused-os/scripts/uninstall.sh` |
+| Creality K1 / K1C / K1 Max / Ender-3 V3 KE | `sh /usr/data/fused-os/scripts/uninstall.sh` |
+| Creality K2 / K2 Plus / K2 Pro | `sh /mnt/UDISK/fused-os/scripts/uninstall.sh` |
+| Snapmaker, Flashforge and other Klipper printers | `sh <Fused OS folder>/scripts/uninstall.sh` |
+| Helper device (Pi / PC next to the printer) | `sh ~/fused-os/scripts/uninstall.sh` |
+
+Add `--purge` to also delete the Fused OS folder, its Python environments, the saved settings backup, and Entware if Fused OS installed it. Add `-y` to skip the question. For example, to remove everything from a K1C:
+```sh
+sh /usr/data/fused-os/scripts/uninstall.sh --purge -y
+```
+
+What it removes:
+- **Services:** fused-guard (systemd, OpenWrt procd or BusyBox), Fused Touch, the helper's update timer, and the sudo rules for Fused Revive.
+- **Web:** the Fused OS dashboard. Fluidd/Mainsail come back: Creality's web folders from their `.fused-bak` backup, and on a Pi the nginx site is removed and Mainsail/Fluidd go back to their old port.
+- **Config:** only Fused's own `[include fused/...]` lines in `printer.cfg` and `moonraker.conf`, and `config/fused`. Your Fused settings (hardware names, phone pairing, history, install report) are first copied to `printer_data/fused-backup-<date>`, so a later reinstall can use them. `--purge` deletes them.
+- **Extras:** the Fused boot animation (normal boot text again) and Fused's Python environment.
+- **Entware:** removed with `--purge` only if Fused OS installed it for the camera AI. An Entware that the Creality Helper Script or you installed is never touched.
+
+Then Moonraker and Klipper restart. Moonraker settings that Fused turned on (`enable_object_processing`, `[job_queue]`) stay, because they're harmless and other interfaces use them too. To get Fused OS back later, run the same install command again. The older removal options (`install_klipper_device.sh --remove`, `install_helper.sh --remove`, `kiosk.sh --remove` for Fused Touch only, `bootsplash.sh --remove` for the boot animation only) still work; the first now runs this full uninstall.
 
 ## Fused Touch: the printer's touchscreen
 
@@ -694,6 +720,10 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.29.1 - Uninstall from any printer
+- **`scripts/uninstall.sh`** removes Fused OS from a Raspberry Pi / Debian printer, Creality K1/K1C/K2/K2 Plus, Snapmaker, Flashforge, Sovol, QIDI or a helper device: services for every init system, the dashboard (Fluidd/Mainsail restored, nginx ports back), Fused's config lines, Fused Touch, the boot animation and the Python environment. Settings are backed up first. `--purge` also deletes the folder, the backup and an Entware that Fused installed; `-y` skips the question. Tested on simulated K1 and Raspberry Pi layouts.
+- `install_klipper_device.sh --remove` now runs the full uninstall.
 
 ## v0.29.0 - Full camera AI on Creality K1/K1C and K2/K2 Plus
 - **Fused Guard's camera AI now runs on the printer itself** on boards where pip can't build numpy/Pillow: the installer uses Entware's ready-made Python + numpy + Pillow (installed if missing; MIPS for the K1 family, ARMv7 for the K2 family). It is the same detector code, so the accuracy is the same: identical results on Python 3.14 + numpy 2 (39/40 failures caught, 0/40 false alarms on the synthetic benchmark `tests/guard_eval.py`).
