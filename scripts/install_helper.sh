@@ -13,6 +13,14 @@
 # One helper per printer (several printers: use one Pi each, or different users on one PC).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# always install the newest Fused OS: update this copy first, then run the updated installer
+if [ "${FUSED_PULLED:-0}" != 1 ] && [ "${NO_PULL:-0}" != 1 ] && command -v git >/dev/null 2>&1 && [ -d "$REPO/.git" ]; then
+  _old="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+  if git -C "$REPO" pull --ff-only -q 2>/dev/null; then
+    _new="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+    [ "$_old" != "$_new" ] && { echo "[fused] Updated Fused OS to $(cat "$REPO/VERSION" 2>/dev/null) - restarting the installer"; FUSED_PULLED=1 exec bash "$0" "$@"; }
+  else echo "[fused] Could not download the newest Fused OS (offline?): installing version $(cat "$REPO/VERSION" 2>/dev/null)"; fi
+fi
 PRN=""; KIOSK=0; REMOVE=0; PORT="${PORT:-80}"; MPORT=7125
 while [ $# -gt 0 ]; do case "$1" in
   --printer) PRN="$2"; shift;; --moonraker-port) MPORT="$2"; shift;;
@@ -35,7 +43,7 @@ sudo apt-get install -y python3-venv nginx git >/dev/null
 [ -d "$HOME/fused-guard-env" ] || python3 -m venv "$HOME/fused-guard-env"
 "$HOME/fused-guard-env/bin/pip" install -q --upgrade pip >/dev/null 2>&1 || true
 grep -vE '^\s*(#|$)' "$REPO/guard/requirements.txt" | sed 's/#.*//' | while read -r req; do
-  "$HOME/fused-guard-env/bin/pip" install -q "$req" || say "WARNING: could not install $req (fused-guard retries when it starts)"
+  "$HOME/fused-guard-env/bin/pip" install -q --upgrade "$req" || say "WARNING: could not install $req (fused-guard retries when it starts)"
 done
 
 say "Settings in $DATA"
@@ -74,7 +82,7 @@ Description=Fused OS helper update
 [Service]
 Type=oneshot
 User=$USER
-ExecStart=/bin/sh -c 'git -C $REPO pull --ff-only -q && $HOME/fused-guard-env/bin/pip install -q -r $REPO/guard/requirements.txt; sudo -n systemctl restart fused-guard'
+ExecStart=/bin/sh -c 'git -C $REPO pull --ff-only -q && $HOME/fused-guard-env/bin/pip install -q --upgrade -r $REPO/guard/requirements.txt; sudo -n systemctl restart fused-guard'
 EOF
 sudo tee /etc/systemd/system/fused-helper-update.timer >/dev/null <<EOF
 [Unit]

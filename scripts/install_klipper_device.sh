@@ -25,6 +25,14 @@
 #   FUSED_PYTHON=/path/to/python3 sh install_klipper_device.sh       use this Python for the services
 set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# always install the newest Fused OS: update this copy first, then run the updated installer
+if [ "${FUSED_PULLED:-0}" != 1 ] && [ "${NO_PULL:-0}" != 1 ] && command -v git >/dev/null 2>&1 && [ -d "$REPO/.git" ]; then
+  _old="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+  if git -C "$REPO" pull --ff-only -q 2>/dev/null; then
+    _new="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+    [ "$_old" != "$_new" ] && { echo "[fused] Updated Fused OS to $(cat "$REPO/VERSION" 2>/dev/null) - restarting the installer"; FUSED_PULLED=1 exec sh "$0" "$@"; }
+  else echo "[fused] Could not download the newest Fused OS (offline?): installing version $(cat "$REPO/VERSION" 2>/dev/null)"; fi
+fi
 REPLACE=""; MACROS=1; REMOVE=0; CLOUD=1; TOUCH=0; ROTATE=0
 ETC="${FUSED_ETC:-/etc}"          # tests point this at a scratch folder
 while [ $# -gt 0 ]; do case "$1" in
@@ -163,8 +171,7 @@ if [ "$CLOUD" = 1 ]; then
       mod="$(echo "$req" | sed 's/[<>=].*//')"
       case "$mod" in pillow) mod=PIL;; pynacl) mod=nacl;; esac
       case ", $SKIP," in *", $mod,"*) continue;; esac
-      "$PY" -c "import $mod" >/dev/null 2>&1 && continue
-      "$PY" -m pip install -q --disable-pip-version-check "$req" >/dev/null 2>&1 \
+            "$PY" -m pip install -q --upgrade --disable-pip-version-check "$req" >/dev/null 2>&1 \
         || say "  $req not installed here (fine: a bundled copy is used or that feature stays off)"
     done < "$REPO/guard/requirements.txt"
   else

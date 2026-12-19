@@ -257,6 +257,7 @@ The printer's settings are filled in automatically: Moonraker address, folders, 
 The installer finds `printer_data` and the Fluidd/Mainsail folder by itself. If it can't, set `PRINTER_DATA=/path/to/printer_data`. Use `--replace mainsail` to take Mainsail's place instead of Fluidd's. A Raspberry Pi printer built from scratch uses `scripts/install.sh` (see [New printer](#new-printer-install-step-by-step)).
 
 ### What the installer does
+- **Always the newest version:** it first updates its own copy of Fused OS (`git pull`) and restarts itself on the new version. The Python packages are installed or upgraded to their newest versions. After that, OTA updates keep Fused Guard, Fused Cloud and the dashboard current. Use `NO_PULL=1` to install exactly the copy you have.
 - **Dashboard:** puts Fused OS where Fluidd (or Mainsail) was, through the printer's existing nginx. The old folder is kept as `<folder>.fused-bak`.
 - **Macros:** links the Fused macros into `printer_data/config/fused` and adds `[include fused/fused.cfg]` to `printer.cfg` (backup: `printer.cfg.fused-bak`). Turns on Moonraker's object processing (skip a part works with every slicer) and the print queue. `--no-macros` skips this.
 - **Fused Guard + Fused Cloud service**, for whichever start-up system the printer has:
@@ -288,6 +289,18 @@ On every printer the first page is the Fused OS setup, like HelixScreen's setup:
 
    It also points out config mistakes: `[quad_gantry_level]` on a printer without 4 Z motors, `[z_tilt]` on a single-motor printer, or `z_positions` with the wrong number of lines. When several Z motors have no leveling section, the report includes a `[z_tilt]` / `[quad_gantry_level]` example sized to your bed. Leveling needs a bed probe.
 3. **Before you start** checks, then the self-test and calibration run, and the results are saved in one go (printer.cfg is backed up first).
+
+### Printer pictures and real photos
+The setup page, Settings › This printer, the dashboard and Fused Touch show a picture of the printer. Fused OS picks it from `printer.cfg`; tap the printer's name (*Change*) to choose from 100+ models by maker. The choice is saved on the printer, so every screen and browser shows the same one.
+
+To use **real photos** (your own, or ones whose owner allows sharing; they are published with Fused OS):
+```bash
+pip install rembg onnxruntime pillow
+python3 scripts/add_printer_photo.py --list                                    # printer ids
+python3 scripts/add_printer_photo.py k1c.jpg --id creality_k1c --source "Photo: PHEONIXLOGOS 3D"
+python3 scripts/add_printer_photo.py --dir ~/printer-photos --source "..."     # files named <id>.jpg
+```
+The script removes the background, trims and scales the photo, saves it as WebP and registers it. Sources are listed in `dashboard/printers/PHOTOS.md`. Photos replace the HelixScreen renders for those printers; printers can also be added with `--name` and `--maker`.
 
 ### Helper device: AI for printers whose board is too small
 On a Raspberry Pi (2 GB+), mini PC or old laptop running Debian, Ubuntu or Raspberry Pi OS, on the same network as the printer:
@@ -683,6 +696,12 @@ Fused OS unifies probing, leveling, kinematics, and vibration tuning across the 
 | Input Shaping, Kinematics & TMC Motors (`#motion`) | Resonance Lab & Belt Tension (`#resonance`) |
 |---|---|
 | ![Input Shaper & Motors](docs/images/real-page-motion.png) | ![Resonance Lab](docs/images/real-page-resonance.png) |
+
+## v0.28.1 - Printer picker, still pictures, photo import, always-newest installers
+- **Printer picker:** tap the printer's name on the setup page (or Settings › This printer) to choose its model from a photo grid with maker tabs and search. The choice is saved on the printer (`hardware.json`), so every screen shows the same printer.
+- The setup picture is now a still image: no scan line, dots or floating.
+- **Real photos:** `scripts/add_printer_photo.py` removes the background, trims and registers a printer photo, for one printer or a whole folder; sources go into `dashboard/printers/PHOTOS.md`.
+- **Installers always install the newest Fused OS:** `install_klipper_device.sh`, `install_helper.sh` and `install.sh` update themselves first and upgrade Fused Guard's Python packages. The helper's nightly update upgrades them too.
 
 ## v0.28.0 - One-script install with Fused Cloud, hardware setup, Z motors and leveling
 - **One script installs Fused OS and Fused Cloud on the printer** (`install_klipper_device.sh`): Creality K1/K1C/K2 Plus, Snapmaker U1, Flashforge, QIDI, Sovol, Elegoo and others. It sets up a service for BusyBox (K1), OpenWrt procd (K2) or systemd, and fills in the printer's settings and camera.

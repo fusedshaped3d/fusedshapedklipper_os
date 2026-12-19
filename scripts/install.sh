@@ -8,6 +8,14 @@
 #   install.sh --kiosk                       # also start Fused Touch on the printer's touchscreen
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# always install the newest Fused OS: update this copy first, then run the updated installer
+if [ "${FUSED_PULLED:-0}" != 1 ] && [ "${NO_PULL:-0}" != 1 ] && command -v git >/dev/null 2>&1 && [ -d "$REPO/.git" ]; then
+  _old="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+  if git -C "$REPO" pull --ff-only -q 2>/dev/null; then
+    _new="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+    [ "$_old" != "$_new" ] && { echo "[fused] Updated Fused OS to $(cat "$REPO/VERSION" 2>/dev/null) - restarting the installer"; FUSED_PULLED=1 exec bash "$0" "$@"; }
+  else echo "[fused] Could not download the newest Fused OS (offline?): installing version $(cat "$REPO/VERSION" 2>/dev/null)"; fi
+fi
 CFG="$HOME/printer_data/config"
 PORT="${PORT:-80}"
 TAILSCALE=0; KIOSK=0
@@ -43,7 +51,7 @@ sudo apt-get install -y python3-venv nginx i2c-tools >/dev/null
 "$HOME/fused-guard-env/bin/pip" install -q --upgrade pip >/dev/null 2>&1 || true
 # one at a time: a package that can't build here never blocks the others (fused-guard retries at start)
 grep -vE '^\s*(#|$)' "$REPO/guard/requirements.txt" | sed 's/#.*//' | while read -r req; do
-  "$HOME/fused-guard-env/bin/pip" install -q "$req" || say "WARNING: could not install $req (fused-guard retries when it starts)"
+  "$HOME/fused-guard-env/bin/pip" install -q --upgrade "$req" || say "WARNING: could not install $req (fused-guard retries when it starts)"
 done
 sed "s|%USER%|$USER|; s|%HOME%|$HOME|g" "$REPO/guard/fused-guard.service" | sudo tee /etc/systemd/system/fused-guard.service >/dev/null
 sudo systemctl daemon-reload && sudo systemctl enable --now fused-guard
