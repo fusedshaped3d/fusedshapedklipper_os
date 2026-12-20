@@ -1243,7 +1243,19 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.30.0
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.0
+- **Remote OTA updates with progress (Fused Cloud app).** "Update now" works from anywhere through the relay. The printer runs the update itself, in a safe order: Klipper and other extensions first, then Moonraker (Fused OS waits for it to come back), then Fused OS last.
+  - The app shows a progress bar with a percentage and every part with its old → new version. While services restart it shows "reconnecting".
+  - At the end it shows **✓ Update completed** with the new version. If it fails, it shows why and offers **Retry**.
+  - A push notification arrives even when the app is closed (`update_done` / `update_failed`).
+  - If Fused OS restarts itself during the update, it finishes the job when it starts again. The app also picks up an update that is already running, for example one started from another phone.
+  - A Fused OS folder with local changes (Moonraker's "Repo is dirty") is reset before updating, so it doesn't get stuck.
+  - Printers installed without git (Creality K2 zip installs) update from the GitHub zip the same way.
+  - The update refuses to start while the printer is printing. OS packages ("system") stay on the Updates page.
+- Printers still on older Fused OS fall back to the old update call, with rough progress.
+- New `guard/fused_ota.py` with tests (`tests/test_ota.py`).
+
+### v0.30.0
 - New **Cameras** page (Camera & AI in the menu): every camera Moonraker knows about, side by side. If none is connected, the page shows how to add one.
 - **Full view:** tap any camera (on the Cameras page, the dashboard panel, the Guard page or Fused Touch) to open it full screen. Switch cameras with ◀ ▶, the arrow keys or a swipe. The full-screen button fills the whole display. Close with ✕ or Esc. Closing stops the stream so the Pi isn't decoding it in the background.
 - Fused Touch: the Camera tile opens the full view, and says "Cameras" when more than one is connected.

@@ -79,6 +79,7 @@ RPC = {
     "server.job_queue.post_job": "w", "server.job_queue.delete_job": "w",
     "server.job_queue.start": "w", "server.job_queue.pause": "w",
     "machine.update.full": "w", "machine.services.restart": "w",
+    "fused.update.start": "w", "fused.update.progress": "r",
     "printer.restart": "w", "printer.firmware_restart": "w",
 }
 GCODE_EXACT = {
@@ -118,7 +119,8 @@ STATUS = {"print_stats": None, "virtual_sdcard": ["progress"], "display_status":
 EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finished", "print_error": "Print failed",
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning",
-              "maint_due": "Maintenance due", "first_layer": "First layer checked"}
+              "maint_due": "Maintenance due", "first_layer": "First layer checked",
+              "update_done": "Update completed", "update_failed": "Update failed"}
 
 
 class Store:
@@ -191,6 +193,18 @@ class Link(threading.Thread):
         self.prev_state = None; self.prev_guard = None; self.lan_ip = ""
         self._cam_url = ""; self._cam_ts = 0.0; self._snap_ts = 0.0; self._snap_b64 = ""; self._snap_cache = {}; self.cams = {}
         self._uploads = {}; self._macros_ok = set(); self._macros_ts = 0.0
+        from fused_ota import Ota                 # remote OTA updates from the app (progress + completion)
+        self.ota = Ota(mr, data_dir, os.path.dirname(os.path.dirname(os.path.abspath(__file__))), notify=self._notify_bg)
+
+    def _notify_bg(self, ev):
+        """Send an event to the phones from a worker thread (OTA progress runs outside the event loop)."""
+        if not self.loop:
+            return
+        ev = dict(ev, printer=self.store.d.get("name") or self.store.d["id"], t=int(time.time()))
+        try:
+            asyncio.run_coroutine_threadsafe(self.notify(ev), self.loop)
+        except Exception as e:
+            log.debug("notify: %s", e)
 
     # ------------------------------------------------------------------ dashboard
     def var(self, k, v):
@@ -705,8 +719,11 @@ class Link(threading.Thread):
             if svc not in SERVICES_OK:
                 raise ValueError("service not allowed")
             return self.mr._req("/machine/services/restart?service=" + q(svc), b"{}")
-        if meth == "machine.update.full":
-            return self.mr._req("/machine/update/full", b"{}", timeout=120)
+        if meth in ("fused.update.start", "machine.update.full"):
+            # runs in the background on the printer; the phone follows it with fused.update.progress
+            return self.ota.start()
+        if meth == "fused.update.progress":
+            return self.ota.progress()
         simple_get = {"machine.system_info": "/machine/system_info",
                       "machine.proc_stats": "/machine/proc_stats",
                       "machine.update.status": "/machine/update/status",
@@ -969,12 +986,19 @@ class Link(threading.Thread):
 
     async def main(self):
         self.loop = asyncio.get_running_loop()
-        tasks = [self.watcher(), self.dashboard()]
+        tasks = [self.watcher(), self.dashboard(), self._ota_resume()]
         if self.lan:
             tasks.append(self.lan_server())
         if self.relay:
             tasks.append(self.relay_client())
         await asyncio.gather(*tasks)
+
+    async def _ota_resume(self):
+        await asyncio.sleep(15)                   # let the relay connect so the "completed" push reaches phones
+        try:
+            await asyncio.get_running_loop().run_in_executor(None, self.ota.resume)
+        except Exception as e:
+            log.warning("OTA resume: %s", e)
 
     async def dashboard(self):
         loop = asyncio.get_running_loop()
