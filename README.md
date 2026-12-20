@@ -1276,7 +1276,17 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.34.0
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.0
+- **Automatic config backups with restore.** When the printer is idle, the whole config folder (printer.cfg, macros, Moonraker and Fused settings) is saved as a zip in `config/fused_backups`.
+  - The default is every day, keeping the last 14. You can choose every 12 h, every day, every 2 days, every week or off.
+  - **Back up now** copies are kept too (last 10).
+  - **Restore** saves the current config first ("Before a restore"), puts the backup back and restarts Klipper. It also restarts Moonraker if `moonraker.conf` changed. It refuses during a print.
+  - Symlinks, such as `config/fused` pointing into the Fused OS folder, are left out and never written through, so a restore can't change Fused OS itself. Unsafe paths in a zip are ignored.
+  - Available on the dashboard (System › Backups, with Download), Fused Touch (More › Backups) and the Fused Cloud app (Settings › System & updates).
+  - Commands: `FUSED_BACKUP`, `FUSED_BACKUP RESTORE=<name> CONFIRM=1`, `FUSED_BACKUP DELETE=<name>`, `FUSED_BACKUP EVERY=<hours>`.
+  - New files `klipper/fused_backup.cfg` and `guard/fused_backup.py`, with tests in `tests/test_backup.py`.
+
+### v0.34.0
 - **Reliability pack** `scripts/reliability.sh`: hardware watchdog, zram swap, smaller and less frequent logs, Klipper on its own CPU core with higher priority, file system repair after a power cut, and noatime. It has `--status` and `--remove`, and the uninstaller removes it too.
 - **Camera setup** `scripts/camera_setup.sh`: one command finds a ribbon or USB camera and writes `crowsnest.conf` (camera-streamer at the full-view resolution). It sets Moonraker's `[webcam]` and Fused Guard's camera address. It has `--noir` for pink pictures, `--rotate`, `--status` and `--undo`.
 

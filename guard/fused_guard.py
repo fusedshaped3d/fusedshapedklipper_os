@@ -863,6 +863,11 @@ class Guard:
             SelfUpdate(self.cfg, self.mr, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).start()
         except Exception as e:
             log.warning("self-update not started: %s", e)
+        try:                                   # daily config backups + restore (klipper/fused_backup.cfg)
+            from fused_backup import Backup
+            Backup(self.cfg, self.mr, self.dir).start()
+        except Exception as e:
+            log.warning("backups not started: %s", e)
         try:
             from fused_analysis import Analyzer
             Analyzer(os.path.join(self.dir, "analysis")).start()

@@ -645,7 +645,7 @@ extrude:'M9 3h6v6H9zM7 9h10v4H7zM12 13v3M10 19l2 2 2-2',macro:'M8 6l-5 6 5 6M16 
 edit:'M4 20h4L20 8l-4-4L4 16zM14 6l4 4',up:'M12 19V5M5 12l7-7 7 7',down:'M12 5v14M19 12l-7 7-7-7',swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',eyeoff:'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.3 3.8M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6',
 download:'M12 4v11M7 10l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',copy:'M9 9h11v11H9zM5 15H4V4h11v1',upload:'M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',plus:'M12 5v14M5 12h14',stop:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16h.01'};
 const icon=(k,cls='',ex='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" ${ex}><path d="${P_[k]}"/></svg>`;
-const NAV=[['dashboard','dash','Dashboard'],['tools','tools','Tools'],['webcam','cam','Webcam & Guard'],['cameras','cams','Cameras'],['console','console','Console'],['files','files','G-code files'],['history','history','History'],['objects','objects','Objects'],['recovery','recovery','Recovery'],['updates','updates','Updates'],['machine','machine','Machine'],['setup','settings','Settings']];
+const NAV=[['dashboard','dash','Dashboard'],['tools','tools','Tools'],['webcam','cam','Webcam & Guard'],['cameras','cams','Cameras'],['console','console','Console'],['files','files','G-code files'],['history','history','History'],['objects','objects','Objects'],['recovery','recovery','Recovery'],['updates','updates','Updates'],['backups','download','Backups'],['machine','machine','Machine'],['setup','settings','Settings']];
 $('#nav').innerHTML=NAV.map(([k,i,l])=>`<a href="#${k}" data-i="${k}" title="${l}">${icon(i)}<span>${l}</span><i class="badge" id="nb-${k}" hidden></i></a>`).join('');
 
 /* ---------- printer model ---------- */
@@ -774,6 +774,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  for(const [sn,t,c] of [['stepper_x','tmc2240',1.6],['stepper_y','tmc2240',1.6],['stepper_z','tmc2209',.8],['stepper_z1','tmc2209',.8],['stepper_z2','tmc2209',.8],['stepper_z3','tmc2209',.8],['extruder','tmc2209',.5]]){CS[t+' '+sn]={run_current:c,hold_current:c,stealthchop_threshold:t==='tmc2209'?999999:0,interpolate:true};D[t+' '+sn]={run_current:c,hold_current:c,temperature:t==='tmc2240'?38+Math.random()*4:null,drv_status:{}}}
  for(let i=0;i<N;i++)D['tool T'+i]={gcode_x_offset:i?+((Math.random()-.5)*.16).toFixed(3):0,gcode_y_offset:i?+((Math.random()-.5)*.16).toFixed(3):0,gcode_z_offset:i?+((Math.random()-.5)*.08).toFixed(3):0};
  D['neopixel status_bar'].color_data=[...Array(24)].map(()=>[1,.31,0,0]);
+ D['gcode_macro _FUSED_BACKUP']={request:'',state:'idle',msg:'',every_h:24,keep:14,last:Math.floor(Date.now()/1000)-3600*5,list:[0,1,2,3].map(i=>({name:'auto-2026121'+(9-i)+'-031500.zip',size:50311-i*90,time:Math.floor(Date.now()/1000)-3600*(5+24*i),kind:'auto'}))};
  D['gcode_macro _FUSED_LED']={auto:true,led:'status_bar',count:24,mode:'progress',brightness:1,idle_off:120,idle_leds:['neopixel status_bar','led case_light'],tool_colors:DEF_COL.map(h=>[1,3,5].map(i=>+(parseInt(h.substr(i,2),16)/255).toFixed(3))),last:'',last_n:-1,idle_t:0,lights_off:false,saved:{}};
  /* v0.4 demo state: multi-colour unit, sensors, guard v2, tuning */
  D.mmu={enabled:true,is_homed:true,tool:0,gate:0,last_tool:0,filament:'Loaded',filament_pos:10,action:'Idle',gate_status:[1,1,1,2,1,0,1,-1],gate_material:['PLA','PLA','PLA','PETG','PLA','','PLA','ABS'],gate_color:['ff4f00','f4f4f4','1d1d1f','2f7dff','ffd400','','e0338a','8a5cf6'],gate_spool_id:[3,4,5,6,7,-1,9,10],ttg_map:[0,1,2,3,4,5,6,7],endless_spool:true,endless_spool_groups:[0,1,2,3,4,5,6,7]};
@@ -951,6 +952,11 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   else if(cmd==='PID_CALIBRATE'){later(['// PID calibrating '+p.HEATER+' to '+p.TARGET+'°…','// PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n// The SAVE_CONFIG command will update the printer config file\n// with these parameters and restart the printer.'],1500,()=>{D.configfile.save_config_pending=true;D.configfile.save_config_pending_items[p.HEATER]={control:'pid',pid_kp:'22.865',pid_ki:'1.292',pid_kd:'101.178'}})}
   else if(cmd==='SAVE_CONFIG'){const it=D.configfile.save_config_pending_items;if(it.probe)CS.probe.z_offset=+it.probe.z_offset;if(it.input_shaper)for(const k in it.input_shaper)CS.input_shaper[k]=isNaN(+it.input_shaper[k])?it.input_shaper[k]:+it.input_shaper[k];
    D.configfile.save_config_pending=false;D.configfile.save_config_pending_items={};D.webhooks.state='startup';D.webhooks.state_message='Printer is restarting after SAVE_CONFIG';say('// Saving config and restarting Klipper');setTimeout(()=>{D.webhooks.state='ready';D.webhooks.state_message='Printer is ready';if(D.print_stats.state==='printing')D.print_stats.state='cancelled';emit()},2200)}
+  else if(cmd==='FUSED_BACKUP'){const b=D['gcode_macro _FUSED_BACKUP'];const now=Math.floor(Date.now()/1000),st=new Date().toISOString().slice(0,19).replace(/[-:T]/g,'').replace(/^(\d{8})/,'$1-');
+   if(p.RESTORE!=null){if(+(p.CONFIRM||0)!==1)throw new Error('Add CONFIRM=1 to restore');b.list.unshift({name:'before-'+st+'.zip',size:48213,time:now,kind:'before'});b.state='done';b.msg='Restored '+p.RESTORE+': 2 files changed. Restarting Klipper'}
+   else if(p.DELETE!=null){b.list=b.list.filter(x=>x.name!==p.DELETE);b.state='done';b.msg='Deleted'}
+   else if(p.EVERY!=null){b.every_h=+p.EVERY;b.state='done';b.msg=+p.EVERY?'Automatic backup every '+p.EVERY+' h':'Automatic backup off'}
+   else{b.list.unshift({name:'manual-'+st+'.zip',size:51022,time:now,kind:'manual'});b.state='done';b.msg='Saved manual-'+st+'.zip (38 files)'}}
   else if(cmd==='FUSED_LIGHTS_IDLE'){const lm=D['gcode_macro _FUSED_LED'];if(p.MINUTES!=null){lm.idle_off=Math.round(+p.MINUTES*60);lm.idle_t=0}if(p.LIGHTS!=null){const r=String(p.LIGHTS).replace(/^"|"$/g,'').trim();lm.idle_leds=/^all$/i.test(r)||!r?[]:r.split(',').map(x=>x.trim()).filter(Boolean)}}
   else if(cmd==='_FUSED_LED'){const lm=D['gcode_macro _FUSED_LED'];paint(LEDCOL[(p.STATE||'idle').toLowerCase()]||LEDCOL.idle,lm.brightness)}
   else if(cmd==='FUSED_LIGHTS_ON'){lightsOn();say('// Lights on')}else if(cmd==='FUSED_LIGHTS_OFF'){lightsOff()}
@@ -3762,7 +3768,7 @@ const NAV_GROUPS=[['','',['kiosk','dashboard']],
  ['ai','Camera & AI',['cameras','webcam','sensors']],
  ['cal','Calibration',['calibration','tuning','resonance','motion','heightmap']],
  ['mach','Machine & care',['health','maint','lights','console','machine']],
- ['sys','System',['link','updates','setup']]];
+ ['sys','System',['link','updates','backups','setup']]];
 const NAV_LABEL={preview:'3D preview',printers:'Print farm',heightmap:'Bed mesh',motion:'Input shaper & motors',tuning:'Tuning & test prints',calibration:'Z offset & leveling',setup:'Settings'};
 function paintNav(){const have=new Map(NAV.map(n=>[n[0],n])),used=new Set(),shut=store.get('navShut',{});
  const item=k=>{const n=have.get(k);if(!n)return'';used.add(k);const[,i,l]=n,lab=NAV_LABEL[k]||l;return `<a href="#${k}" data-i="${k}" title="${esc(lab)}">${icon(i)}<span>${esc(lab)}</span><i class="badge" id="nb-${k}" hidden></i></a>`};
@@ -3849,6 +3855,23 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #camfs .cv-nav[hidden]{display:none}
 body.cv-open{overflow:hidden}
 </style>`);
+
+/* ================= Config backups (guard/fused_backup.py, klipper/fused_backup.cfg) ================= */
+const BKK={auto:'Automatic',manual:'Backup now',before:'Before a restore'};
+const bkUrl=n=>S.mode==='live'?api.camUrl('/server/files/config/fused_backups/'+encodeURIComponent(n)):'#';
+PAGES.backups={html:()=>{const b=S.status['gcode_macro _FUSED_BACKUP'];
+ if(!b)return `<h1>Backups</h1><div class="card" style="margin-top:12px"><p>Config backups aren't set up on this printer yet.</p><p class="note">Update Fused OS: it adds <code>fused_backup.cfg</code> to the Fused config pack, then restart Klipper.</p></div>`;
+ const L=b.list||[],ev=+b.every_h||0;
+ return `<div class="row sp"><h1>Backups</h1><div class="btns"><button class="pri" data-act="g" data-g="FUSED_BACKUP">${icon('download')} Back up now</button></div></div>
+ <div class="card" style="margin-top:12px"><div class="row sp" style="flex-wrap:wrap;gap:10px"><div style="min-width:0"><b>Your whole printer config is saved automatically</b><div class="lbl">printer.cfg, macros, Moonraker and Fused settings: a zip in <code>config/fused_backups</code>. Restoring makes a safety copy of the current config first, then restarts Klipper.</div></div>
+  <label class="lbl">Automatic backup<select data-chg="bkevery">${[[0,'Off'],[12,'Every 12 hours'],[24,'Every day'],[48,'Every 2 days'],[168,'Every week']].map(([v,l])=>`<option value="${v}"${ev===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${b.msg?`<p class="note" style="margin-top:8px;color:${b.state==='error'?'var(--er,#ef5350)':'inherit'}">${b.state==='working'?'⏳ ':b.state==='error'?'⚠ ':'✓ '}${esc(b.msg)}</p>`:''}</div>
+ <div class="card"><h3>${L.length} backup${L.length===1?'':'s'}</h3>${L.length?`<table class="ftable" style="margin-top:8px"><tbody>${L.map(x=>`<tr><td><b>${esc(new Date(x.time*1000).toLocaleString())}</b><div class="lbl">${esc(BKK[x.kind]||x.kind)} · ${(x.size/1024).toFixed(0)} KB</div></td>
+  <td class="num" style="white-space:nowrap"><a href="${esc(bkUrl(x.name))}" download="${esc(x.name)}"><button class="mini">${icon('download')} Download</button></a> <button class="mini" data-act="bkrestore" data-n="${esc(x.name)}">${icon('refresh')} Restore</button> <button class="mini" data-act="bkdel" data-n="${esc(x.name)}" aria-label="Delete">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">No backups yet. The first automatic one is made within a minute of an idle printer, or press Back up now.</p>'}</div>`},
+ live(){const b=S.status['gcode_macro _FUSED_BACKUP'];const k=b?JSON.stringify([b.msg,b.state,(b.list||[]).length,b.every_h]):'';if(k!==PAGES.backups._k){PAGES.backups._k=k;if(PAGES.backups._k0!==undefined)render();PAGES.backups._k0=k}}};
+Object.assign(A,{bkrestore:async b=>{if(busyPrint())return toast('Not during a print','err');const n=b.dataset.n;if(!await ask('Restore this backup?','Your current config is saved first ("Before a restore"), then '+n+' is put back and Klipper restarts.','Restore',true))return;G('FUSED_BACKUP RESTORE="'+n+'" CONFIRM=1').then(()=>toast('Restoring…','ok'))},
+ bkdel:async b=>{const n=b.dataset.n;if(!await ask('Delete this backup?',n,'Delete',true))return;G('FUSED_BACKUP DELETE="'+n+'"')}});
+Object.assign(CH,{bkevery:e=>G('FUSED_BACKUP EVERY='+e.value)});
 
 /* ================= Camera self-healing (dashboard and Fused Touch): a dropped stream reconnects by itself ================= */
 const CW=new WeakMap();
@@ -4525,6 +4548,7 @@ function ftMore(){if(FT.sub)return ftSub();const c=ftCaps(),g=S.status['gcode_ma
   ${row('Full Fused OS','dash','full','Every page, for setup and advanced use')}
   ${row('Hardware','settings','sub','Which fan, heater, sensor and light is which','data-s="hw"')}
   ${row('Setup','check','wzopen','Run the first-time setup again')}
+  ${S.status['gcode_macro _FUSED_BACKUP']?row('Backups','download','sub',(()=>{const L=S.status['gcode_macro _FUSED_BACKUP'].list||[];return L.length?'Last: '+new Date(L[0].time*1000).toLocaleString()+' · '+L.length+' saved':'Save and restore the printer config'})(),'data-s="backups"'):''}
   ${row('Restart firmware','refresh','fwrestart','After an error or a config change')}
  </div><div class="ft-card"><h3>Screen</h3>
   <div class="ft-mu">Size of everything</div><div class="ft-step ft-seg4">${[[.85,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'X-Large']].map(([v,t])=>`<button class="ft-btn ${Math.abs(sc-v)<.01?'on':''}" data-t="scale" data-val="${v}">${t}</button>`).join('')}</div>
@@ -4562,6 +4586,7 @@ async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=
  else if(a==='reprint'){const f=ftJob().fn.replace(/^fused_range\//,'');G('SDCARD_RESET_FILE').catch(()=>{});prePrint(f)}
  else if(a==='cancel'){if(await ask('Stop the print?','The print is cancelled and cannot be resumed.','Stop print',true))G('CANCEL_PRINT').catch(()=>{})}
  else if(a==='estop'){if(await ask('Emergency stop?','Everything stops at once: motors and heaters. Klipper has to be restarted after.','Emergency stop',true))api.rpc('printer.emergency_stop').catch(()=>G('M112').catch(()=>{}))}
+ else if(a==='bkrestore'){const n=t.dataset.n;if(['printing','paused'].includes(S.status.print_stats?.state))return toast('Not during a print','err');if(await ask('Restore this backup?','Your current config is saved first, then this backup is put back and Klipper restarts.','Restore'))G('FUSED_BACKUP RESTORE="'+n+'" CONFIRM=1').then(()=>toast('Restoring…','ok')).catch(()=>{})}
  else if(a==='fwrestart'){if(await ask('Restart the firmware?','Klipper restarts. A running print is lost.','Restart'))api.rpc('printer.firmware_restart').catch(e=>toast(e.message,'err'))}
  else if(a==='lock'){FT.locked=true}
  else if(a==='guard'){const g=S.status['gcode_macro _FUSED_GUARD'];G(`SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=enabled VALUE=${g&&g.enabled===false?'True':'False'}`).catch(()=>{})}
@@ -4657,6 +4682,11 @@ function ftSub(){const k=FT.sub,back=`<button class="ft-btn" data-t="sub" data-s
    <div class="ft-step" style="grid-template-columns:repeat(3,1fr);margin-top:calc(var(--u)*1)">${IDLE_OPTS.map(([v,l])=>`<button class="ft-btn ${io===v?'on':''}" data-t="g" data-g="FUSED_LIGHTS_IDLE MINUTES=${v/60}">${l}</button>`).join('')}</div>
    <p class="ft-mu" style="margin-top:calc(var(--u)*1)">${(m.idle_leds||[]).length?'Turns off: '+esc((m.idle_leds||[]).map(x=>x.split(' ').slice(1).join(' ')).join(', ')):'Turns off every light on the printer.'} Choose which lights on Full Fused OS › Lights.</p>
    <div class="ft-step" style="grid-template-columns:1fr 1fr;margin-top:calc(var(--u)*1)"><button class="ft-btn" data-t="g" data-g="FUSED_LIGHTS_ON">${icon('light')} Lights on</button><button class="ft-btn" data-t="g" data-g="FUSED_LIGHTS_OFF">Lights off now</button></div></div>`}
+ if(k==='backups'){const b=S.status['gcode_macro _FUSED_BACKUP']||{},L=(b.list||[]).slice(0,6),K={auto:'Automatic',manual:'Backup now',before:'Before a restore'};
+  return back+`<div class="ft-card"><h3>Backups</h3><p class="ft-mu">The whole printer config is saved ${+b.every_h?'every '+(+b.every_h>=24?(+b.every_h/24)+' day'+(+b.every_h>24?'s':''):b.every_h+' h'):'only when you ask'}. Restore saves the current config first, then restarts Klipper.</p>
+   <button class="ft-btn on" style="width:100%;margin-top:calc(var(--u)*.8)" data-t="g" data-g="FUSED_BACKUP">${icon('download')} Back up now</button>
+   ${b.msg?`<p class="ft-mu" style="margin-top:calc(var(--u)*.6)">${esc(b.msg)}</p>`:''}</div>
+   <div class="ft-list">${L.map(x=>`<button class="ft-li" data-t="bkrestore" data-n="${esc(x.name)}">${icon('refresh')}<span>${esc(new Date(x.time*1000).toLocaleString())}<small>${esc(K[x.kind]||x.kind)} · ${(x.size/1024).toFixed(0)} KB · tap to restore</small></span>›</button>`).join('')||'<p class="ft-mu">No backups yet.</p>'}</div>`}
  if(k==='spools')return back+ftSpoolPage();
  if(k==='spnew')return ftSpoolWiz();
  if(k==='hist')return back+ftHist();
