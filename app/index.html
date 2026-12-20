@@ -756,7 +756,9 @@ const conns={};let rid=0;const waits={};const DEFAULT_RELAY='wss://fused-relay.p
 const ROUTE={};const lanOk=p=>!!(p.l&&location.protocol==='http:');
 /* relay health: shown on the printer's Connection card, so "Connecting" away from home can be told apart */
 async function relayHealth(url){try{const r=await fetch((url||DEFAULT_RELAY).replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/+$/,'')+'/health',{cache:'no-store'});const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(x){}
- S.relayH=j&&j.ok!==undefined?j:r.ok?{ok:true,printers_online:'?',old:true}:{ok:false,err:'relay error '+r.status+(/exceeded|limit/i.test(tx)?' (daily free limit used up)':'')}}catch(e){S.relayH={ok:false,err:navigator.onLine?'no answer':'phone is offline'}}paint();return S.relayH}
+ S.relayH=j&&j.ok!==undefined?j:r.ok?{ok:true,printers_online:'?',old:true}:{ok:false,err:'relay error '+r.status+(/exceeded|limit/i.test(tx)?' (daily free limit used up)':'')}}catch(e){/* an older relay doesn't allow the app to read /health (CORS): still tell "up" from "down" */
+  try{await fetch((url||DEFAULT_RELAY).replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/+$/,'')+'/',{mode:'no-cors',cache:'no-store'});S.relayH={ok:true,printers_online:'?',old:true}}
+  catch(x){const live=Object.values(conns).some(c=>c.mode==='relay'&&c.ready);S.relayH=live?{ok:true,printers_online:'?',old:true}:{ok:false,err:navigator.onLine?'no answer':'phone is offline'}}}paint();return S.relayH}
 setTimeout(()=>relayHealth(),4000);setInterval(()=>{if(!document.hidden)relayHealth()},120000);
 function endpoint(p){const relay={url:p.r||DEFAULT_RELAY,mode:'relay'};if(lanOk(p)&&ROUTE[p.id]!=='relay')return {url:'ws://'+p.l,mode:'lan'};return relay}
 function connLog(pid,t){const L=(S.connLog=S.connLog||{})[pid]=(S.connLog[pid]||[]);L.unshift({t:Date.now(),m:t});if(L.length>12)L.length=12}
