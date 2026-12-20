@@ -61,11 +61,15 @@ async def main():
             bin_frames = any(st.get("bin") for st in L.cams.values())
             ok(bin_frames, "frames sent as encrypted bytes (smaller)")
             # home again
-            await pg.evaluate("(()=>{const p=printers[0];p.l=p._l})()"); await pg.evaluate("routeCheck()"); await pg.wait_for_timeout(5000)
+            await pg.evaluate("(()=>{const p=printers[0];p.l=p._l})()"); await pg.evaluate("routeCheck()"); await pg.wait_for_timeout(3000); await pg.evaluate("routeCheck()"); await pg.wait_for_timeout(5000)
             r3 = await pg.evaluate("(()=>{const p=printers[0];return {mode:conn(p).mode,ready:conn(p).ready}})()")
             ok(r3['mode'] == 'lan' and r3['ready'], "back on Wi-Fi: direct link again (%s)" % r3)
             mr.gcode("M104 S201"); await pg.wait_for_timeout(3000)
             ok(await pg.evaluate("(((S.status[printers[0].id]||{}).extruder)||{}).target") == 201, "live status on the direct link again")
+            # a healthy Wi-Fi link is kept even if one check fails (no flapping)
+            await pg.evaluate("window._lp=lanProbe;lanProbe=async()=>false;0"); await pg.evaluate("routeCheck()"); await pg.wait_for_timeout(1500)
+            ok(await pg.evaluate("conn(printers[0]).mode") == 'lan', "one failed check does not drop a working Wi-Fi link (no flap)")
+            await pg.evaluate("lanProbe=window._lp;0")
             ok(not errs, "no page errors %s" % errs[:2])
             await b.close()
     finally:

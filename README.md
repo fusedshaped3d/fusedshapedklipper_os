@@ -1276,7 +1276,12 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.36.0
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.36.1
+- **App no longer disconnects and reconnects by itself.** The Wi-Fi/relay check every 45 s switched paths after a single slow answer, then switched back on the next check. Each switch reconnected and restarted the camera.
+  - Now a working connection is never dropped because of one check. The app moves to the relay only when the Wi-Fi link has really stopped, and back to Wi-Fi after two good checks in a row.
+- The printer's Connection card in the app lists **recent connection events** with the time and the reason: Wi-Fi/relay switches, closed connections, the printer going offline on the relay. That makes any remaining drops easy to trace.
+
+### v0.36.0
 - **Faster camera in the Fused Cloud app away from home.**
   - **Smaller frames:** the picture is encrypted as bytes instead of being wrapped in JSON and base64 twice, so each frame is about 25 % smaller. Older apps still get the old format.
   - **Less work per frame:** the printer computes each phone's encryption key once instead of for every frame.

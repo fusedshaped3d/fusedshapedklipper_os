@@ -759,13 +759,20 @@ async function relayHealth(url){try{const r=await fetch((url||DEFAULT_RELAY).rep
  S.relayH=j&&j.ok!==undefined?j:r.ok?{ok:true,printers_online:'?',old:true}:{ok:false,err:'relay error '+r.status+(/exceeded|limit/i.test(tx)?' (daily free limit used up)':'')}}catch(e){S.relayH={ok:false,err:navigator.onLine?'no answer':'phone is offline'}}paint();return S.relayH}
 setTimeout(()=>relayHealth(),4000);setInterval(()=>{if(!document.hidden)relayHealth()},120000);
 function endpoint(p){const relay={url:p.r||DEFAULT_RELAY,mode:'relay'};if(lanOk(p)&&ROUTE[p.id]!=='relay')return {url:'ws://'+p.l,mode:'lan'};return relay}
-function routeTo(p,r){if(ROUTE[p.id]===r)return;ROUTE[p.id]=r;S.route=S.route||{};S.route[p.id]=r;
+function connLog(pid,t){const L=(S.connLog=S.connLog||{})[pid]=(S.connLog[pid]||[]);L.unshift({t:Date.now(),m:t});if(L.length>12)L.length=12}
+function routeTo(p,r){if(ROUTE[p.id]===r)return;connLog(p.id,r==='relay'?'switched to the cloud relay (home Wi-Fi not reachable)':'switched to home Wi-Fi (direct)');ROUTE[p.id]=r;S.route=S.route||{};S.route[p.id]=r;
  const c=conn(p);if(!c)return;if(!c.ws&&!c.ready)c.reconnect();const re=()=>{op(p,{op:'watch',on:true});if(S.cam&&S.cam[p.id]){try{camStop(p.id)}catch(e){}delete S.cam[p.id]}if(S.cur===p.id&&S.view==='printer'){try{snapLoop()}catch(e){}}};
  if(c.ready)re();else{const w=setInterval(()=>{if(c.ready){clearInterval(w);re()}},250);setTimeout(()=>clearInterval(w),20000)}paint()}
 /* try the Wi-Fi link quickly; a reply within 2.5 s means we are on the printer's network */
 function lanProbe(p){return new Promise(r=>{if(!lanOk(p))return r(false);let ws,done=false;const end=v=>{if(done)return;done=true;try{ws&&ws.close()}catch(e){}r(v)};
  try{ws=new WebSocket('ws://'+p.l)}catch(e){return end(false)}ws.onmessage=e=>{try{if(JSON.parse(e.data).t==='challenge')end(true)}catch(x){}};ws.onerror=()=>end(false);ws.onclose=()=>end(false);setTimeout(()=>end(false),2500)})}
-async function routeCheck(){for(const p of printers){if(p.demo||!lanOk(p))continue;const on=await lanProbe(p);routeTo(p,on?'lan':'relay')}}
+/* switch only for a real reason: a working connection is never dropped because one check was slow
+   (one slow answer used to flip Wi-Fi -> relay -> Wi-Fi every 45 s: "disconnecting and connecting") */
+const healthy=c=>!!(c&&c.ready&&c.ws&&c.ws.readyState===1&&Date.now()-c.lastRx<15000);
+async function routeCheck(){for(const p of printers){if(p.demo||!lanOk(p))continue;const cur=ROUTE[p.id]==='relay'?'relay':'lan',c=conn(p);
+  if(cur==='lan'){if(healthy(c))continue;const on=await lanProbe(p);if(!on&&!healthy(conn(p)))routeTo(p,'relay');continue}
+  const on=await lanProbe(p);S.lanOk=S.lanOk||{};S.lanOk[p.id]=on?(S.lanOk[p.id]||0)+1:0;
+  if(S.lanOk[p.id]>=2)routeTo(p,'lan')}}                 /* back on home Wi-Fi: two good checks in a row */
 setInterval(()=>{if(!document.hidden)routeCheck()},45000);addEventListener('online',()=>setTimeout(routeCheck,1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)routeCheck()});
 try{if(navigator.connection)navigator.connection.addEventListener('change',()=>setTimeout(routeCheck,1500))}catch(e){}
@@ -774,10 +781,10 @@ function conn(p){if(p.demo)return null;const ep=endpoint(p);if(!ep)return null;c
   ws.onmessage=e=>{c.lastRx=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
    if(m.t==='challenge'){ws.send(JSON.stringify({t:'hello',role:'phone',key:PK,sig:b64e(nacl.sign.detached(enc.encode(m.nonce),SK))}));if(c.mode==='lan')c.lanId=m.id;return}
    if(m.t==='ready'){c.ready=true;c.retry=500;c.q.splice(0).forEach(x=>ws.send(x));onReady(c);return}
-   if(m.t==='presence'){const was=S.online[m.printer]===false;S.online[m.printer]=m.online;if(m.online){(S.seen=S.seen||{})[m.printer]=Date.now();if(was){const q=printers.find(x=>x.id===m.printer);if(S.cam&&S.cam[m.printer])S.cam[m.printer]={};if(q){op(q,{op:'watch',on:true});S.objs[m.printer]=null;if(S.cur===m.printer)loadExtras(q)}toast((q&&q.n||'Printer')+' is back online')}}paint();return}
+   if(m.t==='presence'){const was=S.online[m.printer]===false;if(S.online[m.printer]!==m.online)connLog(m.printer,m.online?'printer online on the relay':'printer went offline on the relay (printer lost its internet link)');S.online[m.printer]=m.online;if(m.online){(S.seen=S.seen||{})[m.printer]=Date.now();if(was){const q=printers.find(x=>x.id===m.printer);if(S.cam&&S.cam[m.printer])S.cam[m.printer]={};if(q){op(q,{op:'watch',on:true});S.objs[m.printer]=null;if(S.cur===m.printer)loadExtras(q)}toast((q&&q.n||'Printer')+' is back online')}}paint();return}
    if(m.t==='error'){onErr(m.printer||c.lanId,m.code);return}
    const pid=m.t==='from'?m.printer:c.lanId,body=m.t==='from'?m.body:m;onBody(pid,body)};
-  ws.onclose=()=>{const was=c.ready;c.ready=false;c.ws=null;if(c.mode==='lan'){const ps=printers.filter(p=>!p.demo&&lanOk(p)&&endpoint(p).url===c.url);if(ps.length){for(const p of ps)routeTo(p,'relay');return}}for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
+  ws.onclose=ev=>{const was=c.ready;c.ready=false;c.ws=null;if(was)for(const p of printers)if(conn(p)===c)connLog(p.id,'connection to '+(c.mode==='lan'?'printer (Wi-Fi)':'relay')+' closed'+(ev&&ev.code?' ('+ev.code+')':''));if(c.mode==='lan'){const ps=printers.filter(p=>!p.demo&&lanOk(p)&&endpoint(p).url===c.url);if(ps.length){for(const p of ps)routeTo(p,'relay');return}}for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
  const later=()=>{if(c.paused){const w=setInterval(()=>{if(!c.paused){clearInterval(w);go()}},300);return}clearTimeout(c.rt);c.rt=setTimeout(go,c.retry);c.retry=Math.min(c.retry*2,15000)};c.reconnect=()=>{c.retry=300;try{c.ws&&c.ws.close()}catch(e){}go()};go();return c}
 setInterval(()=>{if(document.hidden)return;const now=Date.now();for(const c of Object.values(conns)){if(!c.ready||!c.ws||c.ws.readyState!==1)continue;if(now-c.lastRx>35000){c.reconnect();continue}if(c.mode==='relay'){const mine=printers.filter(p=>conn(p)===c);if(mine.length)c.ws.send(JSON.stringify({t:'presence',printers:mine.map(p=>p.id)}))}else{const p=printers.find(x=>conn(x)===c);if(p)op(p,{op:'ping'})}}},15000);
 addEventListener('online',()=>{for(const c of Object.values(conns))if(!c.ready)c.reconnect()});
@@ -1653,7 +1660,7 @@ function aboutCards(p){const id=p.id,A=ABOUT[id];if(!A||(!A.d&&!A.err&&!A.loadin
  const loading=A&&A.loading&&!A.d?'<p class="lbl" style="margin:6px 0 0">Loading details from the printer…</p>':'';
  return `<div class="card"><div class="row sp"><b>Identity</b><span class="pill ${off(id)?'':'ok'}">${off(id)?'Offline':'Online'}</span></div>
   ${row('Name',d.name||p.n||'')}${row('Printer ID',d.printer_id||p.id,true)}${row('Host name',pi.hostname||'')}${row('Local address',d.lan||(c&&c.info&&c.info.lan_ip)||'',true)}</div>
- <div class="card"><b>Connection</b>${row('Connected',mode)}${row('Relay',d.relay||(ep.mode==='relay'?ep.url:''),true)}${row('Relay status',S.relayH?(S.relayH.ok?(S.relayH.old?'Up (redeploy the relay to see printer count)':'Up · '+S.relayH.printers_online+' printers online')+' · this printer: '+(S.online[p.id]?'connected':'NOT connected'):'Not reachable: '+S.relayH.err):'Checking…')}${row('This phone',viewer?'Watch only':'Owner (full control)')}${row('Phones paired',d.max_phones?d.phones+' of '+d.max_phones:'')}
+ <div class="card"><b>Connection</b>${row('Connected',mode)}${row('Relay',d.relay||(ep.mode==='relay'?ep.url:''),true)}${row('Relay status',S.relayH?(S.relayH.ok?(S.relayH.old?'Up (redeploy the relay to see printer count)':'Up · '+S.relayH.printers_online+' printers online')+' · this printer: '+(S.online[p.id]?'connected':'NOT connected'):'Not reachable: '+S.relayH.err):'Checking…')}${(S.connLog||{})[p.id]&&S.connLog[p.id].length?`<div class="lbl" style="margin-top:8px"><b>Recent connection events</b>${S.connLog[p.id].slice(0,8).map(e=>`<div>${new Date(e.t).toLocaleTimeString()} · ${esc(e.m)}</div>`).join('')}</div>`:''}${row('This phone',viewer?'Watch only':'Owner (full control)')}${row('Phones paired',d.max_phones?d.phones+' of '+d.max_phones:'')}
   <p class="lbl" style="margin:8px 0 0;font-size:12px">Encrypted end to end. The owner can make other phones watch-only in Fused OS → Connect phone.</p></div>
  <div class="card"><b>Machine</b>${row('Type',kin)}${row('Build volume',vol)}${row('Max speed',d.max_velocity?Math.round(d.max_velocity)+' mm/s':'')}${row('Max acceleration',d.max_accel?Math.round(d.max_accel)+' mm/s²':'')}${row('Cameras',d.cameras!=null?String(d.cameras):'')}${row('Klipper parts',d.objects!=null?String(d.objects):'')}
   ${(d.mcus||[]).map(m=>row(m.name==='mcu'?'Main board':'Board · '+m.name.replace(/^mcu /,''),[m.chip,m.version].filter(Boolean).join(' · ')||'–')).join('')}</div>
