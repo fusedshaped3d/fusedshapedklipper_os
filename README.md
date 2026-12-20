@@ -320,6 +320,39 @@ Remove with `sh ~/fused-os/scripts/uninstall.sh` (see [Uninstall](#uninstall-rem
 - **Fused Touch on Creality's or Snapmaker's own built-in screen.** These screens are driven by small native programs, not a browser. The printer keeps its own screen; use the dashboard, the app, or Fused Touch on a phone or tablet (`http://<printer-ip>:4408/?touch=1`).
 - **Power-loss recovery** depends on the printer's Klipper and board. It works when the Fused macros load; otherwise Creality's own power-loss feature stays as it was.
 
+## Camera setup (one command)
+
+Finds your camera and sets up crowsnest, Moonraker's webcam, and Fused Guard's camera address. It then restarts them:
+```sh
+~/fused-os/scripts/camera_setup.sh                # detect and set up
+~/fused-os/scripts/camera_setup.sh --noir         # picture pink/purple: NoIR or wide-angle ribbon camera
+~/fused-os/scripts/camera_setup.sh --rotate 180   # upside down
+~/fused-os/scripts/camera_setup.sh --status       # what was found and how it is set up
+~/fused-os/scripts/camera_setup.sh --undo         # put crowsnest.conf back
+```
+- A ribbon camera uses crowsnest's camera-streamer at the sensor's full-view resolution (IMX219: 1640×1232, so a 130° lens isn't cropped).
+- A USB webcam uses ustreamer.
+- Both run at 15 fps at most. The old `crowsnest.conf` is kept as `crowsnest.conf.fused-bak`.
+
+## Reliability pack (Raspberry Pi)
+
+One command makes the printer's Pi sturdier:
+```sh
+~/fused-os/scripts/reliability.sh            # turn on, then: sudo reboot
+~/fused-os/scripts/reliability.sh --status   # what is on
+~/fused-os/scripts/reliability.sh --remove   # undo everything
+```
+| Part | What it does |
+|---|---|
+| watchdog | The Pi's hardware watchdog reboots it by itself if it ever freezes |
+| zram | Compressed swap in RAM instead of a swap file on the SD card: less wear |
+| logs | System logs limited to 64 MB and written every 5 minutes |
+| cpu | Klipper gets its own CPU core and higher priority; camera, AI and web use the other cores (4-core boards) |
+| fsck | The file system repairs itself at boot after a power cut |
+| noatime | Reading a file no longer writes to the SD card |
+
+Skip a part with `NO_WATCHDOG=1`, `NO_ZRAM=1`, `NO_LOGS=1`, `NO_CPU=1`, `NO_FSCK=1` or `NO_NOATIME=1`. A fully read-only system is not used on purpose, because Klipper and Fused OS must be able to save your settings.
+
 ## Uninstall: remove Fused OS from any printer
 One script removes everything Fused OS added, on every kind of machine. Fluidd/Mainsail come back at the same address, and Klipper keeps working with your own `printer.cfg` (calibration values Klipper saved stay).
 
@@ -1243,7 +1276,11 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.33.2
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.34.0
+- **Reliability pack** `scripts/reliability.sh`: hardware watchdog, zram swap, smaller and less frequent logs, Klipper on its own CPU core with higher priority, file system repair after a power cut, and noatime. It has `--status` and `--remove`, and the uninstaller removes it too.
+- **Camera setup** `scripts/camera_setup.sh`: one command finds a ribbon or USB camera and writes `crowsnest.conf` (camera-streamer at the full-view resolution). It sets Moonraker's `[webcam]` and Fused Guard's camera address. It has `--noir` for pink pictures, `--rotate`, `--status` and `--undo`.
+
+### v0.33.2
 - Camera fix: when the app stopped and immediately restarted the camera (Retry, a quality change, a network switch), the printer could reuse the stopped stream and send nothing. The app then fell back to slow single pictures. Now a fresh stream starts every time.
 
 ### v0.33.1

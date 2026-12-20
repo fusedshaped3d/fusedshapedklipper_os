@@ -56,6 +56,8 @@ for f in systemd/system/fused-guard.service systemd/system/fused-touch.service s
   [ -e "$ETC/$f" ] && { $SUDO rm -f "$ETC/$f"; say "Removed $ETC/$f"; }
 done
 $SUDO rm -f /usr/local/bin/fused-touch-session 2>/dev/null
+$SUDO rm -f /usr/local/bin/fused-touch-fix /etc/systemd/system/fused-touch-fix.service 2>/dev/null
+[ "$LIVE" = 1 ] && [ -x "$(dirname "$0")/reliability.sh" ] && ls /etc/systemd/system.conf.d/fused-watchdog.conf >/dev/null 2>&1 && "$(dirname "$0")/reliability.sh" --remove >/dev/null 2>&1 || true
 [ "$LIVE" = 1 ] && command -v systemctl >/dev/null 2>&1 && $SUDO systemctl daemon-reload >/dev/null 2>&1 || true
 [ "$LIVE" = 1 ] && [ -d /run/systemd/system ] && $SUDO systemctl enable getty@tty1.service >/dev/null 2>&1 || true   # Fused Touch hid the login prompt
 
