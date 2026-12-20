@@ -18,6 +18,9 @@ export default {
     }
     const url = new URL(req.url);
     if (url.pathname.startsWith("/auth/")) return env.HUB.get(env.HUB.idFromName("auth")).fetch(req);
+    if (url.pathname === "/health") {                      // is the relay up, and how busy: for the app and for you
+      return env.HUB.get(env.HUB.idFromName("hub-" + (env.SHARD || "0"))).fetch(req);
+    }
     if (url.pathname === "/firebase-config.js") {           // FusedCloud accounts: Firebase web settings from the FIREBASE_WEB_CONFIG secret
       let cfg = "null";
       try { if (env.FIREBASE_WEB_CONFIG) cfg = JSON.stringify(JSON.parse(env.FIREBASE_WEB_CONFIG)); } catch (e) {}
@@ -57,6 +60,11 @@ export class Hub {
     this.sql.exec("create table if not exists tokens(dev text primary key, token text, seen integer)");
     this.pairing = new Map(); // dev -> [printer id, time]
     this.rate = new Map();    // ws -> {tokens, t}
+    // routing tables in memory: every camera frame used to read the database and scan every socket.
+    // Rebuilt from the sockets' attachments after the object wakes from hibernation.
+    this.aclC = new Map();    // printer id -> [phone keys]
+    this.pws = null;          // printer id -> ws
+    this.dws = null;          // phone key -> Set(ws)
   }
 
   // ---------------------------------------------------------- registry
@@ -65,8 +73,29 @@ export class Hub {
     return r[0] || null;
   }
   acl(pid) {
+    const c = this.aclC.get(pid);
+    if (c) return c;
     const r = this.row(pid);
-    try { return r && r.acl ? JSON.parse(r.acl) : []; } catch (e) { return []; }
+    let a = [];
+    try { a = r && r.acl ? JSON.parse(r.acl) : []; } catch (e) {}
+    this.aclC.set(pid, a);
+    return a;
+  }
+  index() {
+    if (this.pws) return;
+    this.pws = new Map(); this.dws = new Map();
+    for (const w of this.state.getWebSockets()) this.track(w);
+  }
+  track(w) {
+    const a = w.deserializeAttachment() || {};
+    if (a.role === "printer") this.pws.set(a.id, w);
+    else if (a.role === "phone") { if (!this.dws.has(a.key)) this.dws.set(a.key, new Set()); this.dws.get(a.key).add(w); }
+  }
+  untrack(w) {
+    if (!this.pws) return;
+    const a = w.deserializeAttachment() || {};
+    if (a.role === "printer" && this.pws.get(a.id) === w) this.pws.delete(a.id);
+    else if (a.role === "phone" && this.dws.has(a.key)) { this.dws.get(a.key).delete(w); if (!this.dws.get(a.key).size) this.dws.delete(a.key); }
   }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) {} }
   ok(ws) {
@@ -82,6 +111,11 @@ export class Hub {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/auth/")) return this.auth(req, url);
+    if (url.pathname === "/health") {
+      this.index();
+      return new Response(JSON.stringify({ ok: true, printers_online: this.pws.size, phones_online: this.dws.size, time: Date.now() }),
+        { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
+    }
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const nonce = b64e(crypto.getRandomValues(new Uint8Array(24)));
@@ -110,31 +144,27 @@ export class Hub {
       if (!r) this.sql.exec("insert into printers values(?,?,?,?)", pid, key, "[]", Math.floor(Date.now() / 1000));
       else this.sql.exec("update printers set seen=? where id=?", Math.floor(Date.now() / 1000), pid);
       const old = this.printer(pid);
-      if (old && old !== ws) try { old.close(4000, "replaced"); } catch (e) {}
+      if (old && old !== ws) { this.untrack(old); try { old.close(4000, "replaced"); } catch (e) {} }
       ws.serializeAttachment({ stage: "ok", role: "printer", id: pid });
+      this.index(); this.track(ws);
       this.send(ws, { t: "ready" });
       for (const d of this.acl(pid)) for (const p of this.phones(d)) this.send(p, { t: "presence", printer: pid, online: true });
     } else {
       ws.serializeAttachment({ stage: "ok", role: "phone", key });
+      this.index(); this.track(ws);
       this.send(ws, { t: "ready" });
     }
   }
 
   // sockets keep their role in the attachment (survives hibernation); one hub scans them
-  printer(pid) {
-    for (const w of this.state.getWebSockets()) { const a = w.deserializeAttachment(); if (a && a.role === "printer" && a.id === pid) return w; }
-    return null;
-  }
-  phones(dev) {
-    const out = [];
-    for (const w of this.state.getWebSockets()) { const a = w.deserializeAttachment(); if (a && a.role === "phone" && a.key === dev) out.push(w); }
-    return out;
-  }
+  printer(pid) { this.index(); return this.pws.get(pid) || null; }
+  phones(dev) { this.index(); const s = this.dws.get(dev); return s ? [...s] : []; }
 
   async fromPrinter(ws, pid, m) {
     if (m.t === "acl") {
       const devs = (m.devs || []).map(String).slice(0, MAX_DEVICES);
       this.sql.exec("update printers set acl=? where id=?", JSON.stringify(devs), pid);
+      this.aclC.set(pid, devs);
     } else if (m.t === "send") {
       const to = String(m.to || ""), pend = this.pairing.get(to);
       if (this.acl(pid).includes(to) || (pend && pend[0] === pid && Date.now() - pend[1] < 120000)) {
@@ -169,6 +199,7 @@ export class Hub {
   async webSocketError(ws) { this.closed(ws); }
   closed(ws) {
     this.rate.delete(ws);
+    this.untrack(ws);
     const a = ws.deserializeAttachment() || {};
     if (a.role === "printer" && !this.printer(a.id))
       for (const d of this.acl(a.id)) for (const p of this.phones(d)) this.send(p, { t: "presence", printer: a.id, online: false });

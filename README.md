@@ -1243,7 +1243,13 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.33.0
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.33.1
+- **Faster relay.** The Cloudflare relay keeps its routing in memory: who is paired with which printer, and where each printer and phone is connected. Before, every message (each camera frame) read the database and scanned every open connection. The tables are rebuilt automatically after the relay wakes from sleep.
+- **Relay health check:** `https://<your relay>/health` answers `{ok, printers_online, phones_online}`, on both the Cloudflare and the self-hosted Python relay. The app shows it on each printer's Connection card ("Relay status"), so "Connecting" away from home can be told apart from a relay that is down.
+- **Deploy the relay change:** `cd relay/cloudflare && npx wrangler deploy`.
+- New test `tests/relay_hub_test.mjs` (Node 22). It covers routing, refusing unpaired phones, rebuilding after hibernation, a reconnecting printer and the health endpoint.
+
+### v0.33.0
 - **Fused Cloud now works away from home.** Before, a printer paired on Wi-Fi was always reached by its local address, so on mobile data or another network nothing worked.
   - Now the app uses the direct Wi-Fi link when the phone is on the printer's network (fastest), and switches by itself to the worldwide relay when it isn't. It goes back to Wi-Fi when that is reachable again.
   - It re-checks every 45 s, when the network changes, and when you return to the app.

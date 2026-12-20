@@ -208,6 +208,7 @@ class FCM:
             log.info("push failed: %s", e)
 
 
+RELAY = {}
 APP_DIR = os.environ.get("FUSED_APP_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
 
@@ -216,6 +217,12 @@ def serve_app(connection, request):
     if request.headers.get("Upgrade", "").lower() == "websocket":
         return None
     path = request.path.split("?", 1)[0].lstrip("/") or "index.html"
+    if path == "health":                                  # is the relay up (same answer as the Cloudflare relay)
+        r = RELAY.get("r")
+        body = json.dumps({"ok": True, "printers_online": len(r.printers) if r else 0,
+                           "phones_online": len(r.phones) if r else 0, "time": int(time.time() * 1000)}).encode()
+        return Response(200, "OK", Headers([("Content-Type", "application/json"), ("Content-Length", str(len(body))),
+                                            ("Cache-Control", "no-store"), ("Access-Control-Allow-Origin", "*")]), body)
     if path == "firebase-config.js" and os.environ.get("FIREBASE_WEB_CONFIG"):   # FusedCloud accounts (optional)
         try:
             body = ("window.FUSED_FB = %s;\n" % json.dumps(json.loads(os.environ["FIREBASE_WEB_CONFIG"]))).encode()
@@ -238,7 +245,7 @@ def serve_app(connection, request):
 
 async def main():
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(asctime)s %(name)s %(message)s")
-    r = Relay(os.environ.get("FUSED_RELAY_DB", "relay.db"))
+    r = Relay(os.environ.get("FUSED_RELAY_DB", "relay.db")); RELAY["r"] = r
     port = int(os.environ.get("FUSED_RELAY_PORT", "8765"))
     async with websockets.serve(r.handler, "0.0.0.0", port, max_size=MAX_MSG, ping_interval=25, ping_timeout=20,
                                 process_request=serve_app if os.path.isdir(APP_DIR) else None):
