@@ -1243,7 +1243,13 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.2
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.3
+- An update started from the Fused Cloud app now opens an **update pop-up on the printer's own screens**, the Fused dashboard and Fused Touch. It shows the same steps, percentage and old → new versions as the app.
+  - At the end it shows **Update completed** with the new version. After a Fused OS update the screen reloads itself after 8 seconds.
+  - **Hide** keeps the update running in the background. Starting a print is blocked until the update finishes.
+- The printer mirrors the update progress into Moonraker's database (namespace `fused`, key `ota`). The screens read it there, including after a reload or on a screen opened mid-update.
+
+### v0.31.2
 - Lights fix: Klipper showed "The value 'status_bar' is not valid for LED" on printers without a `[neopixel status_bar]` (for example only `[neopixel hotend_rgb]`). The status bar macros now check the LED exists, and otherwise stay off quietly. They never address more LEDs than the chain has.
 - Lights page: new **Status bar LED** picker listing your LEDs, or None. Choosing one sets the LED count automatically. If the configured LED is missing, the page says so.
 

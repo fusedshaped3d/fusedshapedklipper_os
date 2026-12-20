@@ -98,6 +98,7 @@ ok(evs and evs[-1]["event"] == "update_done", "update_done event sent: %s" % evs
 ok("Update completed" in p["msg"], "message says completed: " + p["msg"])
 ok(any("/server/info" in c for c in mr.calls), "waited for Moonraker after its restart")
 ok(json.load(open(os.path.join(d, "fused_ota.json")))["state"] == "done", "state saved to file")
+ok(sum(1 for c in mr.calls if c == "/server/database/item") >= 3, "progress mirrored to Moonraker's database for the printer screens (%d posts)" % sum(1 for c in mr.calls if c == "/server/database/item"))
 
 # 2. printing: refused
 o, mr, evs, d, repo = mk(VI(), printing=True)

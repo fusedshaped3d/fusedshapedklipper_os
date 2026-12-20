@@ -45,6 +45,22 @@ class Ota:
             self.job.update(kw)
             self.job["t"] = time.time()
             self._save()
+        self._publish()
+
+    def _publish(self):
+        """Mirror the job into Moonraker's database (namespace fused, key ota) so the printer's own screens,
+        the Fused dashboard and Fused Touch, open the same update pop-up when the app starts an update."""
+        try:
+            body = json.dumps({"namespace": "fused", "key": "ota", "value": self.progress()}).encode()
+            self.mr._req("/server/database/item", body, timeout=5)
+        except Exception as e:                 # Moonraker restarting during its own update: next tick catches up
+            log.debug("publish: %s", e)
+
+    def _ticker(self):
+        while self.job.get("state") == "running":
+            time.sleep(2)
+            self._publish()
+        self._publish()
 
     def _step(self, i, state, msg=""):
         with self.lock:
@@ -53,6 +69,7 @@ class Ota:
                 self.job["steps"][i]["msg"] = msg[:200]
             self.job["t"] = time.time()
             self._save()
+        self._publish()
 
     def progress(self):
         """What the phone shows: state, percent, the step running and a short message."""
@@ -152,7 +169,7 @@ class Ota:
         out.sort(key=lambda x: (x[0] in LATE, LATE.index(x[0]) if x[0] in LATE else 0, x[0] != "klipper", x[0]))
         return out
 
-    def start(self):
+    def start(self, by=None):
         """Answers at once: checking GitHub for updates can take a minute or two, longer than a phone waits."""
         with self.lock:
             busy = self.job.get("state") == "running" and time.time() - self.job.get("t", 0) < 1800
@@ -160,9 +177,11 @@ class Ota:
             return self.progress()
         if self.printing():
             raise ValueError("The printer is printing: update after the print finishes")
-        self.job = {"state": "running", "started": time.time(), "msg": "Checking for updates", "steps": []}
+        self.job = {"state": "running", "started": time.time(), "msg": "Checking for updates", "steps": [],
+                    "by": by or "app"}
         self._set()
         threading.Thread(target=self._plan_and_run, daemon=True, name="fused-ota").start()
+        threading.Thread(target=self._ticker, daemon=True, name="fused-ota-pub").start()
         return self.progress()
 
     def _plan_and_run(self):
@@ -260,3 +279,4 @@ class Ota:
         if time.time() - j.get("t", 0) > 1800:
             return self._fail("The update was interrupted")
         threading.Thread(target=self._run, daemon=True, name="fused-ota").start()
+        threading.Thread(target=self._ticker, daemon=True, name="fused-ota-pub").start()

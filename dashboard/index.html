@@ -3835,6 +3835,51 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 body.cv-open{overflow:hidden}
 </style>`);
 
+/* ================= Remote update pop-up: an update started from the Fused Cloud app shows here too ================= */
+const RO={job:null,seen:store.get('otaSeen',0),el:null,t:null,miss:0,cd:0};
+const RO_NAMES={'fused-os':'Fused OS',klipper:'Klipper',moonraker:'Moonraker',crowsnest:'Camera (crowsnest)',KlipperScreen:'KlipperScreen',mainsail:'Mainsail',fluidd:'Fluidd',timelapse:'Timelapse'};
+function roPaint(){const J=RO.job;if(!J)return;let el=RO.el;
+ if(!el){el=document.createElement('div');el.id='otaov';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);RO.el=el;
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-ro]');if(!b)return;e.stopPropagation();e.preventDefault();
+   if(b.dataset.ro==='ok'){RO.seen=J.started||0;store.set('otaSeen',RO.seen);roClose()}else if(b.dataset.ro==='reload')location.reload();else if(b.dataset.ro==='hide')roClose()},true)}
+ el.hidden=false;const st=J.state,run=st==='running',pct=st==='done'?100:Math.max(0,Math.min(100,+J.pct||0)),steps=J.steps||[],cur=steps.find(x=>x.state==='running');
+ const fo=steps.some(x=>x.name==='fused-os'&&x.state==='done');
+ const head=st==='done'?'Update completed':st==='failed'?'Update failed':cur?'Updating '+(RO_NAMES[cur.name]||cur.name):'Checking for updates';
+ const sub=st==='done'?(J.version?'Fused OS is now v'+J.version+'.':'')+(fo?' This screen reloads to show the new version.':''):st==='failed'?(J.msg||'Something went wrong'):RO.miss>1?'Services are restarting, reconnecting…':(J.msg&&!/^Updating /.test(J.msg)?J.msg:'Started from the Fused Cloud app. Keep the printer switched on.');
+ el.innerHTML=`<div class="ro-box ${st}"><div class="ro-hd"><span class="ro-ic">${st==='done'?icon('check'):st==='failed'?icon('x'):'<span class="ro-spin"></span>'}</span><div style="min-width:0"><b class="ro-t">${esc(head)}</b><div class="lbl">${esc(sub)}</div></div>${run?`<b class="ro-pct">${pct}%</b>`:''}</div>
+  <div class="ro-bar"><i style="width:${pct}%"></i></div>
+  ${steps.length?`<div class="ro-steps">${steps.map(x=>`<div class="ro-s ${x.state}"><i>${x.state==='done'?'✓':x.state==='failed'?'✕':x.state==='running'?'<span class="ro-spin sm"></span>':'•'}</i><span>${esc(RO_NAMES[x.name]||x.name)}</span><span class="lbl">${esc(x.from&&x.to?x.from+' → '+x.to:x.state)}</span></div>`).join('')}</div>`:''}
+  <div class="ro-ft">${run?'<span class="lbl">Don\'t switch the printer off. Printing is blocked until the update finishes.</span><button data-ro="hide">Hide</button>':st==='done'&&fo?`<button class="pri" data-ro="reload">Reload now${RO.cd>0?' ('+RO.cd+')':''}</button>`:`<button class="pri" data-ro="ok">OK</button>`}</div></div>`}
+function roClose(){if(RO.el)RO.el.hidden=true}
+function roShow(J){const was=RO.job;RO.job=J;const fresh=!was||was.started!==J.started;
+ if(J.state==='running'){if(fresh||!RO.el||RO.el.hidden===false)roPaint();if(fresh){toast('Update started from the Fused Cloud app','ok')}}
+ else if((J.state==='done'||J.state==='failed')&&(J.started||0)>RO.seen&&(was&&was.state==='running'||Date.now()/1000-(J.finished||0)<600)){roPaint();
+  if(J.state==='done'&&(J.steps||[]).some(x=>x.name==='fused-os')&&!RO.cdT){RO.cd=8;RO.cdT=setInterval(()=>{RO.cd--;roPaint();if(RO.cd<=0){clearInterval(RO.cdT);RO.seen=J.started||0;store.set('otaSeen',RO.seen);location.reload()}},1000)}}}
+async function roPoll(){try{if(S.mode==='live'&&S.conn){const r=await api.rpc('server.database.get_item',{namespace:'fused',key:'ota'});RO.miss=0;const J=r&&r.value;if(J&&J.started)roShow(J)}else if(RO.job&&RO.job.state==='running'){RO.miss++;if(RO.el&&!RO.el.hidden)roPaint()}}
+ catch(e){if(RO.job&&RO.job.state==='running'){RO.miss++;if(RO.el&&!RO.el.hidden)roPaint()}}
+ RO.t=setTimeout(roPoll,RO.job&&RO.job.state==='running'?2000:5000)}
+setTimeout(roPoll,3000);window.__roShow=roShow;
+/* a print must not start in the middle of an update */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="print"],[data-act="startprint"],[data-act="pstart"],[data-t="print"]');if(b&&RO.job&&RO.job.state==='running'){e.stopPropagation();e.preventDefault();toast('An update is running: printing is available when it finishes','err');roPaint()}},true);
+document.head.insertAdjacentHTML('beforeend',`<style>
+#otaov{position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);animation:cvIn .2s ease-out}
+#otaov[hidden]{display:none}
+#otaov .ro-box{width:min(520px,100%);max-height:100%;overflow:auto;background:var(--sf,#15171a);border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);border-radius:16px;padding:18px;box-shadow:0 20px 60px #000a;display:grid;gap:12px}
+#otaov .ro-box.done{border-color:#4caf5088}#otaov .ro-box.failed{border-color:#ef535088}
+#otaov .ro-hd{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+#otaov .ro-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+#otaov .done .ro-ic{background:#4caf5022;color:#4caf50}#otaov .failed .ro-ic{background:#ef535022;color:#ef5350}
+#otaov .ro-ic svg{width:22px;height:22px}#otaov .ro-t{font-size:17px;display:block}
+#otaov .ro-pct{font-size:20px;font-variant-numeric:tabular-nums}
+#otaov .ro-bar{height:10px;border-radius:6px;background:color-mix(in srgb,var(--ac) 14%,transparent);overflow:hidden}
+#otaov .ro-bar i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .6s ease}#otaov .done .ro-bar i{background:#4caf50}#otaov .failed .ro-bar i{background:#ef5350}
+#otaov .ro-steps{display:grid;gap:6px}#otaov .ro-s{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;font-size:14px}
+#otaov .ro-s i{font-style:normal;text-align:center}#otaov .ro-s.done i{color:#4caf50}#otaov .ro-s.failed i{color:#ef5350}#otaov .ro-s .lbl{font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+#otaov .ro-ft{display:flex;gap:10px;align-items:center;justify-content:flex-end}#otaov .ro-ft .lbl{flex:1}#otaov .ro-ft button{min-height:44px;padding:0 18px}
+#otaov .ro-spin{width:20px;height:20px;border:3px solid var(--ac);border-right-color:transparent;border-radius:50%;animation:otasp 1s linear infinite;display:inline-block}
+#otaov .ro-spin.sm{width:12px;height:12px;border-width:2px}@keyframes otasp{to{transform:rotate(360deg)}}
+</style>`);
+
 /* ================= Before print: setup and confirmation (every print start goes through it) ================= */
 const RV=()=>S.status['gcode_macro _FUSED_RANGE']||null;
 const PP_SPEED=[['silent','Silent',50],['normal','Normal',100],['sport','Sport',150],['ludicrous','Ludicrous',170]];
@@ -3915,7 +3960,7 @@ async function prePrint(f){if(busyPrint())return toast('A print is already runni
 Object.assign(A,{ppmode:b=>{const P=S.pp;P.mode=b.dataset.m;const n=P.sc?.n||1;if(P.mode==='resume'){P.a=P.failed||Math.max(1,Math.round(n/2));P.b=n}else if(P.mode==='cut'){P.a=P.a>1?P.a:Math.max(1,Math.round(n/2));P.b=n}ppPaint()},
  ppspd:b=>{S.pp.speed=+b.dataset.pv;ppPaint()},ppfail:()=>{S.pp.a=S.pp.failed;ppPaint()},
  ppstep:b=>{const P=S.pp,n=P.sc?.n||1,k=b.dataset.k;P[k]=Math.max(1,Math.min(n,(P[k]||1)+ +b.dataset.d));if(P.a>P.b){if(k==='a')P.b=P.a;else P.a=P.b}ppPaint()},
- ppgo:async()=>{const P=S.pp;if(!P||P.busy)return;const bad=ppChecks(P.sc).filter(x=>x.lvl==='err');
+ ppgo:async()=>{const P=S.pp;if(!P||P.busy)return;if(typeof RO!=='undefined'&&RO.job&&RO.job.state==='running'){toast('An update is running: printing is available when it finishes','err');roPaint();return}const bad=ppChecks(P.sc).filter(x=>x.lvl==='err');
   if(bad.length&&!await ask('Start anyway?',bad.map(x=>x.t).join('. ')+'.','Start anyway',true))return;
   P.busy=true;ppPaint();const pre=[`M220 S${P.speed}`];const g=S.status['gcode_macro _FUSED_GUARD'];
   if(g&&(g.enabled!==false)!==P.ai)pre.push(`SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=enabled VALUE=${P.ai?'True':'False'}`);
