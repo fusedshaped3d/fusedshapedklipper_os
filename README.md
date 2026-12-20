@@ -1243,7 +1243,12 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.29.8
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.30.0
+- New **Cameras** page (Camera & AI in the menu): every camera Moonraker knows about, side by side. If none is connected, the page shows how to add one.
+- **Full view:** tap any camera (on the Cameras page, the dashboard panel, the Guard page or Fused Touch) to open it full screen. Switch cameras with ◀ ▶, the arrow keys or a swipe. The full-screen button fills the whole display. Close with ✕ or Esc. Closing stops the stream so the Pi isn't decoding it in the background.
+- Fused Touch: the Camera tile opens the full view, and says "Cameras" when more than one is connected.
+
+### v0.29.8
 - Error explainer: Klipper's `I2C request to addr … reports error START_NACK` is now explained, with the common sensor addresses (42 = LDC1612 eddy probe such as BTT Eddy or Cartographer).
 
 ### v0.29.7

@@ -626,7 +626,7 @@ let meta=store.get('tools',DEF_COL.map(c=>({c,m:'PLA'})));while(meta.length<16)m
 document.documentElement.style.setProperty('--ac',store.get('accent','#ff4f00'));
 if(store.get('navMini',false))document.body.classList.add('mini');
 let C={ext:[],heat:[],fans:[],leds:[],sens:[],fil:[],pins:[],macros:[],fx:[],tools:[]};
-const P_={clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',warn:'M12 3.5L22 20.5H2zM12 10v5M12 17.6v.4',menu:'',dash:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',tools:'M8 3h8v5H8zM7 8h10v4H7zM10 12h4l-1 5h-2zM12 17v4',cam:'M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+const P_={expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',cams:'M2 7h11v9H2zM13 10l4-2.5v8L13 13M17 5h5v6h-5',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',warn:'M12 3.5L22 20.5H2zM12 10v5M12 17.6v.4',menu:'',dash:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',tools:'M8 3h8v5H8zM7 8h10v4H7zM10 12h4l-1 5h-2zM12 17v4',cam:'M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 console:'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5',files:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',history:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3',
 objects:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',guard:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',recovery:'M13 2L4 14h7l-1 8 9-12h-7z',
 updates:'M12 11v10M8 17l4 4 4-4M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3',machine:'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
@@ -639,7 +639,7 @@ extrude:'M9 3h6v6H9zM7 9h10v4H7zM12 13v3M10 19l2 2 2-2',macro:'M8 6l-5 6 5 6M16 
 edit:'M4 20h4L20 8l-4-4L4 16zM14 6l4 4',up:'M12 19V5M5 12l7-7 7 7',down:'M12 5v14M19 12l-7 7-7-7',swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',eyeoff:'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.3 3.8M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6',
 download:'M12 4v11M7 10l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',copy:'M9 9h11v11H9zM5 15H4V4h11v1',upload:'M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',plus:'M12 5v14M5 12h14',stop:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16h.01'};
 const icon=(k,cls='',ex='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" ${ex}><path d="${P_[k]}"/></svg>`;
-const NAV=[['dashboard','dash','Dashboard'],['tools','tools','Tools'],['webcam','cam','Webcam & Guard'],['console','console','Console'],['files','files','G-code files'],['history','history','History'],['objects','objects','Objects'],['recovery','recovery','Recovery'],['updates','updates','Updates'],['machine','machine','Machine'],['setup','settings','Settings']];
+const NAV=[['dashboard','dash','Dashboard'],['tools','tools','Tools'],['webcam','cam','Webcam & Guard'],['cameras','cams','Cameras'],['console','console','Console'],['files','files','G-code files'],['history','history','History'],['objects','objects','Objects'],['recovery','recovery','Recovery'],['updates','updates','Updates'],['machine','machine','Machine'],['setup','settings','Settings']];
 $('#nav').innerHTML=NAV.map(([k,i,l])=>`<a href="#${k}" data-i="${k}" title="${l}">${icon(i)}<span>${l}</span><i class="badge" id="nb-${k}" hidden></i></a>`).join('');
 
 /* ---------- printer model ---------- */
@@ -1463,7 +1463,7 @@ const camMulti=()=>{const n=S.cams.length;if(n<2)return camTile(0);const sel=Mat
  return (grid?`<div class="camgrid2">${S.cams.map((c,k)=>camTile(k)).join('')}</div>`:camTile(sel))+bar};
 /* a stream that will not load must not leave the browser's broken-image icon over the camera name */
 const CAMERR=`alt="" onerror="this.closest('.cam')?.classList.add('camoff')" onload="this.closest('.cam')?.classList.remove('camoff')"`;
-const camTile=k=>{const c=S.cams[k];return `<div class="cam"><span>${esc(c?c.name:'No camera')}</span>${c&&S.mode==='live'?(c.service==='mjpegstreamer'||c.service==='mjpegstreamer-adaptive'||!c.service?`<img src="${esc(api.camUrl(c.stream_url))}" ${CAMERR}>`:`<img data-snap="${esc(api.camUrl(c.snapshot_url))}" ${CAMERR}>`):camArt(k)}</div>`};
+const camTile=k=>{const c=S.cams[k];return `<div class="cam"${c?` data-camk="${k}"`:''}><span>${esc(c?c.name:'No camera')}</span>${c&&S.mode==='live'?(c.service==='mjpegstreamer'||c.service==='mjpegstreamer-adaptive'||!c.service?`<img src="${esc(api.camUrl(c.stream_url))}" ${CAMERR}>`:`<img data-snap="${esc(api.camUrl(c.snapshot_url))}" ${CAMERR}>`):camArt(k)}</div>`};
 const camArt=k=>`<svg viewBox="0 0 320 200"><rect width="320" height="200" fill="#141618"/><rect x="0" y="166" width="320" height="34" fill="#2b2e33"/><rect x="${k?125:110}" y="${k?100:116}" width="${k?70:100}" height="${k?66:50}" fill="#ff4f00" opacity=".85"/><path d="M150 ${k?60:52}h20l-4 24h-12z" fill="#c9a24a"/><rect x="130" y="${k?14:6}" width="60" height="46" rx="6" fill="#3a3e44"/>
  <g class="spag" style="opacity:0;transition:opacity .5s"><path d="M90 162c20-40 40 10 60-30s30 30 50-10 30 20 40-20M100 146c30 10 20-40 60-20s20 30 50 0" fill="none" stroke="#ff4f00" stroke-width="3"/></g>
  <rect class="gbox" x="80" y="100" width="170" height="70" fill="none" stroke="#4caf50" stroke-width="3" rx="4"/><text class="gbl" x="84" y="94" font-size="14" fill="#4caf50" font-family="Geist,sans-serif">Print OK</text></svg>`;
@@ -3743,7 +3743,7 @@ if(/[?&]test\b/.test(location.search))window.__fused={G,beltPop,shaperPop,S,stwR
 const NAV_GROUPS=[['','',['kiosk','dashboard']],
  ['print','Print',['preview','files','objects','history','timelapse','recovery','printers']],
  ['tools','Tools & material',['tools','filament']],
- ['ai','Camera & AI',['webcam','sensors']],
+ ['ai','Camera & AI',['cameras','webcam','sensors']],
  ['cal','Calibration',['calibration','tuning','resonance','motion','heightmap']],
  ['mach','Machine & care',['health','maint','lights','console','machine']],
  ['sys','System',['link','updates','setup']]];
@@ -3757,6 +3757,83 @@ function paintNav(){const have=new Map(NAV.map(n=>[n[0],n])),used=new Set(),shut
  const g=$('#nav a.on')?.closest('.ng.shut');if(g)g.classList.remove('shut');try{notifyBadge&&notifyBadge()}catch(e){}}
 A.navgrp=b=>{const sh=store.get('navShut',{});sh[b.dataset.g]=!sh[b.dataset.g];store.set('navShut',sh);b.closest('.ng').classList.toggle('shut',sh[b.dataset.g]);b.setAttribute('aria-expanded',!sh[b.dataset.g])};
 paintNav();addEventListener('hashchange',()=>{const a=$('#nav a.on');const g=a&&a.closest('.ng.shut');if(g)g.classList.remove('shut');if(innerWidth<=1180)document.body.classList.remove('open')});
+/* ================= Cameras: every connected camera, full view with close ================= */
+const camMjpeg=c=>c.service==='mjpegstreamer'||c.service==='mjpegstreamer-adaptive'||!c.service;
+const camMedia=(k,cls='')=>{const c=S.cams[k];if(!c)return '';if(S.mode!=='live')return camArt(k);
+ return camMjpeg(c)?`<img class="${cls}" src="${esc(api.camUrl(c.stream_url))}" alt="${esc(c.name)}">`:`<img class="${cls}" data-cvsnap="${esc(api.camUrl(c.snapshot_url))}" alt="${esc(c.name)}">`};
+PAGES.cameras={html:()=>{const n=S.cams.length;
+ return `<div class="row sp"><h1>Cameras</h1><div class="btns">${n?`<span class="pill ok">${n} connected</span>`:''}${n?`<button class="pri" data-act="camfs" data-k="0">${icon('expand')} Full view</button>`:''}</div></div>`+
+ (n?`<div class="camwall c${Math.min(n,4)}">${S.cams.map((c,k)=>`<div class="card camcell"><div class="camcell-m" data-act="camfs" data-k="${k}" role="button" tabindex="0" aria-label="Open ${esc(c.name)} in full view">${camTile(k)}<span class="camcell-x">${icon('expand')}</span></div>
+  <div class="row sp camcell-b"><div style="min-width:0"><b class="camcell-n">${esc(c.name)}</b><div class="lbl">${esc(c.service||'mjpeg')}${c.target_fps?` · ${c.target_fps} fps`:''}${c.flip_horizontal||c.flip_vertical||c.rotation?' · rotated/flipped':''}</div></div>
+  <button data-act="camfs" data-k="${k}">${icon('expand')} Full view</button></div></div>`).join('')}</div>
+  <p class="note">Tap a camera to see it full screen. Inside the full view: ◀ ▶ (or the arrow keys) switch camera, ✕ or Esc closes.</p>`
+ :`<div class="card" style="margin-top:12px"><h3>${icon('cam')} No camera connected</h3><p>Fused OS shows every camera Moonraker knows about. Add one to <code>moonraker.conf</code>, then restart Moonraker:</p>
+  <pre class="mono" style="white-space:pre-wrap;font-size:12px">[webcam printer]
+service: mjpegstreamer-adaptive
+stream_url: /webcam/stream
+snapshot_url: /webcam/snapshot</pre><p class="note">For a second camera, add another section (for example <code>[webcam nozzle]</code>) with its own stream address, such as <code>/webcam2/stream</code>.</p></div>`)}};
+/* full view: one overlay above everything (dashboard and Fused Touch alike) */
+const CV={k:0,t:null,el:null,key:null};
+function camViewPaint(){const el=CV.el;if(!el)return;const n=S.cams.length,c=S.cams[CV.k];
+ el.querySelector('.cv-n').textContent=c?c.name:'Camera';el.querySelector('.cv-c').textContent=n>1?`${CV.k+1} / ${n}`:'';
+ el.querySelectorAll('.cv-nav').forEach(b=>b.hidden=n<2);
+ const m=el.querySelector('.cv-m');for(const im of m.querySelectorAll('img'))im.src='';m.innerHTML=camMedia(CV.k,'cv-img')||'<div class="cv-off">No camera</div>';
+ const im=m.querySelector('img');if(im){im.onerror=()=>m.classList.add('off');im.onload=()=>m.classList.remove('off')}
+ clearInterval(CV.t);const sn=m.querySelector('img[data-cvsnap]');if(sn){const f=()=>{sn.src=sn.dataset.cvsnap+(sn.dataset.cvsnap.includes('?')?'&':'?')+'t='+Date.now()};f();CV.t=setInterval(f,1000)}}
+function camView(k=0){if(!S.cams.length&&S.mode==='live'){toast('No camera connected','warn');return}
+ CV.k=Math.max(0,Math.min(+k||0,Math.max(S.cams.length-1,0)));
+ if(!CV.el){const el=document.createElement('div');el.id='camfs';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  el.innerHTML=`<div class="cv-top"><div class="cv-t"><b class="cv-n"></b><span class="cv-c"></span></div><div class="cv-btns"><button class="cv-b" data-cv="fs" aria-label="Full screen">${icon('expand')}</button><button class="cv-b cv-close" data-cv="x" aria-label="Close">${icon('x')}</button></div></div>
+   <div class="cv-m"></div><button class="cv-b cv-nav cv-prev" data-cv="p" aria-label="Previous camera">${icon('chev')}</button><button class="cv-b cv-nav cv-next" data-cv="n" aria-label="Next camera">${icon('chev')}</button>`;
+  el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-cv]');if(!b)return;e.preventDefault();const a=b.dataset.cv,n=S.cams.length||1;
+   if(a==='x')camViewClose();else if(a==='p'){CV.k=(CV.k-1+n)%n;camViewPaint()}else if(a==='n'){CV.k=(CV.k+1)%n;camViewPaint()}
+   else if(a==='fs'){try{document.fullscreenElement?document.exitFullscreen():el.requestFullscreen()}catch(_){}}},true);
+  /* swipe left/right to switch camera on touch screens */
+  let x0=null;el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  el.addEventListener('touchend',e=>{if(x0==null||S.cams.length<2)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>60){const n=S.cams.length;CV.k=(CV.k+(dx<0?1:-1)+n)%n;camViewPaint()}},{passive:true});
+  document.body.appendChild(el);CV.el=el}
+ CV.el.hidden=false;document.body.classList.add('cv-open');camViewPaint();
+ CV.key=e=>{if(!CV.el||CV.el.hidden)return;const n=S.cams.length||1;if(e.key==='Escape'){e.stopImmediatePropagation();camViewClose()}else if(e.key==='ArrowRight'){CV.k=(CV.k+1)%n;camViewPaint()}else if(e.key==='ArrowLeft'){CV.k=(CV.k-1+n)%n;camViewPaint()}};
+ document.addEventListener('keydown',CV.key,true);CV.el.querySelector('.cv-close').focus({preventScroll:true})}
+function camViewClose(){if(!CV.el)return;clearInterval(CV.t);for(const im of CV.el.querySelectorAll('.cv-m img'))im.src='';/* stops the stream so the Pi is not decoding it in the background */
+ CV.el.querySelector('.cv-m').innerHTML='';CV.el.hidden=true;document.body.classList.remove('cv-open');document.removeEventListener('keydown',CV.key,true);
+ try{if(document.fullscreenElement===CV.el)document.exitFullscreen()}catch(_){}}
+A.camfs=b=>camView(+b.dataset.k||0);
+/* tapping any camera picture (dashboard panel, Guard page, Fused Touch) opens the full view */
+document.addEventListener('click',e=>{const m=e.target.closest('.cam[data-camk]');if(!m||e.target.closest('button,a,input,select,[data-t]')||m.closest('#camfs'))return;
+ if(m.closest('[data-act="camfs"]'))return;e.preventDefault();e.stopPropagation();camView(+m.dataset.camk)},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.camcell-m')){e.preventDefault();camView(+e.target.dataset.k)}});
+window.camView=camView;window.camViewClose=camViewClose;
+document.head.insertAdjacentHTML('beforeend',`<style>
+.btns>.pill{align-self:center}.camwall{display:grid;gap:12px;margin-top:12px;grid-template-columns:1fr}
+@media(min-width:760px){.camwall.c2,.camwall.c3,.camwall.c4{grid-template-columns:1fr 1fr}}
+@media(min-width:1500px){.camwall.c3{grid-template-columns:repeat(3,1fr)}}
+.camcell{padding:8px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.camcell-m{position:relative;cursor:zoom-in;border-radius:10px;overflow:hidden}
+.camcell-m .cam{margin:0;aspect-ratio:16/10}.camcell-m .cam img,.camcell-m .cam svg{width:100%;height:100%;object-fit:cover;display:block}
+.camcell-x{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(0,0,0,.6);color:#fff;opacity:.85;pointer-events:none}
+.camcell-x svg{width:18px;height:18px}.camcell-m:hover .camcell-x{opacity:1}
+.camcell-b{gap:10px;flex-wrap:nowrap;padding:0 4px 4px}.camcell-n{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cam[data-camk]{cursor:zoom-in}
+#camfs{position:fixed;inset:0;z-index:10050;background:#000;display:grid;grid-template-rows:auto minmax(0,1fr);animation:cvIn .18s ease-out}
+#camfs[hidden]{display:none}
+@keyframes cvIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+#camfs .cv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(8px,env(safe-area-inset-top)) 10px 8px 14px;background:linear-gradient(#000c,#0000);position:absolute;left:0;right:0;top:0;z-index:2}
+#camfs .cv-t{min-width:0;display:flex;align-items:baseline;gap:10px;color:#fff}
+#camfs .cv-n{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#camfs .cv-c{font-size:13px;color:#bbb;flex:none}
+#camfs .cv-btns{display:flex;gap:8px;flex:none}
+#camfs .cv-b{width:48px;height:48px;min-height:48px;border-radius:12px;border:1px solid #fff3;background:#000a;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+#camfs .cv-b svg{width:22px;height:22px}#camfs .cv-close{background:#c62828;border-color:#ef5350}
+#camfs .cv-m{grid-row:1/3;grid-column:1;display:grid;place-items:center;min-height:0;overflow:hidden}
+#camfs .cv-m img,#camfs .cv-m svg{width:100%;height:100%;object-fit:contain;display:block}
+#camfs .cv-m.off img{visibility:hidden}#camfs .cv-m.off::after{content:'Camera not reachable';color:#aaa;position:absolute}
+#camfs .cv-off{color:#aaa}
+#camfs .cv-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
+#camfs .cv-prev{left:10px}#camfs .cv-prev svg{transform:rotate(90deg)}#camfs .cv-next{right:10px}#camfs .cv-next svg{transform:rotate(-90deg)}
+#camfs .cv-nav[hidden]{display:none}
+body.cv-open{overflow:hidden}
+</style>`);
+
 /* ================= Before print: setup and confirmation (every print start goes through it) ================= */
 const RV=()=>S.status['gcode_macro _FUSED_RANGE']||null;
 const PP_SPEED=[['silent','Silent',50],['normal','Normal',100],['sport','Sport',150],['ludicrous','Ludicrous',170]];
@@ -4284,7 +4361,7 @@ function ftHome(){return ftHomeB();const s=pstate(),busy=['printing','paused'].i
   ${ftCaps().load?`<button class="ft-btn ft-tile" data-t="g" data-g="LOAD_FILAMENT">${icon('extrude')}<b>Load filament</b><span class="ft-mu">${ftCaps().multi?'Active tool':'Nozzle'}</span></button>`:''}
   ${ftCaps().mesh||ftCaps().qgl||ftCaps().ztilt?`<button class="ft-btn ft-tile" data-t="go" data-p="more" data-s="cal">${icon('layers')}<b>Calibrate</b><span class="ft-mu">${ftCaps().qgl?'QGL, ':''}${ftCaps().mesh?'bed mesh':''}</span></button>`:''}
   ${ftCaps().link&&!(LV().devices||[]).length?`<button class="ft-btn ft-tile" data-t="go" data-p="more" data-s="link">${icon('upload')}<b>Phone app</b><span class="ft-mu">Pair with a QR code</span></button>`:''}
-  ${S.cams.length?`<button class="ft-btn ft-tile" data-t="cam">${icon('cam')}<b>Camera</b><span class="ft-mu">${esc(S.cams[0].name||'')}</span></button>`:''}
+  ${S.cams.length?`<button class="ft-btn ft-tile" data-t="cam">${icon('cam')}<b>${S.cams.length>1?'Cameras':'Camera'}</b><span class="ft-mu">${S.cams.length>1?S.cams.length+' connected · full view':esc(S.cams[0].name||'')}</span></button>`:''}
  </div>
  ${fs.length?`<div class="ft-card" style="margin-top:calc(var(--u)*1.1)"><h3>Recent files</h3><div class="ft-files">${fs.map(ftFile).join('')}</div></div>`:''}`}
 function ftJobView(){const j=ftJob(),s=pstate(),pa=s==='paused',done=s==='complete',m=j.fn?ftMeta(j.fn):null,th=m&&m.thumb;
@@ -4413,7 +4490,7 @@ async function ftAct(t){const a=t.dataset.t;FT.idle=Date.now();if(FT.locked&&a!=
  else if(a==='lock'){FT.locked=true}
  else if(a==='guard'){const g=S.status['gcode_macro _FUSED_GUARD'];G(`SET_GCODE_VARIABLE MACRO=_FUSED_GUARD VARIABLE=enabled VALUE=${g&&g.enabled===false?'True':'False'}`).catch(()=>{})}
  else if(a==='selftest'){if(typeof stwOpen==='function')stwOpen('prep')}
- else if(a==='cam'){FT.page='home';store.set('ftThumb',false)}
+ else if(a==='cam'){if(typeof camView==='function')camView(0);else{FT.page='home';store.set('ftThumb',false)}}
  else if(a==='media')store.set('ftThumb',t.dataset.val==='1');
  else if(a==='scale'){store.set('ftScale',+t.dataset.val);ftUnit();FT.last={}}
  else if(a==='sleep')store.set('kioskSleep',+t.dataset.val);
