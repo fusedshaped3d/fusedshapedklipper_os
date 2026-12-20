@@ -1243,7 +1243,21 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.3
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.4
+- Fused Health uses **fixed safe temperature ranges**. A reading inside its normal range is never an alert, however far it moved from the learned baseline:
+
+  | Part | Normal | Warm (watch) | Hot (warning) | Too hot (fail) |
+  |---|---|---|---|---|
+  | Raspberry Pi / host | 15–60 °C | 60–70 °C | 70–80 °C | 80 °C+ (throttling) |
+  | Mainboard MCU | up to 65 °C | 65–75 °C | 75–85 °C | 85 °C+ |
+  | Toolhead board (EBB, SB2209/2240, Nitehawk, SHT) | up to 70 °C | 70–80 °C | 80–90 °C | 90 °C+ |
+  | MCU load | under 30 % | 30–50 % | 50–70 % | 70 %+ |
+  | TMC driver | up to 85 °C | 85–100 °C | 100–115 °C | 115 °C+ |
+
+- New health metrics for board temperature sensors. A `[temperature_sensor]` is recognised by its `sensor_type` (`temperature_host`, `temperature_mcu`) or its name (`ebb36`, `rpi`, `octopus` …).
+- Alerts now show the normal range, for example "Load 90.6 % (normal under 30 %)", instead of the learned average. The dashboard's sensor checks and the CPU temperature bar use the same ranges.
+
+### v0.31.3
 - An update started from the Fused Cloud app now opens an **update pop-up on the printer's own screens**, the Fused dashboard and Fused Touch. It shows the same steps, percentage and old → new versions as the app.
   - At the end it shows **Update completed** with the new version. After a Fused OS update the screen reloads itself after 8 seconds.
   - **Hide** keeps the update running in the background. Starting a print is blocked until the update finishes.

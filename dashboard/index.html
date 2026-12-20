@@ -611,6 +611,9 @@ const S={status:{},objects:[],cams:[],updates:null,log:[],conn:false,mode:'demo'
 const st=(o,k)=>S.status[o]?.[k];
 const num=n=>+((String(n).match(/\d+$/)||[0])[0]);
 const short=n=>n.includes(' ')?n.split(' ').slice(1).join(' '):n;
+/* safe temperature ranges, same as Fused Health: [normal up to, warm (yellow) from, too hot (red) from] */
+const BOARD_T={host:[60,70,80],mcu:[65,75,85],tool:[70,80,90]};
+const boardKind=n=>{n=String(n).toLowerCase();if(/(^|[^a-z])(host|rpi|raspberry|pi|cpu|soc|cb1|cb2|orange|pi4|pi5)([^a-z]|$)/.test(n))return 'host';if(/ebb|sb22|nitehawk|sht36|sht42|toolhead|tool_board|toolboard|hermit|fly_?sb/.test(n))return 'tool';if(/mcu|board|octopus|manta|spider|skr|kraken|leviathan|catalyst|electronics|stm32|rp2040|mainboard/.test(n))return 'mcu';return ''};
 const nice=n=>{const hn=typeof HWNAME==='function'?HWNAME(n):'';if(hn)return hn;if(n==='fan')return'Part fan';if(n==='heater_bed')return'Bed';if(n==='extruder')return'Extruder';const s=short(n).replace(/^extruder(\d+)$/,'Extruder $1').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
 const T=v=>v==null?'–':(Math.round(v*10)/10).toFixed(1)+'°';
 const T0=v=>v==null?'–':Math.round(v)+'°';
@@ -1494,7 +1497,7 @@ webcam:{html:()=>{const g=guard();return `<div class="row sp"><h1>Webcam &amp; F
   const h=S.ghist;$('#gspark').innerHTML=`<line x1="0" x2="300" y1="${60-g.threshold*60}" y2="${60-g.threshold*60}" stroke="#ef5350" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>`${(i/89*300).toFixed(1)},${(60-v*60).toFixed(1)}`).join(' ')}"/>`;
   for(const bx of $$('.gbox'))bx.setAttribute('stroke',bad?'#ef5350':'#4caf50');for(const t of $$('.gbl')){t.textContent=bad?'Spaghetti '+pc(s):'Print OK';t.setAttribute('fill',bad?'#ef5350':'#4caf50')}for(const sp of $$('.spag'))sp.style.opacity=bad?1:0;
   const ch=[...C.fil.map(n=>[nice(n),st(n,'enabled')===false?['Disabled','']:st(n,'filament_detected')?['Filament present','ok']:['Runout / clog','alert']]),['Heater checks (verify_heater)',['Always on','ok']],
-   ...C.sens.filter(n=>/host|mcu|pi|rpi/.test(n)).map(n=>{const t=st(n,'temperature')||0;return[nice(n)+' temperature',[T0(t),t>75?'alert':t>65?'warn':'ok']]}),
+   ...C.sens.filter(n=>boardKind(short(n))).map(n=>{const t=st(n,'temperature')||0,b=BOARD_T[boardKind(short(n))];return[nice(n)+' temperature',[T0(t)+(t<b[0]?' · normal':''),t>=b[2]?'alert':t>=b[1]?'warn':'ok']]}),
    ['Heaters stuck at full power',(()=>{const hot=[...C.ext,...C.heat].filter(n=>(st(n,'power')||0)>.98&&(st(n,'target')||0)-(st(n,'temperature')||0)<5);return hot.length?[hot.map(nice).join(', '),'warn']:['None','ok']})()]];
   $('#gchecks').innerHTML=ch.map(([a,[b,c]])=>`<div class="check"><span>${esc(a)}</span><span class="pill ${c}">${esc(b)}</span></div>`).join('')}},
 console:{html:()=>`<h1>Console</h1><div class="log" style="margin-top:12px">${S.log.map(l=>`<div class="${l.k}">${esc(l.t)}</div>`).join('')}</div>
@@ -3301,7 +3304,7 @@ const HWI={'Controller boards':'chip','Motors & drivers':'move','Heaters':'temp'
 RES.msys=()=>{const p=S.proc,si=S.sys?.system_info||{},mem=p?.system_memory,cpu=p?.system_cpu_usage?.cpu,th=p?.throttled_state?.flags||[];const memp=mem?mem.used/mem.total*100:null,du=S.disk;
  const net=Object.entries(si.network||{}).map(([k,v])=>`${k} ${(v.ip_addresses||[]).find(a=>/\./.test(a.address))?.address||''}`).filter(x=>/\d/.test(x)).join(' · ');
  const tile=(l,v,extra='')=>`<div class="ms-t"><span class="lbl">${l}</span><b>${v}</b>${extra}</div>`;
- return `<div class="ms-g">${tile('Host',esc(si.cpu_info?.model||'–'),`<span class="lbl">${esc(si.distribution?.name||'')}</span>`)}${tile('CPU',cpu!=null?Math.round(cpu)+'%':'–',bar(cpu))}${tile('CPU temperature',p?.cpu_temp!=null?T(p.cpu_temp):'–',bar(p?.cpu_temp,65,80))}${tile('Memory',mem?`${(mem.used/1e6).toFixed(1)} / ${(mem.total/1e6).toFixed(1)} GB`:'–',bar(memp,75,90))}
+ return `<div class="ms-g">${tile('Host',esc(si.cpu_info?.model||'–'),`<span class="lbl">${esc(si.distribution?.name||'')}</span>`)}${tile('CPU',cpu!=null?Math.round(cpu)+'%':'–',bar(cpu))}${tile('CPU temperature',p?.cpu_temp!=null?T(p.cpu_temp):'–',bar(p?.cpu_temp,70,80))}${tile('Memory',mem?`${(mem.used/1e6).toFixed(1)} / ${(mem.total/1e6).toFixed(1)} GB`:'–',bar(memp,75,90))}
  ${tile('Storage',du?`${(du.free/1e9).toFixed(1)} GB free`:'–',du?bar(du.used/du.total*100,80,92):'')}${tile('Uptime',p?.system_uptime?hms(p.system_uptime):'–')}${tile('Network',esc(net||'–'))}${tile('Power',th.length?`<span class="er">${esc(th.join(', '))}</span>`:'<span style="color:var(--ok)">OK</span>',th.length?'<span class="lbl">use the official power supply</span>':'<span class="lbl">no under-voltage or throttling</span>')}
  ${tile('Klipper',esc(S.kver||'–'))}${tile('Fused OS',esc((S.updates?.version_info||{})['fused-os']?.version||'–'))}</div>`};
 RES.msvc=()=>{const ss=S.sys?.system_info?.service_state||{},av=S.sys?.system_info?.available_services||Object.keys(ss);const want=[...new Set([...av,'fused-guard'])].filter(n=>ss[n]||av.includes(n));

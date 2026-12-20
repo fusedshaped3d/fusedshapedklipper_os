@@ -42,6 +42,9 @@ METRICS = {
     "mcu.{m}.retx":       ("mcu:{m}", "Retransmit rate", "%", +1, ("abs", 0.5)),
     "mcu.{m}.load":       ("mcu:{m}", "Load", "%", +1, ("abs", 70.0)),
     "host.cpu_temp":      ("host", "CPU temperature", "°C", +1, ("abs", 80.0)),
+    "temp.host.{s}":      ("host", "Host temperature ({s})", "°C", +1, ("abs", 80.0)),
+    "temp.mcu.{s}":       ("board:{s}", "Board temperature", "°C", +1, ("abs", 85.0)),
+    "temp.tool.{s}":      ("board:{s}", "Toolhead board temperature", "°C", +1, ("abs", 90.0)),
     "host.throttled":     ("host", "Throttling / under-voltage events", "", +1, ("abs", 1.0)),
     "host.disk_free":     ("host", "Free disk", "GB", -1, ("abs", 2.0)),
     "tmc.{s}.temp":       ("motor:{s}", "Driver temperature", "°C", +1, ("abs", 100.0)),
@@ -59,6 +62,53 @@ METRICS = {
     "motor.{s}.lost":     ("motor:{s}", "Skipped steps per print", "mm", +1, ("abs", 0.1)),
     "accel.g":            ("accel", "Gravity reading error", "%", +1, ("abs", 10.0)),
 }
+
+
+# Fixed safe ranges from the hardware itself. Inside the normal range a metric is never an alert, however far it moved
+# from the learned baseline: a Pi at 55 °C on a warm day is normal even if it usually sits at 42 °C.
+INF = float("inf")
+BANDS = {
+    # Raspberry Pi / host computer: normal about 15-60 °C, throttles from 80 °C (85 °C hard limit)
+    "host.cpu_temp":  ((60, "ok"), (70, "watch"), (80, "warn"), (INF, "fail")),
+    "temp.host.{s}":  ((60, "ok"), (70, "watch"), (80, "warn"), (INF, "fail")),
+    # mainboard MCU (STM32 / RP2040 internal sensor, board thermistor): fine to ~65 °C, rated to 85 °C
+    "temp.mcu.{s}":   ((65, "ok"), (75, "watch"), (85, "warn"), (INF, "fail")),
+    # toolhead boards (EBB36/42, SB2209/2240, Nitehawk, SHT ...) sit next to the hotend in a warm chamber
+    "temp.tool.{s}":  ((70, "ok"), (80, "watch"), (90, "warn"), (INF, "fail")),
+    # MCU busy time: a healthy board is far below 30 %
+    "mcu.{m}.load":   ((30, "ok"), (50, "watch"), (70, "warn"), (INF, "fail")),
+    # TMC driver junction temperature (TMC2240/5160 report it): otpw is ~120 °C, ot ~150 °C
+    "tmc.{s}.temp":   ((85, "ok"), (100, "watch"), (115, "warn"), (INF, "fail")),
+}
+NORMAL_TXT = {"host.cpu_temp": "15-60 °C", "temp.host.{s}": "15-60 °C", "temp.mcu.{s}": "up to 65 °C",
+              "temp.tool.{s}": "up to 70 °C", "mcu.{m}.load": "under 30 %", "tmc.{s}.temp": "up to 85 °C"}
+
+
+def band_of(key):
+    for pat, b in BANDS.items():
+        rx = "^" + re.sub(r"\\\{[a-z]\\\}", ".+", re.escape(pat)) + "$"
+        if re.match(rx, key):
+            return pat, b
+    return None, None
+
+
+def band_state(bands, v):
+    for upper, st in bands:
+        if v < upper:
+            return st
+    return bands[-1][1]
+
+
+def board_kind(name, sensor_type=""):
+    """Which safe range a [temperature_sensor <name>] belongs to: host, toolhead board, mainboard, or none."""
+    n, t = name.lower(), (sensor_type or "").lower()
+    if t == "temperature_host" or re.search(r"(^|[^a-z])(host|rpi|raspberry|pi|cpu|soc|cb1|cb2|orange|pi4|pi5)([^a-z]|$)", n):
+        return "host"
+    if re.search(r"ebb|sb22|sb2209|sb2240|nitehawk|sht36|sht42|toolhead|tool_board|toolboard|hermit|fly_?sb|^t\d+_?(mcu|board)", n):
+        return "tool"
+    if t == "temperature_mcu" or re.search(r"mcu|board|octopus|manta|spider|skr|kraken|leviathan|catalyst|electronics|stm32|rp2040|mainboard", n):
+        return "mcu"
+    return ""
 
 
 def metric_def(key):
@@ -139,6 +189,14 @@ def analyse(key, series):
                slope_per_100h=round(slope * 100, 4), trend_sig=sig, limit=round(limit, 4), eta_h=None if eta_h is None else round(eta_h, 1),
                over=over, score=score, state="fail" if over or zl > 6 else "warn" if zl > 3.5 or cmax > 5 or (eta_h is not None and eta_h < 50)
                else "watch" if zl > 2.5 or eta_h is not None else "ok")
+    pat, bands = band_of(key)
+    if bands:
+        # the hardware's safe range decides; a change from the baseline alone can at most mean "watch"
+        rank = {"ok": 0, "watch": 1, "warn": 2, "fail": 3}
+        bs = band_state(bands, vals[-1])
+        st = max(bs, "watch" if rank[out["state"]] >= 2 else "ok", key=lambda x: rank[x])
+        out["state"], out["band"], out["normal"] = st, bs, NORMAL_TXT.get(pat, "")
+        out["score"] = min({"ok": 100, "watch": 80, "warn": 55, "fail": 25}[bs], 100 if rank[out["state"]] == 0 else 85 if bs == "ok" else out["score"])
     return out
 
 
@@ -173,6 +231,7 @@ class Health(threading.Thread):
             self.db = {}
         self.db.setdefault("series", {}); self.db.setdefault("tests", []); self.db.setdefault("alerts", [])
         self.db.setdefault("first_done", False); self.db.setdefault("last_test_h", 0.0)
+        self.sensor_types, self.sensor_types_t = {}, 0
         self.buf = {}; self.last_eval = 0; self.dirty = False; self.saved_t = 0; self.prev = {}
         self.tc_start = None; self.hours = 0.0; self.lock = threading.RLock()
 
@@ -275,6 +334,10 @@ class Health(threading.Thread):
                 if p and w > p[0]:
                     self.buf.setdefault("m:" + (k if o != "mcu" else "mcu"), []).append(((rt - p[1]) / (w - p[0]) * 100, (ls.get("mcu_awake") or 0) / 5 * 100))
                 self.prev[o] = (w, rt)
+            if o.startswith("temperature_sensor ") and s.get("temperature") is not None:
+                kind = board_kind(k, self.sensor_types.get(o, ""))
+                if kind:
+                    self.buf.setdefault("b:%s:%s" % (kind, k), []).append(s["temperature"])
             if o.startswith("tmc"):
                 if s.get("temperature") is not None:
                     self.buf.setdefault("t:" + k, []).append(s["temperature"])
@@ -309,6 +372,9 @@ class Health(threading.Thread):
                 self.add("mcu.%s.retx" % name, median([x[0] for x in b])); self.add("mcu.%s.load" % name, max(x[1] for x in b))
             elif kind == "t" and b:
                 self.add("tmc.%s.temp" % name, max(b))
+            elif kind == "b" and b:
+                bk, bn = name.split(":", 1)
+                self.add("temp.%s.%s" % (bk, bn), median(b[-30:]))
         self.buf = {}
         try:
             ps = self.get("/machine/proc_stats")
@@ -331,7 +397,7 @@ class Health(threading.Thread):
         comps = {}
         for r in res.values():
             c = comps.setdefault(r["component"], {"metrics": [], "score": 100, "state": "learning"})
-            c["metrics"].append({k: r.get(k) for k in ("key", "label", "unit", "value", "baseline", "z", "drift", "eta_h", "limit", "state", "n", "slope_per_100h")})
+            c["metrics"].append({k: r.get(k) for k in ("key", "label", "unit", "value", "baseline", "normal", "z", "drift", "eta_h", "limit", "state", "n", "slope_per_100h")})
             if r["state"] != "learning":
                 c["score"] = min(c["score"], r["score"])
         order = {"learning": 0, "ok": 1, "watch": 2, "warn": 3, "fail": 4}
@@ -355,7 +421,7 @@ class Health(threading.Thread):
         for name, c in comps.items():
             if announce and order.get(c["state"], 0) >= 3 and order.get(prev.get(name, "ok"), 0) < order[c["state"]]:
                 worst = max(c["metrics"], key=lambda m: order[m["state"]])
-                msg = "%s: %s %s%s (normal %s)%s" % (name, worst["label"], worst["value"], worst["unit"], worst.get("baseline"),
+                msg = "%s: %s %s%s (normal %s)%s" % (name, worst["label"], round(worst["value"], 1) if isinstance(worst["value"], (int, float)) else worst["value"], worst["unit"], worst.get("normal") or worst.get("baseline"),
                                                   " - limit in about %.0f print hours" % worst["eta_h"] if worst.get("eta_h") is not None else "")
                 self.db["alerts"].append({"time": time.time(), "component": name, "state": c["state"], "msg": msg, "eta_h": c["eta_h"]})
                 self.db["alerts"] = self.db["alerts"][-30:]
@@ -964,7 +1030,15 @@ class Health(threading.Thread):
         while True:
             try:
                 objs = self.mr.objects()
-                q = ["print_stats", "toolchanger", "gcode_macro " + MACRO, "temperature_sensor chamber"] + [o for o in objs if o.startswith(("extruder", "heater_bed", "heater_generic", "fan", "heater_fan", "controller_fan", "temperature_fan", "mcu", "tmc"))]
+                if not self.sensor_types_t or time.time() - self.sensor_types_t > 3600:
+                    self.sensor_types_t = time.time()
+                    try:
+                        cs = (self.mr.query("configfile").get("configfile") or {}).get("settings") or {}
+                        self.sensor_types = {o: (cs.get(o) or {}).get("sensor_type", "") for o in objs if o.startswith("temperature_sensor ")}
+                    except Exception:
+                        pass
+                q = ["print_stats", "toolchanger", "gcode_macro " + MACRO, "temperature_sensor chamber"] + [o for o in objs if o.startswith(("extruder", "heater_bed", "heater_generic", "fan", "heater_fan", "controller_fan", "temperature_fan", "mcu", "tmc"))] + \
+                    [o for o in objs if o.startswith("temperature_sensor ") and board_kind(o.split(" ", 1)[1], self.sensor_types.get(o, ""))]
                 st = self.mr.query(*[o for o in q if o in objs or o.startswith("gcode_macro")])
                 v = st.get("gcode_macro " + MACRO)
                 if v is None:
