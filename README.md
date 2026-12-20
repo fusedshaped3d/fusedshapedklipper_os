@@ -1243,7 +1243,10 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.29.7
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.29.8
+- Error explainer: Klipper's `I2C request to addr … reports error START_NACK` is now explained, with the common sensor addresses (42 = LDC1612 eddy probe such as BTT Eddy or Cartographer).
+
+### v0.29.7
 - Touch fix for a Raspberry Pi 4 with a ribbon camera and a DSI screen (such as the BTT PI TFT50). They share one I2C bus, so with the camera connected the touch driver could fail at boot (`edt_ft5x06 … error -5`) and touch stayed dead. `kiosk.sh` now installs `fused-touch-fix.service`, which binds the touch chip again after boot. `kiosk.sh --remove` removes it.
 
 

@@ -2946,6 +2946,7 @@ const KB=[[/Move out of range/i,'A move went past the machine limits','The G-cod
  [/Invalid adxl345 id|lis2dw|accelerometer/i,'Accelerometer not responding','Check the accelerometer cable and the SPI/I2C pins in [adxl345] or [lis2dw].'],
  [/MCU Protocol error|firmware version/i,'Firmware version mismatch','The board runs older Klipper firmware than the host. Re-flash the board (Updates page shows the Klipper version).'],
  [/Tool .* not (detected|docked)|cannot determine tool|tool_number.*-1/i,'Toolchanger lost track of the tool','The tool detection switch did not confirm the pickup or dock: check the dock position, the detection pin, and that the tool was not knocked off.'],
+ [/I2C request to addr \d+ reports error (START_NACK|NACK|BUS_TIMEOUT|START_READ_NACK)|i2c.*(NACK|timeout)/i,'An I2C sensor is not answering','The board sent a request to an I2C chip and nothing answered. Check the sensor cable and connector, that the sensor has power, and the i2c_mcu / i2c_bus / i2c_software pins in its config section. The address is in decimal: 42 = LDC1612 eddy probe (BTT Eddy, Cartographer), 56 = AHT10/AHT20, 64 = HTU21D/SHT21, 68 = SHT3x, 104 = MPU-6050, 118 or 119 = BME280. Fix it, then FIRMWARE_RESTART.'],
  [/emergency stop|M112/i,'Emergency stop','Someone pressed Stop or a macro sent M112. Press Firmware restart to continue.']];
 const explain=t=>{for(const[re,ti,fx]of KB)if(re.test(t))return{ti,fx};return null};
 const errLines=()=>S.log.filter(l=>l.k==='in'&&/^!!|error/i.test(l.t)).slice(-6).reverse();
