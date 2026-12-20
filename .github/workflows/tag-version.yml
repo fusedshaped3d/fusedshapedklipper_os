@@ -1,0 +1,24 @@
+# Tags every new Fused OS version from the VERSION file (v0.35.3 ...), so Moonraker's update manager and the
+# Fused OS Updates page show the real version instead of "v0.15.0-123".
+name: Tag version
+on:
+  push:
+    branches: [main]
+    paths: ["VERSION"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Tag the version in VERSION
+        run: |
+          v="v$(tr -d ' \n' < VERSION)"
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then echo "$v already tagged"; exit 0; fi
+          git config user.name "fused-release"
+          git config user.email "fused-release@users.noreply.github.com"
+          git tag -a "$v" -m "Fused OS $v"
+          git push origin "$v"
