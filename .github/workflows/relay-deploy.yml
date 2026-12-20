@@ -1,0 +1,46 @@
+# Deploys the Fused relay to Cloudflare from GitHub, so no PC is needed (works from a phone's browser).
+# One-time: add two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token made from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  shown on the Cloudflare dashboard (Workers & Pages, right side)
+# Then: Actions > Deploy relay > Run workflow. After that it deploys by itself whenever the relay or the app changes
+# (the relay also serves the web app). Secrets already set on the relay (Firebase, email) are kept.
+name: Deploy relay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["relay/cloudflare/**", "app/**"]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Cloudflare secrets
+        id: chk
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$T" ] || [ -z "$A" ]; then
+            echo "::notice::Relay not deployed: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets (see this file)."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.ok == '1'
+        with: { node-version: 20 }
+      - name: Deploy with wrangler
+        if: steps.chk.outputs.ok == '1'
+        working-directory: relay/cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 deploy
+      - name: Check the relay answers
+        if: steps.chk.outputs.ok == '1'
+        run: |
+          sleep 5
+          u=$(grep -v '^#' relay/DEFAULT_RELAY | grep -m1 -o 'wss://[^ ]*' | sed 's#^wss://#https://#')
+          [ -n "$u" ] && curl -fsS "$u/health" && echo
