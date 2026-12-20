@@ -392,9 +392,12 @@ class Link(threading.Thread):
                 cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "cam": max(0, int(m.get("cam", 0) or 0)), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
                        "win": min(4, max(1, int(m.get("win", 2) or 2)))}
                 if st:
-                    st.update(cfg); st["ack_t"] = time.time()
+                    # the phone may have moved from Wi-Fi to the relay (or back): frames go out the way it asked last
+                    if st.get("reply") is not reply:
+                        st["ack"] = st.get("seq", 0)
+                    st.update(cfg); st["ack_t"] = time.time(); st["reply"] = reply
                 else:
-                    st = dict(cfg, on=True, ack=0, ack_t=time.time()); self.cams[dev] = st
+                    st = dict(cfg, on=True, ack=0, ack_t=time.time(), reply=reply); self.cams[dev] = st
                     asyncio.ensure_future(self.cam_stream(dev, reply, st))
             elif st:
                 st["on"] = False
@@ -465,10 +468,16 @@ class Link(threading.Thread):
                 try:
                     jpeg = await loop.run_in_executor(None, self.frame, st["w"], st["q"], st.get("cam", 0))
                 except Exception as e:
-                    await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "err": str(e)[:120]})})
+                    try:
+                        await st.get("reply", reply)({"kind": "box", "box": self.seal(dev, {"op": "frame", "err": str(e)[:120]})})
+                    except Exception:
+                        pass
                     await asyncio.sleep(2); continue
-                seq += 1
-                await reply({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "cam": st.get("cam", 0), "t": time.time(), "jpeg": jpeg})})
+                seq += 1; st["seq"] = seq
+                try:
+                    await st.get("reply", reply)({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "cam": st.get("cam", 0), "t": time.time(), "jpeg": jpeg})})
+                except Exception:
+                    await asyncio.sleep(0.5)       # that way is closed: wait for the phone to ask again (it does within 8 s)
                 gap = 1.0 / max(1, st["fps"]) - (time.time() - t0)
                 if gap > 0:
                     await asyncio.sleep(gap)
@@ -808,7 +817,7 @@ class Link(threading.Thread):
             except Exception:
                 pass
         try:
-            async with websockets.serve(handler, "0.0.0.0", LAN_PORT, max_size=512_000):
+            async with websockets.serve(handler, "0.0.0.0", LAN_PORT, max_size=4_000_000):
                 log.info("LAN link on port %d", LAN_PORT)
                 await asyncio.Future()
         except Exception as e:

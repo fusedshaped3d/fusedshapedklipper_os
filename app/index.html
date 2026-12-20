@@ -749,16 +749,30 @@ async function hmac(keyB64,msg){const k=await crypto.subtle.importKey('raw',b64d
 
 /* =============== connections (relay or LAN) =============== */
 const conns={};let rid=0;const waits={};const DEFAULT_RELAY='wss://fused-relay.pheonixlogos3d.workers.dev';
-function endpoint(p){if(p.r)return {url:p.r,mode:'relay'};if(p.l&&location.protocol==='http:')return {url:'ws://'+p.l,mode:'lan'};return {url:DEFAULT_RELAY,mode:'relay'}}
+/* Route per printer: the direct Wi-Fi link when the phone is on the printer's network (fastest), otherwise the
+   worldwide relay. It used to pick Wi-Fi for good once a printer had a local address, so away from home nothing
+   worked. Now it falls back to the relay by itself and goes back to Wi-Fi when that is reachable again. */
+const ROUTE={};const lanOk=p=>!!(p.l&&location.protocol==='http:');
+function endpoint(p){const relay={url:p.r||DEFAULT_RELAY,mode:'relay'};if(lanOk(p)&&ROUTE[p.id]!=='relay')return {url:'ws://'+p.l,mode:'lan'};return relay}
+function routeTo(p,r){if(ROUTE[p.id]===r)return;ROUTE[p.id]=r;S.route=S.route||{};S.route[p.id]=r;
+ const c=conn(p);if(!c)return;if(!c.ws&&!c.ready)c.reconnect();const re=()=>{op(p,{op:'watch',on:true});if(S.cam&&S.cam[p.id]){try{camStop(p.id)}catch(e){}delete S.cam[p.id]}if(S.cur===p.id&&S.view==='printer'){try{snapLoop()}catch(e){}}};
+ if(c.ready)re();else{const w=setInterval(()=>{if(c.ready){clearInterval(w);re()}},250);setTimeout(()=>clearInterval(w),20000)}paint()}
+/* try the Wi-Fi link quickly; a reply within 2.5 s means we are on the printer's network */
+function lanProbe(p){return new Promise(r=>{if(!lanOk(p))return r(false);let ws,done=false;const end=v=>{if(done)return;done=true;try{ws&&ws.close()}catch(e){}r(v)};
+ try{ws=new WebSocket('ws://'+p.l)}catch(e){return end(false)}ws.onmessage=e=>{try{if(JSON.parse(e.data).t==='challenge')end(true)}catch(x){}};ws.onerror=()=>end(false);ws.onclose=()=>end(false);setTimeout(()=>end(false),2500)})}
+async function routeCheck(){for(const p of printers){if(p.demo||!lanOk(p))continue;const on=await lanProbe(p);routeTo(p,on?'lan':'relay')}}
+setInterval(()=>{if(!document.hidden)routeCheck()},45000);addEventListener('online',()=>setTimeout(routeCheck,1500));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)routeCheck()});
+try{if(navigator.connection)navigator.connection.addEventListener('change',()=>setTimeout(routeCheck,1500))}catch(e){}
 function conn(p){if(p.demo)return null;const ep=endpoint(p);if(!ep)return null;const key=ep.url;let c=conns[key];if(c)return c;
- c=conns[key]={...ep,ws:null,ready:false,q:[],retry:500,lastRx:Date.now()};const go=()=>{if(c.ws&&c.ws.readyState<2)return;let ws;try{ws=new WebSocket(ep.url)}catch(e){return later()}c.ws=ws;
+ c=conns[key]={...ep,ws:null,ready:false,q:[],retry:500,lastRx:Date.now()};const go=()=>{if(c.ws&&c.ws.readyState<2)return;let ws;try{ws=new WebSocket(ep.url)}catch(e){return later()}c.ws=ws;if(c.mode==='lan')setTimeout(()=>{if(c.ws===ws&&!c.ready)try{ws.close()}catch(e){}},3000);
   ws.onmessage=e=>{c.lastRx=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
    if(m.t==='challenge'){ws.send(JSON.stringify({t:'hello',role:'phone',key:PK,sig:b64e(nacl.sign.detached(enc.encode(m.nonce),SK))}));if(c.mode==='lan')c.lanId=m.id;return}
    if(m.t==='ready'){c.ready=true;c.retry=500;c.q.splice(0).forEach(x=>ws.send(x));onReady(c);return}
    if(m.t==='presence'){const was=S.online[m.printer]===false;S.online[m.printer]=m.online;if(m.online){(S.seen=S.seen||{})[m.printer]=Date.now();if(was){const q=printers.find(x=>x.id===m.printer);if(S.cam&&S.cam[m.printer])S.cam[m.printer]={};if(q){op(q,{op:'watch',on:true});S.objs[m.printer]=null;if(S.cur===m.printer)loadExtras(q)}toast((q&&q.n||'Printer')+' is back online')}}paint();return}
    if(m.t==='error'){onErr(m.printer||c.lanId,m.code);return}
    const pid=m.t==='from'?m.printer:c.lanId,body=m.t==='from'?m.body:m;onBody(pid,body)};
-  ws.onclose=()=>{c.ready=false;c.ws=null;for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
+  ws.onclose=()=>{const was=c.ready;c.ready=false;c.ws=null;if(c.mode==='lan'){const ps=printers.filter(p=>!p.demo&&lanOk(p)&&endpoint(p).url===c.url);if(ps.length){for(const p of ps)routeTo(p,'relay');return}}for(const p of printers)if(conn(p)===c)S.online[p.id]=false;paint();later()}};
  const later=()=>{if(c.paused){const w=setInterval(()=>{if(!c.paused){clearInterval(w);go()}},300);return}clearTimeout(c.rt);c.rt=setTimeout(go,c.retry);c.retry=Math.min(c.retry*2,15000)};c.reconnect=()=>{c.retry=300;try{c.ws&&c.ws.close()}catch(e){}go()};go();return c}
 setInterval(()=>{if(document.hidden)return;const now=Date.now();for(const c of Object.values(conns)){if(!c.ready||!c.ws||c.ws.readyState!==1)continue;if(now-c.lastRx>35000){c.reconnect();continue}if(c.mode==='relay'){const mine=printers.filter(p=>conn(p)===c);if(mine.length)c.ws.send(JSON.stringify({t:'presence',printers:mine.map(p=>p.id)}))}else{const p=printers.find(x=>conn(x)===c);if(p)op(p,{op:'ping'})}}},15000);
 addEventListener('online',()=>{for(const c of Object.values(conns))if(!c.ready)c.reconnect()});
@@ -1929,7 +1943,7 @@ async function snapLoop(){clearTimeout(S.snT);const p=cur();
  if(!p||S.view!=='printer'||document.hidden||S.tab!=='live'||off(p.id)){for(const k in S.cam)camStop(k);return}
  const c=S.cam[p.id]=S.cam[p.id]||{};
  if(!c.mode){c.mode='probing';const info=await camInfo(p);
-  if(info&&info.lan_ip&&store.get('camLan',true)){const base='http://'+info.lan_ip;c.base=base;if(await camProbe(camAbs(c,camSel(p.id),'snapshot')||base+info.snapshot,1500)){c.mode='lan';c.url=camAbs(c,camSel(p.id),'stream')||base+info.stream;S.snap[p.id]=c.url;S.nocam=0;paint();camThumbs(p);return}}
+  if(info&&info.lan_ip&&store.get('camLan',true)&&ROUTE[p.id]!=='relay'){const base='http://'+info.lan_ip;c.base=base;if(await camProbe(camAbs(c,camSel(p.id),'snapshot')||base+info.snapshot,1500)){c.mode='lan';c.url=camAbs(c,camSel(p.id),'stream')||base+info.stream;S.snap[p.id]=c.url;S.nocam=0;paint();camThumbs(p);return}}
   c.mode=info&&info.push?'push':'poll';camThumbs(p)}
  if(c.mode==='lan')return;
  if(c.mode==='push'){const [w,q]=camQ(p),ci=camSel(p.id);if(!c.live||c.w!==w||c.q!==q||c.ci!==ci){c.live=true;c.w=w;c.q=q;c.ci=ci;c.t0=Date.now();c.got=0;op(p,{op:'cam',on:true,w,q,cam:ci,fps:12,win:3});clearInterval(c.ka);c.ka=setInterval(()=>{if(c.live)op(p,{op:'cam',on:true,w:c.w,q:c.q,cam:c.ci,fps:15,win:2})},8000)}
@@ -1961,11 +1975,11 @@ function camShow(p,jpeg){let url;
  catch(e){url='data:image/jpeg;base64,'+jpeg}
  const old=S.snap[p.id],had=old&&old!=='none';S.snap[p.id]=url;const img=$('#camimg');
  if(old&&old.indexOf('blob:')===0)setTimeout(()=>{try{URL.revokeObjectURL(old)}catch(e){}},1200);   /* let the painted frame finish with it */
- if(img&&had){img.src=url}else paint();return img}
+ if(img&&had){img.src=url;return img}paint();return null}   /* repainted: nothing to wait for */
 function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(!m.err)c.lastFrame=Date.now();if(m.cam!=null&&m.cam!==c.ci){op(p,{op:'camack',seq:m.seq});return}if(m.err){if(!S.snap[p.id]){S.snap[p.id]='none';paint()}return}
  c.got++;const now=performance.now();c.lastGap=c.last?now-c.last:0;c.fps=c.last?(c.fps||0)*.8+(1000/Math.max(1,now-c.last))*.2:0;c.last=now;S.nocam=0;
- const img=camShow(p,m.jpeg),ack=()=>op(p,{op:'camack',seq:m.seq});
- if(img&&img.decode)img.decode().then(ack,ack);else ack();
+ const img=camShow(p,m.jpeg);let acked=false;const ack=()=>{if(acked)return;acked=true;op(p,{op:'camack',seq:m.seq})};
+ if(img&&img.decode){img.decode().then(ack,ack);setTimeout(ack,400)}else ack();   /* never wait on a picture that cannot finish: the stream would stop */
 
  if(store.get('camQ','auto')==='auto'){const gap=c.lastGap||0;
   if(gap>700&&(S.camAutoW||960)>480){S.camAutoW=Math.max(480,(S.camAutoW||960)-240);snapLoop()}      /* a long wait: drop at once */

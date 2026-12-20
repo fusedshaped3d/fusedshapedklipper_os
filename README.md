@@ -1243,7 +1243,18 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.32.2
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.33.0
+- **Fused Cloud now works away from home.** Before, a printer paired on Wi-Fi was always reached by its local address, so on mobile data or another network nothing worked.
+  - Now the app uses the direct Wi-Fi link when the phone is on the printer's network (fastest), and switches by itself to the worldwide relay when it isn't. It goes back to Wi-Fi when that is reachable again.
+  - It re-checks every 45 s, when the network changes, and when you return to the app.
+- **Live camera through the relay without stalls.**
+  - The app no longer waits on a picture that can't finish loading, which stopped the stream after a network change.
+  - The printer sends frames over the phone's current path, not the old Wi-Fi socket.
+  - Away from home the app goes straight to the relay camera instead of first trying the Wi-Fi one.
+  - The printer's Wi-Fi link accepts large "Sharp" frames (4 MB limit, was 512 KB).
+- New end-to-end test `tests/app_route_e2e.py`: pair on Wi-Fi, leave (relay: live status and about 12 fps camera), come back (Wi-Fi again).
+
+### v0.32.2
 - **Camera heals itself (app and Fused OS).** No endless "Loading camera…" and no page refresh needed.
   - App: if no frame arrives for 8 s the camera restarts. It re-checks the fast connection methods after falling back to the slow one, restarts when you come back to the app, and has a **Retry now** button.
   - Dashboard and Fused Touch: a broken or frozen stream (same picture for 12 s) reconnects by itself, including after the screen or tab was asleep.
