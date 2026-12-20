@@ -1276,7 +1276,10 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.36.1
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.36.2
+- The "Electronics … is warmer than normal" warning (Fused Watch) now uses the same fixed safe ranges as Fused Health: Pi up to 60 °C, mainboard up to 65 °C, toolhead board up to 70 °C. A Pi running a little warmer than its usual (for example 48 °C) is no longer a warning. When one is too hot, the message shows the temperature and its normal range.
+
+### v0.36.1
 - **App no longer disconnects and reconnects by itself.** The Wi-Fi/relay check every 45 s switched paths after a single slow answer, then switched back on the next check. Each switch reconnected and restarted the camera.
   - Now a working connection is never dropped because of one check. The app moves to the relay only when the Wi-Fi link has really stopped, and back to Wi-Fi after two good checks in a row.
 - The printer's Connection card in the app lists **recent connection events** with the time and the reason: Wi-Fi/relay switches, closed connections, the printer going offline on the relay. That makes any remaining drops easy to trace.

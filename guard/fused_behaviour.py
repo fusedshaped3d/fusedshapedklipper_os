@@ -176,6 +176,16 @@ class Behaviour:
             key = "elec." + n
             ctx = (int(ch // 5 * 5), 1 if printing else 0)
             res = self.signal(key, 1.0).feed(ctx, T - ch)
-            self.judge(key, "Electronics (%s)" % n, res, ("is warmer than normal", "Running hotter than usual over the room temperature (normal +{n} °C). Check the electronics fan and clean the dust filter."), None)
+            # warmer than its own usual is only worth a warning once it leaves the part's safe range
+            # (Pi 15-60 °C, mainboard up to 65 °C, toolhead board up to 70 °C): a Pi at 48 °C is fine
+            try:
+                from fused_health import board_kind
+                kind = board_kind(n) or "mcu"
+            except Exception:
+                kind = "mcu"
+            normal = {"host": 60, "mcu": 65, "tool": 70}[kind]
+            hi = ("is warmer than normal", "%.0f °C: above its normal range (up to %d °C) and hotter than usual over the room temperature "
+                  "(normal +{n} °C). Check the electronics fan and clean the dust filter." % (T, normal)) if T >= normal else None
+            self.judge(key, "Electronics (%s)" % n, res, hi, None)
         self.save()
         return self.state
