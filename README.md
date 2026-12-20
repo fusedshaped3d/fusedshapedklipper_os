@@ -1243,7 +1243,17 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.32.1
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.32.2
+- **Camera heals itself (app and Fused OS).** No endless "Loading camera…" and no page refresh needed.
+  - App: if no frame arrives for 8 s the camera restarts. It re-checks the fast connection methods after falling back to the slow one, restarts when you come back to the app, and has a **Retry now** button.
+  - Dashboard and Fused Touch: a broken or frozen stream (same picture for 12 s) reconnects by itself, including after the screen or tab was asleep.
+  - Printer: waits up to 6 s for a camera picture (camera-streamer's first frame is slow) and looks up the camera address again after a failure.
+- **New versions show by themselves.** The printer checks GitHub every hour for Fused OS and every 6 hours for everything, only when idle, and only checks, never installs.
+  - The dashboard and touchscreen show "Update available" once per new version.
+  - The app shows the update card and gets a push notification.
+  - Installing still only happens when you press Update.
+
+### v0.32.1
 - Idle lights: the lights also wake when **any motor** is switched on (jogging, homing, a move), not only for prints and heaters. Fans alone don't wake them. The idle timer only starts once the motors are off too.
 - Lights you switch off yourself during a print stay off. They come back at the next wake-up, for example when the next print starts. Only lights the idle timer turned off are switched back on straight away.
 

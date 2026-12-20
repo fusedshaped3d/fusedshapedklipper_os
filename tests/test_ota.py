@@ -153,6 +153,14 @@ o = Ota(SlowMR(VI()), d, repo, notify=lambda e: None); t0 = time.time(); p = o.s
 ok(time.time() - t0 < 0.3 and p["msg"] == "Checking for updates" and p["pct"] > 0, "slow check: start returns in %.2fs showing 'Checking for updates'" % (time.time() - t0))
 ok(wait(o)["state"] == "done", "slow check still completes")
 
+# 10. automatic check: announces once per new version, never installs
+o, mr, evs, d, repo = mk(VI())
+a = o._announce(); b = o._announce()
+ok(a and [e["event"] for e in evs].count("update_available") == 1, "update_available pushed once per version: %s" % [e.get("detail") for e in evs])
+ok(not any("/machine/update/upgrade" in c or "/machine/update/client" in c for c in mr.calls), "the check never installs anything")
+mr.vi["fused-os"]["remote_version"] = "v0.15.0-110"; o._announce()
+ok([e["event"] for e in evs].count("update_available") == 2, "a newer version is announced again")
+
 time.sleep = orig_sleep
 print("ota: %d failed" % fails)
 sys.exit(1 if fails else 0)

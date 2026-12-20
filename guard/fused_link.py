@@ -120,7 +120,7 @@ EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finishe
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning",
               "maint_due": "Maintenance due", "first_layer": "First layer checked",
-              "update_done": "Update completed", "update_failed": "Update failed"}
+              "update_done": "Update completed", "update_failed": "Update failed", "update_available": "Update available"}
 
 
 class Store:
@@ -432,8 +432,12 @@ class Link(threading.Thread):
             urls = [(c.get("snapshot_url") or "/webcam/?action=snapshot") for c in cams] or ["/webcam/?action=snapshot"]
             self._cam_url, self._cam_ts = [("http://127.0.0.1" + u) if u.startswith("/") else u for u in urls], now
         url = self._cam_url[min(cam, len(self._cam_url) - 1)]
-        with urllib.request.urlopen(url, timeout=2.5) as r:
-            img = r.read(2_000_000)
+        try:
+            with urllib.request.urlopen(url, timeout=6) as r:      # camera-streamer's first frame can take a few s
+                img = r.read(2_000_000)
+        except Exception:
+            self._cam_ts = 0                                     # crowsnest restarted or its address changed: look again
+            raise
         if w:
             try:
                 from PIL import Image
@@ -987,6 +991,7 @@ class Link(threading.Thread):
     async def main(self):
         self.loop = asyncio.get_running_loop()
         tasks = [self.watcher(), self.dashboard(), self._ota_resume()]
+        threading.Thread(target=self.ota.auto_check, daemon=True, name="fused-ota-check").start()
         if self.lan:
             tasks.append(self.lan_server())
         if self.relay:

@@ -178,7 +178,7 @@ class Ota:
         if self.printing():
             raise ValueError("The printer is printing: update after the print finishes")
         self.job = {"state": "running", "started": time.time(), "msg": "Checking for updates", "steps": [],
-                    "by": by or "app"}
+                    "by": by or "app", "announced": self.job.get("announced", "")}
         self._set()
         threading.Thread(target=self._plan_and_run, daemon=True, name="fused-ota").start()
         threading.Thread(target=self._ticker, daemon=True, name="fused-ota-pub").start()
@@ -257,6 +257,50 @@ class Ota:
                 self._step(i, "failed", why)
         self._set(state="failed", finished=time.time(), msg=why[:240])
         self.notify({"event": "update_failed", "detail": why[:200]})
+
+    # ---------------------------------------------------------------- automatic update check
+    def auto_check(self, first=180, fused_every=3600, all_every=6 * 3600):
+        """Moonraker only checks GitHub every few weeks unless someone presses "Check for updates", so new versions
+        never showed by themselves. Check here instead: Fused OS every hour, everything every 6 h, only when idle.
+        Only CHECKS: installing always waits for someone to press Update (app, dashboard or touchscreen)."""
+        time.sleep(first)
+        last_all = 0.0
+        while True:
+            try:
+                if self.job.get("state") != "running" and not self.printing():
+                    full = time.time() - last_all > all_every
+                    path = "/machine/update/refresh" if full else "/machine/update/refresh?name=fused-os"
+                    try:
+                        self.mr._req(path, b"{}", timeout=180)
+                        if full:
+                            last_all = time.time()
+                    except Exception as e:
+                        log.debug("update check %s: %s", path, e)
+                    self._announce()
+            except Exception as e:
+                log.debug("auto check: %s", e)
+            time.sleep(fused_every)
+
+    def _announce(self):
+        """Tell the phones once per new version (push notification "Update available")."""
+        if not self._git():
+            from fused_selfupdate import RAW_VERSION, vtuple
+            import urllib.request
+            remote = urllib.request.urlopen(RAW_VERSION, timeout=30).read().decode().strip()
+            avail = {"fused-os": remote} if vtuple(remote) > vtuple(self._local_version()) else {}
+        else:
+            vi = self._status()
+            avail = {n: v.get("remote_version") for n, v in vi.items() if isinstance(v, dict) and n != "system"
+                     and v.get("version") and v.get("remote_version") and v["version"] != v["remote_version"]}
+        sig = ",".join("%s=%s" % kv for kv in sorted(avail.items()))
+        with self.lock:
+            seen = self.job.get("announced", "")
+        if avail and sig != seen:
+            self._set(announced=sig)
+            names = {"fused-os": "Fused OS", "klipper": "Klipper", "moonraker": "Moonraker"}
+            self.notify({"event": "update_available",
+                         "detail": ", ".join("%s %s" % (names.get(n, n), v) for n, v in sorted(avail.items()))[:200]})
+        return avail
 
     def resume(self):
         """Called when this service starts. A job that was updating Fused OS restarted us: finish it."""

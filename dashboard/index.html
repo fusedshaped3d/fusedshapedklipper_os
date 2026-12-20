@@ -718,6 +718,7 @@ function Live(url){let ws,id=0;const pend={},self={kind:'live',url};
    else if(m.method==='notify_filelist_changed'){const it=(P[0]||{}).item||{},si=(P[0]||{}).source_item||{};if(!it.root||it.root==='gcodes'||si.root==='gcodes'){S.files=null;if(S.view==='files')loadFiles()}}
    else if(m.method==='notify_history_changed'){S.jobs=null}
    else if(m.method==='notify_timelapse_event')tlEvent(P[0]);
+   else if(m.method==='notify_update_refreshed'){loadUpdates()}
    else if(m.method==='notify_update_response'){const r=P[0]||{};if(r.message)addLog(r.message,'in');if(S.uchk&&r.message){S.uchk.msg=String(r.message).trim().slice(0,160);const p=$('.uchk p');if(p)p.textContent=S.uchk.msg}updMsg(r);if(r.complete&&!S.upr&&!S.uchk){S.busy=false;loadUpdates()}}};
  });
  self.close=()=>{try{ws&&ws.close()}catch(e){}};
@@ -1280,7 +1281,14 @@ const _G0=G;G=async function(script){const k=crKind(script);if(!k||S.stw||(typeo
  crRun(k,done,()=>{for(let i=S.log.length-1;i>=0&&S.log[i]!==mark;i--){const l=S.log[i];if(l.k!=='out'&&String(l.t).trim())return String(l.t).replace(/^\/\/\s*/,'').split('\n')[0]}return ''},
   ()=>{const i=S.log.indexOf(mark);const e=S.log.slice(i+1).find(l=>l.k==='err');return e?String(e.t).replace(/^!!\s*/,''):''});return p};
 async function R(m,p){try{return await api.rpc(m,p)}catch(e){toast(e.message,'err');throw e}}
-async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar()}
+async function loadUpdates(){if(!api)return;try{S.updates=await api.rpc('machine.update.status')}catch(e){S.updates=null}S.updLoaded=true;if(S.view==='updates'&&!S.uchk)render();paintBar();updAnnounce()}
+/* a new version shows by itself (the printer checks GitHub every hour); installing still waits for someone to press Update */
+function updAnnounce(){if(S.mode!=='live'&&!/[?&]updtest/.test(location.search))return;const vi=S.updates?.version_info||{};const L=Object.entries(vi).filter(([n,v])=>n!=='system'&&v&&v.remote_version&&v.version!==v.remote_version);
+ const sig=L.map(([n,v])=>n+'='+v.remote_version).sort().join(',');if(!sig||sig===store.get('updSeen',''))return;store.set('updSeen',sig);
+ const NM={'fused-os':'Fused OS',klipper:'Klipper',moonraker:'Moonraker'};
+ notice('ok','Update available',L.map(([n,v])=>(NM[n]||n)+' '+v.remote_version).join(', ')+'. Open Updates to install it.',{key:'upd:'+sig,href:'#updates'});
+ if(typeof FT!=='undefined'&&FT){FT.last&&(FT.last.main=null)}}
+setInterval(()=>{if(S.conn&&S.mode==='live'&&!S.busy)loadUpdates()},10*60e3);
 async function loadFiles(){if(!api||!S.conn){S.files=null;return}try{const l=await api.rpc('server.files.list',{root:'gcodes'});S.files=l.sort((a,b)=>b.modified-a.modified);if(S.view==='files')render()}catch(e){S.files=[];toast(e.message,'err')}}
 function getMeta(p){if(!api)return Promise.resolve({thumb:''});if(!S.meta[p])S.meta[p]=api.rpc('server.files.metadata',{filename:p}).then(m=>{const th=(m.thumbnails||[]).slice().sort((a,b)=>b.width-a.width)[0];m.thumb=th?api.thumb(p,th.relative_path):'';m.slicerThumb=m.thumb;return m}).then(async m=>{if((api.kind==='demo'||!m.thumb)&&(m.size||0)<(api.kind==='demo'?1e9:15e6)){const r=await modelThumb(p,m).catch(()=>'');if(r)m.thumb=r}return m}).catch(()=>({thumb:''}));return S.meta[p]}
 /* ---------- Error & detection pop-ups: Klipper errors, Fused Watch / Health / Tools detections ---------- */
@@ -3841,6 +3849,20 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #camfs .cv-nav[hidden]{display:none}
 body.cv-open{overflow:hidden}
 </style>`);
+
+/* ================= Camera self-healing (dashboard and Fused Touch): a dropped stream reconnects by itself ================= */
+const CW=new WeakMap();
+function camKick(im){const b=im.dataset.base||(im.dataset.base=(im.getAttribute('src')||'').replace(/([?&])_cw=\d+/,'').replace(/[?&]$/,''));if(!b)return;
+ im.src=b+(b.includes('?')?'&':'?')+'_cw='+Date.now()}
+function camSig(im){try{const c=camSig.c||(camSig.c=document.createElement('canvas'));c.width=c.height=12;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,12,12);
+ const d=x.getImageData(0,0,12,12).data;let h=0;for(let i=0;i<d.length;i+=4)h=(h*31+d[i]+d[i+1]*3+d[i+2]*7)|0;return h}catch(e){return null}}
+setInterval(()=>{if(document.hidden||S.mode!=='live')return;const now=Date.now();
+ for(const im of $$('.cam img[src],#camfs img[src]')){if(im.dataset.snap||im.dataset.cvsnap)continue;          /* snapshot pictures already refresh */
+  const st=CW.get(im)||{t:now,sig:null,same:0};CW.set(im,st);
+  if(im.complete&&!im.naturalWidth){if(now-st.t>4000){st.t=now;camKick(im)}continue}                      /* broken: try again every 4 s */
+  const g=camSig(im);if(g===null)continue;if(g===st.sig){st.same++;if(st.same>=4){st.same=0;camKick(im)}}else{st.sig=g;st.same=0}}},3000); /* frozen 12 s: reconnect */
+document.addEventListener('error',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&im.closest&&im.closest('.cam,#camfs')&&!im.dataset.snap&&!im.dataset.cvsnap){setTimeout(()=>{if(im.isConnected)camKick(im)},3000)}},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const im of $$('.cam img[src],#camfs img[src]'))if(!im.dataset.snap&&!im.dataset.cvsnap)camKick(im)});  /* streams stall while a tab or screen sleeps */
 
 /* ================= Remote update pop-up: an update started from the Fused Cloud app shows here too ================= */
 const RO={job:null,seen:store.get('otaSeen',0),el:null,t:null,miss:0,cd:0};
