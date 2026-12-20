@@ -391,6 +391,8 @@ class Link(threading.Thread):
             if m.get("on", True):
                 cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "cam": max(0, int(m.get("cam", 0) or 0)), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
                        "win": min(4, max(1, int(m.get("win", 2) or 2)))}
+                if st and not st.get("on"):
+                    st = None                     # stopped a moment ago (camera restart): start a fresh stream
                 if st:
                     # the phone may have moved from Wi-Fi to the relay (or back): frames go out the way it asked last
                     if st.get("reply") is not reply:

@@ -1243,7 +1243,10 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.33.1
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.33.2
+- Camera fix: when the app stopped and immediately restarted the camera (Retry, a quality change, a network switch), the printer could reuse the stopped stream and send nothing. The app then fell back to slow single pictures. Now a fresh stream starts every time.
+
+### v0.33.1
 - **Faster relay.** The Cloudflare relay keeps its routing in memory: who is paired with which printer, and where each printer and phone is connected. Before, every message (each camera frame) read the database and scanned every open connection. The tables are rebuilt automatically after the relay wakes from sleep.
 - **Relay health check:** `https://<your relay>/health` answers `{ok, printers_online, phones_online}`, on both the Cloudflare and the self-hosted Python relay. The app shows it on each printer's Connection card ("Relay status"), so "Connecting" away from home can be told apart from a relay that is down.
 - **Deploy the relay change:** `cd relay/cloudflare && npx wrangler deploy`.
