@@ -774,6 +774,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
  for(const [sn,t,c] of [['stepper_x','tmc2240',1.6],['stepper_y','tmc2240',1.6],['stepper_z','tmc2209',.8],['stepper_z1','tmc2209',.8],['stepper_z2','tmc2209',.8],['stepper_z3','tmc2209',.8],['extruder','tmc2209',.5]]){CS[t+' '+sn]={run_current:c,hold_current:c,stealthchop_threshold:t==='tmc2209'?999999:0,interpolate:true};D[t+' '+sn]={run_current:c,hold_current:c,temperature:t==='tmc2240'?38+Math.random()*4:null,drv_status:{}}}
  for(let i=0;i<N;i++)D['tool T'+i]={gcode_x_offset:i?+((Math.random()-.5)*.16).toFixed(3):0,gcode_y_offset:i?+((Math.random()-.5)*.16).toFixed(3):0,gcode_z_offset:i?+((Math.random()-.5)*.08).toFixed(3):0};
  D['neopixel status_bar'].color_data=[...Array(24)].map(()=>[1,.31,0,0]);
+ D['gcode_macro _FUSED_TSHAPER']={shapers:{'0':{fx:58.4,tx:'mzv',fy:44.2,ty:'ei'}},last:0,applied:'T0'};
  D['gcode_macro _FUSED_BACKUP']={request:'',state:'idle',msg:'',every_h:24,keep:14,last:Math.floor(Date.now()/1000)-3600*5,list:[0,1,2,3].map(i=>({name:'auto-2026121'+(9-i)+'-031500.zip',size:50311-i*90,time:Math.floor(Date.now()/1000)-3600*(5+24*i),kind:'auto'}))};
  D['gcode_macro _FUSED_LED']={auto:true,led:'status_bar',count:24,mode:'progress',brightness:1,idle_off:120,idle_leds:['neopixel status_bar','led case_light'],tool_colors:DEF_COL.map(h=>[1,3,5].map(i=>+(parseInt(h.substr(i,2),16)/255).toFixed(3))),last:'',last_n:-1,idle_t:0,lights_off:false,saved:{}};
  /* v0.4 demo state: multi-colour unit, sensors, guard v2, tuning */
@@ -952,6 +953,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   else if(cmd==='PID_CALIBRATE'){later(['// PID calibrating '+p.HEATER+' to '+p.TARGET+'°…','// PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n// The SAVE_CONFIG command will update the printer config file\n// with these parameters and restart the printer.'],1500,()=>{D.configfile.save_config_pending=true;D.configfile.save_config_pending_items[p.HEATER]={control:'pid',pid_kp:'22.865',pid_ki:'1.292',pid_kd:'101.178'}})}
   else if(cmd==='SAVE_CONFIG'){const it=D.configfile.save_config_pending_items;if(it.probe)CS.probe.z_offset=+it.probe.z_offset;if(it.input_shaper)for(const k in it.input_shaper)CS.input_shaper[k]=isNaN(+it.input_shaper[k])?it.input_shaper[k]:+it.input_shaper[k];
    D.configfile.save_config_pending=false;D.configfile.save_config_pending_items={};D.webhooks.state='startup';D.webhooks.state_message='Printer is restarting after SAVE_CONFIG';say('// Saving config and restarting Klipper');setTimeout(()=>{D.webhooks.state='ready';D.webhooks.state_message='Printer is ready';if(D.print_stats.state==='printing')D.print_stats.state='cancelled';emit()},2200)}
+  else if(cmd==='FUSED_TOOL_SHAPER'){const m=D['gcode_macro _FUSED_TSHAPER'],k=String(p.TOOL||0);if(p.CLEAR!=null)delete m.shapers[k];else m.shapers[k]={fx:+p.FREQ_X,tx:String(p.TYPE_X||'mzv').toLowerCase(),fy:+p.FREQ_Y,ty:String(p.TYPE_Y||'mzv').toLowerCase()};m.shapers={...m.shapers}}
   else if(cmd==='FUSED_BACKUP'){const b=D['gcode_macro _FUSED_BACKUP'];const now=Math.floor(Date.now()/1000),st=new Date().toISOString().slice(0,19).replace(/[-:T]/g,'').replace(/^(\d{8})/,'$1-');
    if(p.RESTORE!=null){if(+(p.CONFIRM||0)!==1)throw new Error('Add CONFIRM=1 to restore');b.list.unshift({name:'before-'+st+'.zip',size:48213,time:now,kind:'before'});b.state='done';b.msg='Restored '+p.RESTORE+': 2 files changed. Restarting Klipper'}
    else if(p.DELETE!=null){b.list=b.list.filter(x=>x.name!==p.DELETE);b.state='done';b.msg='Deleted'}
@@ -3855,6 +3857,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #camfs .cv-nav[hidden]{display:none}
 body.cv-open{overflow:hidden}
 </style>`);
+
+/* ================= Per-tool input shaper (klipper/fused_tools.cfg FUSED_TOOL_SHAPER) ================= */
+{const oh=PAGES.tools.html;PAGES.tools.html=()=>{const m=S.status['gcode_macro _FUSED_TSHAPER'];if(!m||C.tools.length<2)return oh();
+ const sh=m.shapers||{},T=['zv','mzv','zvd','ei','2hump_ei','3hump_ei'],d=S.status.configfile?.settings?.input_shaper;
+ const dr=(i,k,v)=>{const x=(S.tsd||{})[i];return x&&x[k]!=null?x[k]:v};
+ const sel=(id,v,i,k)=>`<select id="${id}" data-chg="tsd" data-k="${k}" data-i="${i}" style="width:96px">${T.map(t=>`<option${t===v?' selected':''}>${t}</option>`).join('')}</select>`;
+ return oh()+`<div class="card" style="margin-top:12px"><div class="row sp"><h3>${icon('fan')} Input shaper per tool</h3>${m.applied?`<span class="pill ok">${esc(m.applied)} active</span>`:''}</div>
+  <p class="note">Each tool weighs differently, so each can have its own shaper. Pick the tool up, run <code>SHAPER_CALIBRATE</code>, enter its numbers here and press Save. Every change to that tool then applies them by itself. Tools left empty use the [input_shaper] section${d?` (X ${esc(d.shaper_freq_x)} Hz, Y ${esc(d.shaper_freq_y)} Hz)`:''}.</p>
+  <table class="ftable" style="margin-top:8px"><thead><tr><th>Tool</th><th>X Hz</th><th>X type</th><th>Y Hz</th><th>Y type</th><th></th></tr></thead><tbody>${C.tools.map(t=>{const v=sh[String(t.i)]||{};return `<tr><td><b>T${t.i}</b></td>
+   <td><input type="number" step="0.1" min="5" max="200" id="tsx${t.i}" data-tsd="1" data-chg="tsd" data-k="fx" data-i="${t.i}" value="${dr(t.i,'fx',v.fx??'')}" placeholder="–" style="width:80px"></td><td>${sel('tstx'+t.i,dr(t.i,'tx',v.tx||'mzv'),t.i,'tx')}</td>
+   <td><input type="number" step="0.1" min="5" max="200" id="tsy${t.i}" data-tsd="1" data-chg="tsd" data-k="fy" data-i="${t.i}" value="${dr(t.i,'fy',v.fy??'')}" placeholder="–" style="width:80px"></td><td>${sel('tsty'+t.i,dr(t.i,'ty',v.ty||'mzv'),t.i,'ty')}</td>
+   <td class="num" style="white-space:nowrap"><button class="mini pri" data-act="tssave" data-i="${t.i}">Save</button>${v.fx?` <button class="mini" data-act="tsclr" data-i="${t.i}">Clear</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}}
+Object.assign(CH,{tsd:e=>{(S.tsd=S.tsd||{})[e.dataset.i]={...(S.tsd[e.dataset.i]||{}),[e.dataset.k]:e.value}}});
+addEventListener('input',e=>{if(e.target?.dataset?.tsd)CH.tsd(e.target)});   /* typing survives a page refresh from live data */
+Object.assign(A,{tssave:b=>{const i=b.dataset.i,d=(S.tsd||{})[i]||{},sv=(S.status['gcode_macro _FUSED_TSHAPER']?.shapers||{})[i]||{},val=(k,id,def)=>d[k]??($(id)?.value||sv[k]||def);
+  const fx=+val('fx','#tsx'+i,''),fy=+val('fy','#tsy'+i,''),tx=val('tx','#tstx'+i,'mzv'),ty=val('ty','#tsty'+i,'mzv');if(!(fx>0&&fy>0))return toast('Enter both frequencies from SHAPER_CALIBRATE','err');
+  G(`FUSED_TOOL_SHAPER TOOL=${i} FREQ_X=${fx} TYPE_X=${tx} FREQ_Y=${fy} TYPE_Y=${ty}`).then(()=>{if(S.tsd)delete S.tsd[i];toast('T'+i+' input shaper saved','ok');setTimeout(render,700)})},
+ tsclr:b=>G('FUSED_TOOL_SHAPER TOOL='+b.dataset.i+' CLEAR=1').then(()=>{if(S.tsd)delete S.tsd[b.dataset.i];setTimeout(render,700)})});
 
 /* ================= Config backups (guard/fused_backup.py, klipper/fused_backup.cfg) ================= */
 const BKK={auto:'Automatic',manual:'Backup now',before:'Before a restore'};

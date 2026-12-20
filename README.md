@@ -1276,7 +1276,12 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.0
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.1
+- **Per-tool input shaper (toolchangers).** Each tool weighs differently, so each can have its own shaper. Store a tool's result once with `FUSED_TOOL_SHAPER TOOL=3 FREQ_X=58.4 TYPE_X=mzv FREQ_Y=44.2 TYPE_Y=ei` (numbers from `SHAPER_CALIBRATE` with that tool picked up), or on the dashboard's Tools page (Input shaper per tool).
+  - Every tool change applies that tool's shaper within a second. Tools without their own values go back to the `[input_shaper]` section.
+  - Kept across restarts. `CLEAR=1` removes a tool's values and `LIST=1` shows them all.
+
+### v0.35.0
 - **Automatic config backups with restore.** When the printer is idle, the whole config folder (printer.cfg, macros, Moonraker and Fused settings) is saved as a zip in `config/fused_backups`.
   - The default is every day, keeping the last 14. You can choose every 12 h, every day, every 2 days, every week or off.
   - **Back up now** copies are kept too (last 10).
