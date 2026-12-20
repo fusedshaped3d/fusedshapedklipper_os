@@ -754,7 +754,8 @@ const conns={};let rid=0;const waits={};const DEFAULT_RELAY='wss://fused-relay.p
    worked. Now it falls back to the relay by itself and goes back to Wi-Fi when that is reachable again. */
 const ROUTE={};const lanOk=p=>!!(p.l&&location.protocol==='http:');
 /* relay health: shown on the printer's Connection card, so "Connecting" away from home can be told apart */
-async function relayHealth(url){try{const r=await fetch((url||DEFAULT_RELAY).replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/+$/,'')+'/health',{cache:'no-store'});const j=await r.json();S.relayH=j}catch(e){S.relayH={ok:false,err:navigator.onLine?'no answer':'phone is offline'}}paint();return S.relayH}
+async function relayHealth(url){try{const r=await fetch((url||DEFAULT_RELAY).replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/+$/,'')+'/health',{cache:'no-store'});const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(x){}
+ S.relayH=j&&j.ok!==undefined?j:r.ok?{ok:true,printers_online:'?',old:true}:{ok:false,err:'relay error '+r.status+(/exceeded|limit/i.test(tx)?' (daily free limit used up)':'')}}catch(e){S.relayH={ok:false,err:navigator.onLine?'no answer':'phone is offline'}}paint();return S.relayH}
 setTimeout(()=>relayHealth(),4000);setInterval(()=>{if(!document.hidden)relayHealth()},120000);
 function endpoint(p){const relay={url:p.r||DEFAULT_RELAY,mode:'relay'};if(lanOk(p)&&ROUTE[p.id]!=='relay')return {url:'ws://'+p.l,mode:'lan'};return relay}
 function routeTo(p,r){if(ROUTE[p.id]===r)return;ROUTE[p.id]=r;S.route=S.route||{};S.route[p.id]=r;
@@ -1651,7 +1652,7 @@ function aboutCards(p){const id=p.id,A=ABOUT[id];if(!A||(!A.d&&!A.err&&!A.loadin
  const loading=A&&A.loading&&!A.d?'<p class="lbl" style="margin:6px 0 0">Loading details from the printer…</p>':'';
  return `<div class="card"><div class="row sp"><b>Identity</b><span class="pill ${off(id)?'':'ok'}">${off(id)?'Offline':'Online'}</span></div>
   ${row('Name',d.name||p.n||'')}${row('Printer ID',d.printer_id||p.id,true)}${row('Host name',pi.hostname||'')}${row('Local address',d.lan||(c&&c.info&&c.info.lan_ip)||'',true)}</div>
- <div class="card"><b>Connection</b>${row('Connected',mode)}${row('Relay',d.relay||(ep.mode==='relay'?ep.url:''),true)}${row('Relay status',S.relayH?(S.relayH.ok?'Up · '+S.relayH.printers_online+' printers online':'Not reachable: '+S.relayH.err):'Checking…')}${row('This phone',viewer?'Watch only':'Owner (full control)')}${row('Phones paired',d.max_phones?d.phones+' of '+d.max_phones:'')}
+ <div class="card"><b>Connection</b>${row('Connected',mode)}${row('Relay',d.relay||(ep.mode==='relay'?ep.url:''),true)}${row('Relay status',S.relayH?(S.relayH.ok?(S.relayH.old?'Up (redeploy the relay to see printer count)':'Up · '+S.relayH.printers_online+' printers online')+' · this printer: '+(S.online[p.id]?'connected':'NOT connected'):'Not reachable: '+S.relayH.err):'Checking…')}${row('This phone',viewer?'Watch only':'Owner (full control)')}${row('Phones paired',d.max_phones?d.phones+' of '+d.max_phones:'')}
   <p class="lbl" style="margin:8px 0 0;font-size:12px">Encrypted end to end. The owner can make other phones watch-only in Fused OS → Connect phone.</p></div>
  <div class="card"><b>Machine</b>${row('Type',kin)}${row('Build volume',vol)}${row('Max speed',d.max_velocity?Math.round(d.max_velocity)+' mm/s':'')}${row('Max acceleration',d.max_accel?Math.round(d.max_accel)+' mm/s²':'')}${row('Cameras',d.cameras!=null?String(d.cameras):'')}${row('Klipper parts',d.objects!=null?String(d.objects):'')}
   ${(d.mcus||[]).map(m=>row(m.name==='mcu'?'Main board':'Board · '+m.name.replace(/^mcu /,''),[m.chip,m.version].filter(Boolean).join(' · ')||'–')).join('')}</div>
