@@ -10,16 +10,24 @@ const MAX_DEVICES = 3;
 const MAX_MSG = 1_000_000;
 const RATE = 100; // messages per second per socket
 
+// Where the relay hub lives. Every camera frame passes through it, so it should sit near the printers and phones:
+// "apac" (Asia-Pacific, default: India, Singapore ...), "weur", "eeur", "enam", "wnam", "sam", "oc", "afr", "me".
+// Set RELAY_REGION in wrangler.toml [vars] to change it. A new region starts a fresh hub; printers re-send who is
+// paired as soon as they connect and phones re-send their push tokens, so nothing needs pairing again.
+const hub = (env) => {
+  const region = env.RELAY_REGION || "apac";
+  return env.HUB.get(env.HUB.idFromName("hub-" + (env.SHARD || "0") + "-" + region), { locationHint: region });
+};
+
 export default {
   async fetch(req, env) {
     if (req.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      const id = env.HUB.idFromName("hub-" + (env.SHARD || "0"));
-      return env.HUB.get(id).fetch(req);
+      return hub(env).fetch(req);
     }
     const url = new URL(req.url);
     if (url.pathname.startsWith("/auth/")) return env.HUB.get(env.HUB.idFromName("auth")).fetch(req);
     if (url.pathname === "/health") {                      // is the relay up, and how busy: for the app and for you
-      return env.HUB.get(env.HUB.idFromName("hub-" + (env.SHARD || "0"))).fetch(req);
+      return hub(env).fetch(req);
     }
     if (url.pathname === "/firebase-config.js") {           // FusedCloud accounts: Firebase web settings from the FIREBASE_WEB_CONFIG secret
       let cfg = "null";

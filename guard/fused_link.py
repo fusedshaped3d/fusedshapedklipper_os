@@ -330,7 +330,20 @@ class Link(threading.Thread):
 
     # ------------------------------------------------------------------ crypto
     def box(self, dev):
-        return nacl.public.Box(self.store.box_sk, nacl.signing.VerifyKey(b64d(dev)).to_curve25519_public_key())
+        # the shared key is the same for every message to a phone: compute it once (was once per camera frame)
+        bx = getattr(self, "_boxes", None)
+        if bx is None:
+            bx = self._boxes = {}
+        b = bx.get(dev)
+        if b is None:
+            b = bx[dev] = nacl.public.Box(self.store.box_sk, nacl.signing.VerifyKey(b64d(dev)).to_curve25519_public_key())
+            if len(bx) > 64:
+                bx.pop(next(iter(bx)))
+        return b
+
+    def seal_bytes(self, dev, data):
+        """Encrypt raw bytes (a camera JPEG) without wrapping them in JSON first: one base64, not two."""
+        return b64e(bytes(self.box(dev).encrypt(data)))
 
     def seal(self, dev, obj):
         return b64e(bytes(self.box(dev).encrypt(json.dumps(obj).encode())))
@@ -390,7 +403,7 @@ class Link(threading.Thread):
             st = self.cams.get(dev)
             if m.get("on", True):
                 cfg = {"w": int(m.get("w", 960) or 960), "q": int(m.get("q", 70) or 70), "cam": max(0, int(m.get("cam", 0) or 0)), "fps": min(max(5, 30 // max(1, len(self.cams) + (0 if dev in self.cams else 1))), int(m.get("fps", 15) or 15)),
-                       "win": min(4, max(1, int(m.get("win", 2) or 2)))}
+                       "win": min(4, max(1, int(m.get("win", 2) or 2))), "bin": bool(m.get("bin"))}
                 if st and not st.get("on"):
                     st = None                     # stopped a moment ago (camera restart): start a fresh stream
                 if st:
@@ -477,7 +490,14 @@ class Link(threading.Thread):
                     await asyncio.sleep(2); continue
                 seq += 1; st["seq"] = seq
                 try:
-                    await st.get("reply", reply)({"kind": "box", "box": self.seal(dev, {"op": "frame", "seq": seq, "cam": st.get("cam", 0), "t": time.time(), "jpeg": jpeg})})
+                    meta = {"op": "frame", "seq": seq, "cam": st.get("cam", 0), "t": time.time()}
+                    if st.get("bin"):          # newer app: picture encrypted as bytes, ~25 % smaller than JSON+base64
+                        meta["bin"] = 1
+                        msg = {"kind": "box", "box": self.seal(dev, meta), "jb": self.seal_bytes(dev, base64.b64decode(jpeg))}
+                    else:
+                        meta["jpeg"] = jpeg
+                        msg = {"kind": "box", "box": self.seal(dev, meta)}
+                    await st.get("reply", reply)(msg)
                 except Exception:
                     await asyncio.sleep(0.5)       # that way is closed: wait for the phone to ask again (it does within 8 s)
                 gap = 1.0 / max(1, st["fps"]) - (time.time() - t0)

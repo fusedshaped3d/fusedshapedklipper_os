@@ -58,6 +58,8 @@ async def main():
 
             cam = await pg.evaluate("(()=>{const c=S.cam[printers[0].id]||{};return {mode:c.mode,got:c.got||0,info:c.info,last:c.lastFrame?Date.now()-c.lastFrame:null}})()")
             ok(cam['got'] > 3, "camera frames arrive through the relay (%s)" % cam)
+            bin_frames = any(st.get("bin") for st in L.cams.values())
+            ok(bin_frames, "frames sent as encrypted bytes (smaller)")
             # home again
             await pg.evaluate("(()=>{const p=printers[0];p.l=p._l})()"); await pg.evaluate("routeCheck()"); await pg.wait_for_timeout(5000)
             r3 = await pg.evaluate("(()=>{const p=printers[0];return {mode:conn(p).mode,ready:conn(p).ready}})()")

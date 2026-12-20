@@ -738,6 +738,7 @@ const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNative
 /* =============== crypto =============== */
 const xpk=p=>ed2curve.convertPublicKey(b64d(p.k));
 function seal(p,obj){const n=nacl.randomBytes(24),c=nacl.box(enc.encode(JSON.stringify(obj)),n,xpk(p),XSK),o=new Uint8Array(24+c.length);o.set(n);o.set(c,24);return b64e(o)}
+function openRaw(p,b){const u=b64d(b),m=nacl.box.open(u.subarray(24),u.subarray(0,24),xpk(p),XSK);if(!m)throw new Error('bad box');return m}
 function open(p,b){const u=b64d(b),m=nacl.box.open(u.subarray(24),u.subarray(0,24),xpk(p),XSK);if(!m)throw new Error('bad box');return JSON.parse(dec.decode(m))}
 const pairText=f=>['v','id','k','c','r','l','n','e'].map(k=>f[k]??'').join('|');
 function parseQR(t){t=String(t||'').trim();const h=t.indexOf('#pair=');if(h>=0)t=decodeURIComponent(t.slice(h+6));let u;try{u=new URL(t.trim())}catch(e){throw new Error('That is not a Fused printer code')}
@@ -884,7 +885,7 @@ function onErr(pid,code){const p=printers.find(x=>x.id===pid);if(code==='offline
 function onBody(pid,b){const p=printers.find(x=>x.id===pid)||pending?.p;if(!p)return;
  if(b.kind==='pair_result'){pending&&pending.done(b);return}
  if(b.kind==='error'&&b.code==='not_paired')return onErr(pid,'not_paired');
- if(b.kind!=='box')return;let m;try{m=open(p,b.box)}catch(e){return}
+ if(b.kind!=='box')return;let m;try{m=open(p,b.box);if(b.jb&&m.op==='frame')m.jbytes=openRaw(p,b.jb)}catch(e){return}
  S.errPid=pid;try{onMsg(p,pid,m)}finally{S.errPid=null}}
 function onMsg(p,pid,m){
  S.online[pid]=true;(S.seen=S.seen||{})[pid]=Date.now();(S.first=S.first||{})[pid]=S.first[pid]||Date.now();
@@ -1946,7 +1947,7 @@ function camQ(p){const pref=store.get('camQ','auto');
     Sending a 1920px frame to a 390px view cost bandwidth and Pi time for pixels nobody saw. */
  const el=document.getElementById('camimg'),dpr=Math.min(3,window.devicePixelRatio||2);
  const cap=Math.max(640,Math.min(1600,Math.round(((el&&el.clientWidth)||390)*dpr)));
- const w=Math.max(480,Math.min(cap,S.camAutoW||960));
+ const w=Math.max(480,Math.min(cap,S.camAutoW||(ROUTE[p.id]==='relay'?720:960)));   /* away from home: start smaller, grow if the link keeps up */
  return [w,w<=720?60:w<=1100?70:78]}
 async function camInfo(p){const c=S.cam[p.id]=S.cam[p.id]||{};if(c.info!==undefined)return c.info;try{c.info=await rpc(p,'camera.info',{},4000)}catch(e){c.info=null}return c.info}
 function camProbe(url,ms){return new Promise(r=>{const im=new Image(),t=setTimeout(()=>{im.src='';r(false)},ms);im.onload=()=>{clearTimeout(t);r(im.naturalWidth>0)};im.onerror=()=>{clearTimeout(t);r(false)};im.src=url+(url.includes('?')?'&':'?')+'_='+Date.now()})}
@@ -1957,7 +1958,7 @@ async function snapLoop(){clearTimeout(S.snT);const p=cur();
   if(info&&info.lan_ip&&store.get('camLan',true)&&ROUTE[p.id]!=='relay'){const base='http://'+info.lan_ip;c.base=base;if(await camProbe(camAbs(c,camSel(p.id),'snapshot')||base+info.snapshot,1500)){c.mode='lan';c.url=camAbs(c,camSel(p.id),'stream')||base+info.stream;S.snap[p.id]=c.url;S.nocam=0;paint();camThumbs(p);return}}
   c.mode=info&&info.push?'push':'poll';camThumbs(p)}
  if(c.mode==='lan')return;
- if(c.mode==='push'){const [w,q]=camQ(p),ci=camSel(p.id);if(!c.live||c.w!==w||c.q!==q||c.ci!==ci){c.live=true;c.w=w;c.q=q;c.ci=ci;c.t0=Date.now();c.got=0;op(p,{op:'cam',on:true,w,q,cam:ci,fps:12,win:3});clearInterval(c.ka);c.ka=setInterval(()=>{if(c.live)op(p,{op:'cam',on:true,w:c.w,q:c.q,cam:c.ci,fps:15,win:2})},8000)}
+ if(c.mode==='push'){const [w,q]=camQ(p),ci=camSel(p.id);if(!c.live||c.w!==w||c.q!==q||c.ci!==ci){c.live=true;c.w=w;c.q=q;c.ci=ci;c.t0=Date.now();c.got=0;op(p,{op:'cam',on:true,w,q,cam:ci,fps:15,win:2,bin:1});clearInterval(c.ka);c.ka=setInterval(()=>{if(c.live)op(p,{op:'cam',on:true,w:c.w,q:c.q,cam:c.ci,fps:15,win:2,bin:1})},8000)}
   S.snT=setTimeout(()=>{if(c.live&&!c.got&&Date.now()-c.t0>3500){camStop(p.id);c.mode='poll';snapLoop()}},3600);return}
  // poll (older printers)
  c.n=c.n||0;c.seq=c.seq||0;c.shown=c.shown||0;const ci=camSel(p.id);
@@ -1981,15 +1982,15 @@ setInterval(()=>{const p=cur();if(!p||S.view!=='printer'||S.tab!=='live'||docume
 function b64blob(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))}
 /* let the user pick: follow the link (auto), sharpest, or fewest bytes */
 const camQsel=()=>{const cq=store.get('camQ','auto');return `<div class="camq">${[['eco','Smooth'],['auto','Auto'],['full','Sharp']].map(([k,t])=>`<button data-camq="${k}" class="${cq===k?'on':''}">${t}</button>`).join('')}</div>`};
-function camShow(p,jpeg){let url;
- try{const bin=atob(jpeg),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);url=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}))}
- catch(e){url='data:image/jpeg;base64,'+jpeg}
+function camShow(p,jpeg,bytes){let url;
+ try{if(bytes){url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));throw 0}const bin=atob(jpeg),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);url=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}))}
+ catch(e){if(!url)url='data:image/jpeg;base64,'+jpeg}
  const old=S.snap[p.id],had=old&&old!=='none';S.snap[p.id]=url;const img=$('#camimg');
  if(old&&old.indexOf('blob:')===0)setTimeout(()=>{try{URL.revokeObjectURL(old)}catch(e){}},1200);   /* let the painted frame finish with it */
  if(img&&had){img.src=url;return img}paint();return null}   /* repainted: nothing to wait for */
 function onFrame(p,m){const c=S.cam[p.id];if(!c||!c.live)return;if(!m.err)c.lastFrame=Date.now();if(m.cam!=null&&m.cam!==c.ci){op(p,{op:'camack',seq:m.seq});return}if(m.err){if(!S.snap[p.id]){S.snap[p.id]='none';paint()}return}
  c.got++;const now=performance.now();c.lastGap=c.last?now-c.last:0;c.fps=c.last?(c.fps||0)*.8+(1000/Math.max(1,now-c.last))*.2:0;c.last=now;S.nocam=0;
- const img=camShow(p,m.jpeg);let acked=false;const ack=()=>{if(acked)return;acked=true;op(p,{op:'camack',seq:m.seq})};
+ const img=camShow(p,m.jpeg,m.jbytes);let acked=false;const ack=()=>{if(acked)return;acked=true;op(p,{op:'camack',seq:m.seq})};
  if(img&&img.decode){img.decode().then(ack,ack);setTimeout(ack,400)}else ack();   /* never wait on a picture that cannot finish: the stream would stop */
 
  if(store.get('camQ','auto')==='auto'){const gap=c.lastGap||0;

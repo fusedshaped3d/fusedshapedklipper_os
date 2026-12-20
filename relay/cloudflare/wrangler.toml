@@ -10,6 +10,10 @@ directory = "../../app"
 binding = "ASSETS"
 run_worker_first = true   # WebSocket upgrades on "/" must reach the relay, not the app files
 
+[vars]
+# Where the relay lives: near your printers and phones = less camera delay. apac = Asia-Pacific (India ...).
+RELAY_REGION = "apac"
+
 [[durable_objects.bindings]]
 name = "HUB"
 class_name = "Hub"

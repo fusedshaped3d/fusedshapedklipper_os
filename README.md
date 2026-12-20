@@ -1276,7 +1276,15 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.4
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.36.0
+- **Faster camera in the Fused Cloud app away from home.**
+  - **Smaller frames:** the picture is encrypted as bytes instead of being wrapped in JSON and base64 twice, so each frame is about 25 % smaller. Older apps still get the old format.
+  - **Less work per frame:** the printer computes each phone's encryption key once instead of for every frame.
+  - **Quicker start on the relay:** 720 px at first, growing when the link keeps up.
+  - In the local test the camera went from about 12 to 17 frames a second on the same link.
+- **Relay near you:** the Cloudflare relay hub is pinned to a region (`RELAY_REGION`, default `apac` for India and Asia-Pacific). Every camera frame and status update travels a shorter way. Redeploy: `cd relay/cloudflare && npx wrangler deploy`. Printers and phones reconnect by themselves, with no re-pairing.
+
+### v0.35.4
 - Every Fused OS version is now tagged on GitHub automatically (`.github/workflows/tag-version.yml`), so Moonraker's update manager and the Updates page show the real version (`v0.35.4`) instead of `v0.15.0-123`.
 
 ### v0.35.3
