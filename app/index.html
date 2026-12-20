@@ -1399,7 +1399,7 @@ ${filCard(id,canEx)}
   <div class="chips"><button data-g="FUSED_LIGHTS_ON">Lights on</button><button data-g="FUSED_LIGHTS_OFF">Lights off</button></div>
   ${st(id,'gcode_macro _FUSED_LED','idle_off')!=null?(()=>{const io=+st(id,'gcode_macro _FUSED_LED','idle_off')||0,L=st(id,'gcode_macro _FUSED_LED','idle_leds')||[];return `<div class="lbl" style="margin-top:12px">Turn lights off when idle${st(id,'gcode_macro _FUSED_LED','lights_off')?' · <b>off now</b>':''}</div>
    <div class="chips">${[[0,'Never'],[300,'5 min'],[600,'10 min'],[900,'15 min'],[1800,'30 min'],[3600,'1 h'],[7200,'2 h']].map(([v,l])=>`<button class="${io===v?'on':''}" data-g="FUSED_LIGHTS_IDLE MINUTES=${v/60}">${l}</button>`).join('')}</div>
-   <div class="lbl" style="opacity:.75">Only when idle: not printing, not paused, no error, heaters off. ${L.length?'Lights: '+esc(L.map(x=>x.split(' ').slice(1).join(' ')).join(', ')):'All lights.'} They come back on by themselves.</div>`})():''}</div>
+   <div class="lbl" style="opacity:.75">Only when idle: not printing, not paused, no error, heaters and motors off. Back on when a print starts, a heater turns on or a motor moves. ${L.length?'Lights: '+esc(L.map(x=>x.split(' ').slice(1).join(' ')).join(', ')):'All lights.'} They come back on by themselves.</div>`})():''}</div>
  <div class="card"><button class="estop" style="width:100%" data-estop>${ic('stop')} Emergency stop</button></div>`}
 async function loadConsole(p,force){if(S.console[p.id]&&!force)return;S.console[p.id]={loading:true};paint();
  try{const [st,hp]=await Promise.all([rpc(p,'server.gcode_store',{count:60}),S.macros[p.id]?Promise.resolve(S.macros[p.id]):rpc(p,'printer.gcode.help').catch(()=>({}))]);
