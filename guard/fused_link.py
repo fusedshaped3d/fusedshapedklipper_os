@@ -120,7 +120,19 @@ EVENT_TEXT = {"print_started": "Print started", "print_complete": "Print finishe
               "print_cancelled": "Print cancelled", "print_paused": "Print paused", "guard_alert": "AI Guard alert",
               "klipper_error": "Printer error", "watch": "Printer warning",
               "maint_due": "Maintenance due", "first_layer": "First layer checked",
-              "update_done": "Update completed", "update_failed": "Update failed", "update_available": "Update available"}
+              "update_done": "Update completed", "update_failed": "Update failed", "update_available": "Update available",
+              "print_progress": "Printing"}
+# how a push shows on the phone: one notification per print that updates in place (progress -> finished),
+# alerts each their own (never hidden by the next one), progress silent
+PUSH_TAG = {"print_progress": "print", "print_started": "print", "print_complete": "print", "print_cancelled": "print",
+            "print_paused": "print", "print_error": "print-error", "update_available": "update", "update_done": "update",
+            "update_failed": "update"}
+QUIET = ("print_progress",)
+
+
+def _hms(sec):
+    sec = int(max(0, sec)); h, m = sec // 3600, (sec % 3600) // 60
+    return "%d h %02d m" % (h, m) if h else "%d m" % max(1, m)
 
 
 class Store:
@@ -959,6 +971,23 @@ class Link(threading.Thread):
         if hasattr(self, "prev_fl") and fl.get("verdict") and fl_t and fl_t != self.prev_fl:
             out.append({"event": "first_layer", "detail": str(fl.get("verdict"))[:200]})
         self.prev_fl = fl_t
+        # lock-screen progress: one quiet update every 5 % (replaces itself on the phone)
+        if ps == "printing":
+            prog = float((st.get("virtual_sdcard") or {}).get("progress") or 0)
+            step = int(prog * 20)                      # every 5 %
+            if step != getattr(self, "prog_step", None) and 0 < step < 20:
+                self.prog_step = step
+                info = pst.get("info") or {}
+                dur = float(pst.get("print_duration") or 0)
+                left = dur / prog * (1 - prog) if prog > 0.01 else 0
+                parts = ["%d%% done" % round(prog * 100)]
+                if info.get("current_layer") and info.get("total_layer"):
+                    parts.append("layer %s/%s" % (info["current_layer"], info["total_layer"]))
+                if left:
+                    parts.append(_hms(left) + " left")
+                out.append({"event": "print_progress", "file": fn, "pct": round(prog * 100), "detail": " · ".join(parts)})
+        elif ps != "paused":
+            self.prog_step = None
         self.prev_state, self.prev_guard, self.prev_ks = ps, g.get("state"), ks
         return out
 
@@ -980,6 +1009,10 @@ class Link(threading.Thread):
                 # link_push_preview = false keeps pushes fully encrypted: the phone then shows "Printer update".
                 m["title"] = "%s: %s" % (ev.get("printer", "Printer"), EVENT_TEXT.get(ev["event"], "Update"))
                 m["body"] = (ev.get("detail") or ev.get("file") or "")[:160]
+                if ev["event"] == "print_progress" and ev.get("file"):
+                    m["body"] = ("%s · %s" % (ev["detail"], os.path.basename(ev["file"])))[:160]
+                m["tag"] = PUSH_TAG.get(ev["event"], "%s-%d" % (ev["event"], int(time.time())))
+                m["quiet"] = ev["event"] in QUIET
                 if ev["event"] in ("guard_alert", "first_layer"):
                     m["body"] = (m["body"] + " · Photo in the app")[:200]
             await self.relay_send(m)

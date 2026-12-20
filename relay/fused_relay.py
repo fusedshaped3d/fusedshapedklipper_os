@@ -124,7 +124,8 @@ class Relay:
                         if d in allowed:
                             if self.phones.get(d):
                                 continue                               # app is open: it already got the live event
-                            await self.push(d, pid, it.get("data", ""), bool(m.get("high")), str(m.get("title") or "")[:120], str(m.get("body") or "")[:200])
+                            await self.push(d, pid, it.get("data", ""), bool(m.get("high")), str(m.get("title") or "")[:120], str(m.get("body") or "")[:200],
+                                            "".join(ch for ch in str(m.get("tag") or "") if ch.isalnum() or ch in "-_.")[:40], bool(m.get("quiet")))
         finally:
             if self.printers.get(pid) is ws:
                 del self.printers[pid]
@@ -172,12 +173,13 @@ class Relay:
         except Exception:
             pass
 
-    async def push(self, dev, pid, data, high, title="", body=""):
+    async def push(self, dev, pid, data, high, title="", body="", tag="", quiet=False):
         if not self.fcm:
             return
         r = self.db.execute("select token from tokens where dev=?", (dev,)).fetchone()
         if r and r[0]:
-            await asyncio.get_running_loop().run_in_executor(None, self.fcm.send, r[0], {"printer": pid, "box": data}, high, title, body, pid)
+            await asyncio.get_running_loop().run_in_executor(None, self.fcm.send, r[0], {"printer": pid, "box": data}, high, title, body,
+                                                       pid + (":" + tag if tag else ""), quiet)
 
 
 class FCM:
@@ -190,7 +192,7 @@ class FCM:
         self.req = google.auth.transport.requests.Request()
         self.project = json.load(open(path))["project_id"]
 
-    def send(self, token, data, high, title="", body="", tag=""):
+    def send(self, token, data, high, title="", body="", tag="", quiet=False):
         import urllib.request
         if not self.cred.valid:
             self.cred.refresh(self.req)
@@ -198,7 +200,10 @@ class FCM:
                            "apns": {"headers": {"apns-priority": "10" if high else "5"}, "payload": {"aps": {"content-available": 1}}}}}
         if title:      # readable preview so Android shows it while the app is closed
             msg["message"]["notification"] = {"title": title, "body": body or " "}
-            msg["message"]["android"]["notification"] = {"channel_id": "alerts" if high else "prints", "tag": tag, "sound": "default"}
+            n = {"channel_id": "alerts" if high else ("progress" if quiet else "prints"), "tag": tag, "visibility": "PUBLIC"}
+            if not quiet:
+                n["sound"] = "default"
+            msg["message"]["android"]["notification"] = n
             msg["message"]["apns"]["payload"] = {"aps": {"sound": "default"}}
         rq = urllib.request.Request("https://fcm.googleapis.com/v1/projects/%s/messages:send" % self.project, json.dumps(msg).encode(),
                                     {"Authorization": "Bearer " + self.cred.token, "Content-Type": "application/json"})

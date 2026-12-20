@@ -183,7 +183,8 @@ export class Hub {
       const allowed = this.acl(pid);
       for (const it of (m.items || []).slice(0, MAX_DEVICES)) {
         if (!allowed.includes(it.dev) || this.phones(it.dev).length) continue;
-        await this.push(it.dev, pid, String(it.data || ""), !!m.high, m.title ? String(m.title).slice(0, 120) : "", String(m.body || "").slice(0, 200));
+        await this.push(it.dev, pid, String(it.data || ""), !!m.high, m.title ? String(m.title).slice(0, 120) : "", String(m.body || "").slice(0, 200),
+          String(m.tag || "").replace(/[^\w.-]/g, "").slice(0, 40), !!m.quiet);
       }
     }
   }
@@ -214,7 +215,7 @@ export class Hub {
   }
 
   // ---------------------------------------------------------- Firebase push (optional)
-  async push(dev, pid, data, high, title = "", body = "") {
+  async push(dev, pid, data, high, title = "", body = "", tag = "", quiet = false) {
     if (!this.env.FCM_SERVICE_ACCOUNT) return;
     const r = this.sql.exec("select token from tokens where dev=?", dev).toArray()[0];
     if (!r || !r.token) return;
@@ -225,7 +226,9 @@ export class Hub {
         method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify({ message: { token: r.token, data: { printer: pid, box: data },
           ...(title ? { notification: { title, body: body || " " } } : {}),
-          android: { priority: high ? "high" : "normal", ...(title ? { notification: { channel_id: high ? "alerts" : "prints", tag: pid, sound: "default" } } : {}) },
+          // lock screen: full text (visibility PUBLIC); progress quietly replaces itself (same tag, silent channel)
+          android: { priority: high ? "high" : "normal", ...(title ? { notification: { channel_id: high ? "alerts" : quiet ? "progress" : "prints",
+            tag: pid + (tag ? ":" + tag : ""), visibility: "PUBLIC", ...(quiet ? {} : { sound: "default" }) } } : {}) },
           apns: { headers: { "apns-priority": high ? "10" : "5" }, payload: { aps: title ? { sound: "default" } : { "content-available": 1 } } } } }),
       });
       if (res.status === 404 || res.status === 400) this.sql.exec("delete from tokens where dev=?", dev);   // app uninstalled

@@ -1276,7 +1276,16 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.36.2
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.37.0
+- **Live print progress on the lock screen.** While printing, the printer sends a silent notification every 5 %, for example "v1: Printing · 45% done · layer 90/200 · 55 m left · benchy.gcode".
+  - It updates in place instead of stacking up. "Print finished", cancelled or paused replaces it with sound.
+  - Errors and AI Guard alerts are high priority and each gets its own notification, so one never hides another (before, every notification from a printer replaced the previous one).
+  - All notifications are marked public, so the lock screen shows the full text.
+  - New Android channel "Live print progress" (no sound or vibration). You can switch progress off in the app under Settings › Notifications.
+  - **Redeploy the relay** for this: `cd relay/cloudflare && npx wrangler deploy`.
+- **Android back gesture stays inside the app:** an open question, then Settings, then the printer page, then the list of all printers. Only from that list does back leave the app (before, back from a printer closed the app).
+
+### v0.36.2
 - The "Electronics … is warmer than normal" warning (Fused Watch) now uses the same fixed safe ranges as Fused Health: Pi up to 60 °C, mainboard up to 65 °C, toolhead board up to 70 °C. A Pi running a little warmer than its usual (for example 48 °C) is no longer a warning. When one is too hot, the message shows the temperature and its normal range.
 
 ### v0.36.1

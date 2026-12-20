@@ -914,10 +914,11 @@ function onMsg(p,pid,m){
  else if(m.op==='event')onEvent(p,m)
  else if(m.op==='unpaired')onErr(pid,'not_paired');
  else if(m.op==='welcome'){S.role[pid]=m.role;p.n=m.name||p.n;savePrinters()}}
-const EVT={print_started:['ok','Print started'],print_complete:['ok','Print finished'],print_error:['err','Print failed'],print_cancelled:['warn','Print cancelled'],print_paused:['warn','Print paused'],guard_alert:['err','AI Guard alert'],klipper_error:['err','Printer error'],watch:['warn','Printer warning'],maint_due:['warn','Maintenance due'],first_layer:['ok','First layer checked'],update_available:['ok','Update available'],update_done:['ok','Update completed'],update_failed:['err','Update failed']};
-const NOTE_KINDS=[['print_started','Print started'],['print_complete','Print finished'],['print_paused','Print paused'],['print_cancelled','Print cancelled'],['print_error','Print failed'],['guard_alert','AI Guard alerts'],['klipper_error','Printer errors'],['watch','Hardware warnings (heaters, motors, fans)'],['maint_due','Maintenance reminders'],['first_layer','First-layer report']];
+const EVT={print_started:['ok','Print started'],print_complete:['ok','Print finished'],print_error:['err','Print failed'],print_cancelled:['warn','Print cancelled'],print_paused:['warn','Print paused'],guard_alert:['err','AI Guard alert'],klipper_error:['err','Printer error'],watch:['warn','Printer warning'],maint_due:['warn','Maintenance due'],first_layer:['ok','First layer checked'],print_progress:['ok','Printing'],update_available:['ok','Update available'],update_done:['ok','Update completed'],update_failed:['err','Update failed']};
+const NOTE_KINDS=[['print_progress','Print progress on the lock screen (every 5 %, silent)'],['print_started','Print started'],['print_complete','Print finished'],['print_paused','Print paused'],['print_cancelled','Print cancelled'],['print_error','Print failed'],['guard_alert','AI Guard alerts'],['klipper_error','Printer errors'],['watch','Hardware warnings (heaters, motors, fans)'],['maint_due','Maintenance reminders'],['first_layer','First-layer report']];
 const mutes=()=>store.get('mute',[]);
-function onEvent(p,m){const e=EVT[m.event]||['',m.event];if(m.event==='update_available'){delete S.upd[p.id];checkUpd(p)}if(m.event==='update_done'||m.event==='update_failed')otaEvent(p,m);if(m.event==='watch'&&m.sev==='crit')e[0]='err';
+function onEvent(p,m){if(m.event==='print_progress')return;   /* lock-screen only: the open app already shows live progress */
+ const e=EVT[m.event]||['',m.event];if(m.event==='update_available'){delete S.upd[p.id];checkUpd(p)}if(m.event==='update_done'||m.event==='update_failed')otaEvent(p,m);if(m.event==='watch'&&m.sev==='crit')e[0]='err';
  if(m.event==='guard_alert'){const chk=String(m.check||m.detail||'').split(':')[0].trim().toLowerCase();const id=raiseErr(CHK_CODE[chk]||'FG-101',m.detail||e[1],'err');attachPhoto(p,'alert',id)}
  else if(m.event==='first_layer'){const id=raiseErr('FL-100',m.detail||'','ok');attachPhoto(p,'first_layer',id)}
  else if(m.event==='maint_due'){raiseErr('MT-101',m.detail||'','warn')}
@@ -1023,6 +1024,17 @@ function etaFor(pid,sAt){const fn=st(pid,'print_stats','filename')||'',m=(S.meta
  return etaCalc(pid,fn,st(pid,'virtual_sdcard','progress')||0,st(pid,'print_stats','print_duration')||0,st(pid,'gcode_move','speed_factor')||1,+m.estimated_time||0,sAt)}
 const left=pid=>{const e=etaFor(pid);return e?fmtT(e.left):'–'};
 const temp=(pid,h)=>{const t=st(pid,h,'temperature'),g=st(pid,h,'target');return t==null?'–':`${Math.round(t)}°${g?' → '+Math.round(g)+'°':''}`};
+/* ---- Android back gesture: step back inside the app (sheet -> printer -> home list) instead of leaving it.
+   Capacitor goes back through the page history first, so each level of the app is one history entry. ---- */
+function navDepth(){return (S.sheet||S.qs?1:0)+(S.view!=='home'?1:0)}
+function navSync(){try{const want=navDepth(),have=(history.state&&history.state.fz)||0;if(want>have)for(let i=have;i<want;i++)history.pushState({fz:i+1},'')}catch(e){}}
+addEventListener('popstate',()=>{const dlg=document.querySelector('.cfdlg [data-cf="0"]');   /* an open question: back = Cancel */
+ if(dlg){dlg.click()}
+ else if(S.sheet||S.qs){S.sheet=null;S.qs=null;try{paintSheet()}catch(e){}try{paintQs()}catch(e){}paint()}
+ else if(S.view!=='home'){go('home')}
+ setTimeout(navSync,0)});
+setInterval(navSync,400);   /* a printer or sheet that opened since: give back something to step through */
+
 function go(v,id){if(v!=='printer'){S.sheet=null;S.qs=null}if(v==='printer'&&id!==S.cur)S.tab='live';S.view=v;S.cur=id||null;if(v==='printer'){const p=cur();if(p){op(p,{op:'watch',on:true});snapLoop();checkUpd(p);loadExtras(p);loadHw(p)}}render();window.scrollTo(0,0)}
 async function loadExtras(p){if(!S.objs[p.id]){try{const o=await rpc(p,'printer.objects.list');const list=o.objects||[];const sensors=list.filter(x=>x.startsWith('temperature_sensor ')||x.startsWith('temperature_fan ')),fans=list.filter(x=>x.startsWith('fan_generic ')||x.startsWith('temperature_fan '));S.objs[p.id]={sensors,fans};if(sensors.length||fans.length){const q={};[...sensors,...fans].forEach(k=>q[k]=null);const res=await rpc(p,'printer.objects.query',{objects:q});S.objs[p.id].data=res.status||{}}}catch(e){}}
  if(!S.pwr[p.id]){try{const pw=await rpc(p,'machine.device_power.devices');S.pwr[p.id]=pw.devices||[]}catch(e){S.pwr[p.id]=[]}}paint()}
@@ -2111,7 +2123,7 @@ const slFill=r=>r.style.setProperty('--v',((r.value-r.min)/((r.max-r.min)||1)*10
 document.addEventListener('input',e=>{const t=e.target;if(t.type==='range'){slFill(t);const row=t.closest('.sld');if(!row)return;const b=row.querySelector('b');if(b)b.textContent=t.value+'%';const v=+t.value;const f=row.querySelector('.sfan');if(f){f.style.setProperty('--fs',v>0?Math.max(.25,1.6-v/75)+'s':'0s');f.style.setProperty('--fp',v>0?'running':'paused')}const bl=row.querySelector('.sbulb');if(bl)bl.style.setProperty('--lo',Math.max(.15,v/100))}});
 /* =============== native app (Android APK): push notifications with the app closed =============== */
 async function nativePush(){if(!NATIVE||!window.FUSED_PUSH)return;const PN=Capacitor.Plugins.PushNotifications;if(!PN)return;
- try{await PN.createChannel({id:'alerts',name:'Failures and alerts',importance:5,vibration:true,visibility:1});await PN.createChannel({id:'prints',name:'Print progress',importance:4,visibility:1})}catch(e){}
+ try{await PN.createChannel({id:'alerts',name:'Failures and alerts',importance:5,vibration:true,visibility:1});await PN.createChannel({id:'prints',name:'Print started / finished',importance:4,visibility:1});await PN.createChannel({id:'progress',name:'Live print progress',description:'Updates in place on the lock screen, no sound',importance:2,visibility:1,vibration:false})}catch(e){}
  PN.addListener('registration',t=>{const tk=t.value;if(!tk)return;store.set('pushToken',tk);for(const c of Object.values(conns))if(c.ready&&c.mode==='relay')c.ws.send(JSON.stringify({t:'push_token',token:tk}));for(const p of printers)op(p,{op:'push_token',token:tk});paint()});
  PN.addListener('registrationError',()=>{});
  PN.addListener('pushNotificationActionPerformed',a=>{const d=(a.notification||{}).data||{};if(d.printer&&printers.some(p=>p.id===d.printer))go('printer',d.printer)});
