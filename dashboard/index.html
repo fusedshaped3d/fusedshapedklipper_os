@@ -1984,8 +1984,9 @@ preview:{html:()=>{const files=S.files||[];const cur=st('print_stats','filename'
   const exk=(st('exclude_object','excluded_objects')||[]).join();if(exk!==v.exk){v.exk=exk;ch=true}if(ch)v.req()}},
 lights:{html:()=>{const m=S.status['gcode_macro _FUSED_LED'];const sb=m?C.leds.find(n=>short(n)===m.led):null;const io=m?.idle_off??0;
  return `<div class="row sp"><h1>Lights</h1><div class="btns"><button data-act="g" data-g="FUSED_LIGHTS_ON">${icon('light')} Lights on</button><button data-act="g" data-g="FUSED_LIGHTS_OFF">Lights off</button></div></div>
- ${m?`<div class="card" style="margin-top:12px"><div class="row sp"><h3>Status bar</h3><span class="pill" id="lstate"></span></div><div class="strip" id="strip" style="margin-top:10px"></div>
+ ${m?`<div class="card" style="margin-top:12px"><div class="row sp"><h3>Status bar</h3><span class="pill" id="lstate"></span></div>${m.led&&!sb?`<p class="note" style="margin-top:8px">The status bar is set to "${esc(m.led)}", which this printer doesn't have, so it stays off. Pick one of your LEDs below, or leave it on None.</p>`:''}<div class="strip" id="strip" style="margin-top:10px"></div>
   <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))">
+   <label class="lbl">Status bar LED<select data-chg="ledpick"><option value=""${!m.led||!sb?' selected':''}>None (no status bar)</option>${C.leds.filter(n=>/^(neopixel|dotstar|led|pca9533|pca9632) /.test(n)).map(n=>`<option value="${esc(short(n))}"${sb===n?' selected':''}>${esc(short(n))} (${esc(n.split(' ')[0])}${st(n,'color_data')?.length?', '+st(n,'color_data').length+' LEDs':''})</option>`).join('')}</select></label>
    <label class="toggle"><input type="checkbox" data-chg="ledauto" ${m.auto?'checked':''}>Follow printer status</label>
    <label class="lbl">While printing<select data-chg="ledmode">${[['progress','Progress bar in tool colour'],['tool','Whole bar in tool colour'],['white','White work light']].map(([k,l])=>`<option value="${k}"${m.mode===k?' selected':''}>${l}</option>`).join('')}</select></label>
    <label class="lbl">Brightness <b id="lbv">${Math.round((m.brightness??1)*100)}%</b><input type="range" min="5" max="100" step="5" value="${Math.round((m.brightness??1)*100)}" data-chg="ledbri"></label>
@@ -2103,7 +2104,7 @@ Object.assign(CH,{
  pvfile:e=>{S.pv.file=e.value.replace(/ \(printing\)$/,'');S.pv.layer=null;render()},pvghost:e=>{S.pv.ghost=e.checked;if(S.pvV){S.pvV.o.ghost=e.checked;if(e.checked&&S.pvV.d){S.pvV.o.maxLayer=S.pvV.d.layerZ.length-1;$('#pvL').value=S.pvV.o.maxLayer}S.pvV.req()}},
  pvfollow:e=>{S.pv.follow=e.checked;PAGES.preview.live()},pvlayer:e=>{S.pv.layer=+e.value;S.pv.follow=false;const f=$('[data-chg=pvfollow]');if(f)f.checked=false;if(S.pvV){S.pvV.o.maxLayer=+e.value;S.pvV.req();PAGES.preview.live()}},
  mex:e=>{if(S.mv){S.mv.ex=+e.value;S.mv.draw()}$('#mexv').textContent=e.value+'×'},
- ledmode:e=>gv('_FUSED_LED','mode',e.value),ledbri:e=>{gv('_FUSED_LED','brightness',(+e.value/100).toFixed(2));gv('_FUSED_LED','last','');$('#lbv').textContent=e.value+'%'},
+ ledmode:e=>gv('_FUSED_LED','mode',e.value),ledpick:e=>{gv('_FUSED_LED','led',e.value);gv('_FUSED_LED','last','');const n=C.leds.find(x=>short(x)===e.value),k=n?(st(n,'color_data')||[]).length:0;if(k)gv('_FUSED_LED','count',k);toast(e.value?'Status bar uses '+e.value:'Status bar off','ok')},ledbri:e=>{gv('_FUSED_LED','brightness',(+e.value/100).toFixed(2));gv('_FUSED_LED','last','');$('#lbv').textContent=e.value+'%'},
  ledcount:e=>gv('_FUSED_LED','count',clamp(Math.round(+e.value),1,200)),ledidle:e=>gv('_FUSED_LED','idle_off',+e.value),
  ledidlel:e=>{const m=S.status['gcode_macro _FUSED_LED'];let l=(m?.idle_leds||[]).filter(x=>x!==e.dataset.o);if(e.checked)l.push(e.dataset.o);gvr('_FUSED_LED','idle_leds',JSON.stringify(l))}});
 

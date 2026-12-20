@@ -1243,7 +1243,11 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.1
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.2
+- Lights fix: Klipper showed "The value 'status_bar' is not valid for LED" on printers without a `[neopixel status_bar]` (for example only `[neopixel hotend_rgb]`). The status bar macros now check the LED exists, and otherwise stay off quietly. They never address more LEDs than the chain has.
+- Lights page: new **Status bar LED** picker listing your LEDs, or None. Choosing one sets the LED count automatically. If the configured LED is missing, the page says so.
+
+### v0.31.1
 - App OTA fix: on the printer, "Update now" answers at once and checks GitHub in the background. Before, that check could take longer than the 45 s the app waits, so the update looked like it never started. The card shows "Checking for updates" while the check runs.
 - Printers still on older Fused OS: when the printer refuses the update (for example "Repo is dirty", or a print running), the app now shows the printer's own reason and what to do. Before, it hid the error and kept showing progress. If the printer never starts updating within 90 s, the app says so instead of waiting 30 minutes.
 
