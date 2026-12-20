@@ -388,7 +388,11 @@ class Guard:
                 return None, None
             u = cams[0]["snapshot_url"]
             self.snap = u if u.startswith("http") else "http://127.0.0.1" + u
-        j = fetch(self.snap)
+        try:
+            import fused_camfeed                     # shares the one live stream with the phone app: no extra camera load
+            j = fused_camfeed.get(self.snap, max_age=2.0)
+        except ImportError:
+            j = fetch(self.snap)
         return j, self.img.gray(j)
 
     def set(self, check, state, **kw):

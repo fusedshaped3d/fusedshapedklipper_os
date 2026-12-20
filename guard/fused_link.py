@@ -430,7 +430,7 @@ class Link(threading.Thread):
         w = min(max(int(w or 0), 0), 1920); qual = min(max(int(q or 60), 30), 92); cam = max(0, int(cam or 0))
         key = (w, qual, cam)
         hit = self._snap_cache.get(key)
-        if hit and now - hit[0] < 0.04:
+        if hit and now - hit[0] < 0.06:
             return hit[1]
         if not isinstance(self._cam_url, list) or now - self._cam_ts > 60:
             cams = [w for w in self.mr.webcams() if w.get("enabled", True)]
@@ -438,8 +438,8 @@ class Link(threading.Thread):
             self._cam_url, self._cam_ts = [("http://127.0.0.1" + u) if u.startswith("/") else u for u in urls], now
         url = self._cam_url[min(cam, len(self._cam_url) - 1)]
         try:
-            with urllib.request.urlopen(url, timeout=6) as r:      # camera-streamer's first frame can take a few s
-                img = r.read(2_000_000)
+            import fused_camfeed                                 # one shared live stream, not a snapshot per frame
+            img = fused_camfeed.get(url)
         except Exception:
             self._cam_ts = 0                                     # crowsnest restarted or its address changed: look again
             raise

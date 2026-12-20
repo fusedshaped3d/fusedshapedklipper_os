@@ -1276,7 +1276,15 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.2
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.3
+- **Camera stays fast everywhere while Fused Guard runs.** Each phone watching through the app made the printer request a camera snapshot up to 15 times a second, and the AI requested more while printing. On a ribbon camera that fights the live stream: Fluidd, Mainsail and Fused OS dropped to about one frame a minute.
+  - Now Fused Guard opens the camera's live stream **once**, like one more viewer, and shares the newest picture with the phone app, the AI checks and alert photos (`guard/fused_camfeed.py`).
+  - Idle with no phone watching: the stream is closed after 20 s, so the camera is left alone.
+  - Printing: the AI checks keep running from the same shared stream, with no extra load on the camera.
+  - If the stream can't be read, it falls back to snapshots, at most two a second for the whole service.
+  - Tests in `tests/test_camfeed.py`: three viewers asking 15 times a second each produced one stream connection and no snapshots.
+
+### v0.35.2
 - **Remote connection stays up.** The printer's link to the cloud relay dropped every few minutes with "keepalive ping timeout". It gave up after 10 s without an answer, and camera frames on a slow home upload delay the answer longer than that. The app then showed "Connecting" and the camera stopped. Now it waits up to 60 s (pings every 25 s, 25 s to connect).
 
 ### v0.35.1
