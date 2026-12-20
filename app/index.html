@@ -337,6 +337,7 @@ header.top h1{background:none!important;-webkit-text-fill-color:currentColor!imp
 html[data-theme=daylight] .card{box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 24px -18px rgba(15,23,42,.25)!important}
 .card>b:first-child,.card>.row.sp:first-child>b,.card>.row:first-child>b{font-size:15px;font-weight:700;letter-spacing:.005em}
 .otabar{height:8px;border-radius:6px;background:color-mix(in srgb,var(--ac) 15%,transparent);overflow:hidden;margin-top:10px}.otabar i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .6s ease}.otac.done .otabar i{background:var(--ok)}.otac.done b:first-child{color:var(--ok)}.otac.failed b:first-child{color:var(--er)}.otapct{font-variant-numeric:tabular-nums}.otal{margin-top:8px;display:grid;gap:4px}.otas{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;font-size:13px}.otas i{font-style:normal;text-align:center}.otas.done i{color:var(--ok)}.otas.failed i{color:var(--er)}.otas .lbl{font-size:11px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}.otaspin{display:inline-block;width:12px;height:12px;border:2px solid var(--ac);border-right-color:transparent;border-radius:50%;animation:otasp 1s linear infinite}@keyframes otasp{to{transform:rotate(360deg)}}
+.chips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .card.ota{border-color:color-mix(in srgb,var(--ac) 40%,var(--bd))!important;background:linear-gradient(color-mix(in srgb,var(--ac) 8%,var(--sf)),var(--sf))!important}
 .lbl{color:var(--mu);font-size:13px}
 /* buttons */
@@ -790,7 +791,7 @@ function demoStatus(){const D=DEMO,pr=D.prog,dur=5400*pr,lay=pr>0?Math.max(1,Mat
   gcode_move:{speed_factor:D.speed,extrude_factor:D.flow,gcode_position:[0,0,D.z,0],homing_origin:[0,0,D.zo||0,0]},fan:{speed:D.fan},motion_report:{live_velocity:D.state==='printing'?180:0},
   exclude_object:{objects:[{name:'benchy_1',center:[110,150],polygon:[[92,138],[128,138],[132,150],[128,162],[92,162],[88,150]]},{name:'benchy_2',center:[190,150],polygon:[[172,138],[208,138],[212,150],[208,162],[172,162],[168,150]]},{name:'calibration_tower',center:[150,215],polygon:[[140,205],[160,205],[160,225],[140,225]]}],excluded_objects:D.excl,current_object:'benchy_1'},
   'gcode_macro _FUSED_GUARD':{enabled:true,state:D.state==='printing'?'watching':'idle',score:.08+.04*Math.sin(Date.now()/4000),checks:{first_layer:{state:'ok',quality:88,verdict:'First layer looks good (quality 88/100)',coverage:.92,stray:.05}},checks_cfg:{}},
-  'gcode_macro _FUSED_LED':{brightness:D.light,lights_off:D.light===0},
+  'gcode_macro _FUSED_LED':{brightness:D.light,lights_off:D.light===0,idle_off:D.idleOff??600,idle_leds:[],idle_t:0},
   'gcode_macro _FUSED_MAINT':{usage:{h:412.3,km:96.4,m:3120},tasks:[['rails','Clean and lubricate the linear rails',1.04,'4 km over'],['nozzle','Inspect / replace the nozzle',.86,'in 350 m filament'],['plate','Clean the build plate (IPA or soap)',.4,'in 9 prints'],['belts','Check belt tension',.31,'in 103 km']],due:['rails']},
   'gcode_macro _FUSED_WATCH':{events:[]},'gcode_macro _FUSED_HEALTH':{score:97},
   'gcode_macro _FUSED_RANGE':{state:'idle',scan:D.rscan||{},built:D.rbuilt||{},error:{}},'gcode_macro _FUSED_TOOLS':{spools:{0:{type:'PLA',color:'#ff6b00'},1:{type:'PLA',color:'#ffffff'}}}}}
@@ -807,7 +808,7 @@ function demoGcode(s){const D=DEMO;for(const l of String(s).split('\n')){const L
   if(/^Z_OFFSET_APPLY|^SAVE_CONFIG/.test(U)){D.zo=0;continue}
  if(/^M220/.test(U))D.speed=num('S',100)/100;else if(/^M221/.test(U))D.flow=num('S',100)/100;else if(/^M106/.test(U))D.fan=num('S',255)/255;else if(/^M107/.test(U))D.fan=0;
  else if(/^M104|^SET_HEATER_TEMPERATURE HEATER=EXTRUDER/.test(U))D.ext[1]=num(/^M104/.test(U)?'S':'TARGET',0);else if(/^M140|^SET_HEATER_TEMPERATURE HEATER=HEATER_BED/.test(U))D.bed[1]=num(/^M140/.test(U)?'S':'TARGET',0);
- else if(/^TURN_OFF_HEATERS/.test(U)){D.ext[1]=0;D.bed[1]=0}else if(/^FUSED_LED_BRIGHTNESS/.test(U))D.light=num('VALUE',100)/100;else if(/^FUSED_LIGHTS_OFF/.test(U))D.light=0;else if(/^FUSED_LIGHTS_ON/.test(U))D.light=D.light||1;
+ else if(/^TURN_OFF_HEATERS/.test(U)){D.ext[1]=0;D.bed[1]=0}else if(/^FUSED_LED_BRIGHTNESS/.test(U))D.light=num('VALUE',100)/100;else if(/^FUSED_LIGHTS_OFF/.test(U))D.light=0;else if(/^FUSED_LIGHTS_IDLE/.test(U)){D.idleOff=Math.round(num('MINUTES',10)*60)}else if(/^FUSED_LIGHTS_ON/.test(U))D.light=D.light||1;
  else if(/^EXCLUDE_OBJECT NAME=/.test(U))D.excl=[...new Set([...D.excl,L.split('=')[1]])]}}
 function demoOta(D){if(!D.ota)return {state:'idle'};const el=(Date.now()-D.ota.t)/1000,st=(n,a,b)=>el>b?'done':el>a?'running':'waiting';
  const steps=[{name:'klipper',from:'v0.13.0-1',to:'v0.13.0-9',state:st('k',0,6)},{name:'moonraker',from:'v0.9.3-1',to:'v0.9.3-5',state:st('m',6,11)},{name:'fused-os',from:'v0.29.8',to:'v0.30.0',state:st('f',11,16)}];
@@ -1395,7 +1396,10 @@ ${filCard(id,canEx)}
   <div class="sld"><span class="lbl">Flow</span><input type="range" min="80" max="120" step="1" value="${fl}" data-sl="M221 S{v}"><b>${fl}%</b></div>
   <div class="sld"><span class="lbl"><span class="sfan" style="--fs:${fanPct(id)>0?Math.max(.25,1.6-fanPct(id)/75):0}s;--fp:${fanPct(id)>0?'running':'paused'}">${ic('fan')}</span>Part fan</span><input type="range" min="0" max="100" step="5" value="${fanPct(id)}" data-sl="M106 S{f}"><b>${fanPct(id)}%</b></div>
   ${st(id,'gcode_macro _FUSED_LED','brightness')!=null?`<div class="sld"><span class="lbl"><span class="sbulb" style="--lo:${Math.max(.15,Math.round((st(id,'gcode_macro _FUSED_LED','lights_off')?0:(st(id,'gcode_macro _FUSED_LED','brightness')??1))*100)/100)}"></span>Lights</span><input type="range" min="0" max="100" step="5" value="${Math.round((st(id,'gcode_macro _FUSED_LED','lights_off')?0:(st(id,'gcode_macro _FUSED_LED','brightness')??1))*100)}" data-sl="FUSED_LED_BRIGHTNESS VALUE={v}"><b>${Math.round((st(id,'gcode_macro _FUSED_LED','lights_off')?0:(st(id,'gcode_macro _FUSED_LED','brightness')??1))*100)}%</b></div>`:''}
-  <div class="chips"><button data-g="FUSED_LIGHTS_ON">Lights on</button><button data-g="FUSED_LIGHTS_OFF">Lights off</button></div></div>
+  <div class="chips"><button data-g="FUSED_LIGHTS_ON">Lights on</button><button data-g="FUSED_LIGHTS_OFF">Lights off</button></div>
+  ${st(id,'gcode_macro _FUSED_LED','idle_off')!=null?(()=>{const io=+st(id,'gcode_macro _FUSED_LED','idle_off')||0,L=st(id,'gcode_macro _FUSED_LED','idle_leds')||[];return `<div class="lbl" style="margin-top:12px">Turn lights off when idle${st(id,'gcode_macro _FUSED_LED','lights_off')?' · <b>off now</b>':''}</div>
+   <div class="chips">${[[0,'Never'],[300,'5 min'],[600,'10 min'],[900,'15 min'],[1800,'30 min'],[3600,'1 h'],[7200,'2 h']].map(([v,l])=>`<button class="${io===v?'on':''}" data-g="FUSED_LIGHTS_IDLE MINUTES=${v/60}">${l}</button>`).join('')}</div>
+   <div class="lbl" style="opacity:.75">Only when idle: not printing, not paused, no error, heaters off. ${L.length?'Lights: '+esc(L.map(x=>x.split(' ').slice(1).join(' ')).join(', ')):'All lights.'} They come back on by themselves.</div>`})():''}</div>
  <div class="card"><button class="estop" style="width:100%" data-estop>${ic('stop')} Emergency stop</button></div>`}
 async function loadConsole(p,force){if(S.console[p.id]&&!force)return;S.console[p.id]={loading:true};paint();
  try{const [st,hp]=await Promise.all([rpc(p,'server.gcode_store',{count:60}),S.macros[p.id]?Promise.resolve(S.macros[p.id]):rpc(p,'printer.gcode.help').catch(()=>({}))]);

@@ -612,6 +612,9 @@ const st=(o,k)=>S.status[o]?.[k];
 const num=n=>+((String(n).match(/\d+$/)||[0])[0]);
 const short=n=>n.includes(' ')?n.split(' ').slice(1).join(' '):n;
 /* safe temperature ranges, same as Fused Health: [normal up to, warm (yellow) from, too hot (red) from] */
+/* idle lights-off: choices shared by the dashboard, Fused Touch (same page) and the same list the phone app uses */
+const IDLE_OPTS=[[0,'Never'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes'],[600,'10 minutes'],[900,'15 minutes'],[1800,'30 minutes'],[3600,'1 hour'],[7200,'2 hours']];
+const idleLights=()=>[...C.leds,...C.pins.filter(n=>/light|lamp|led|chamber/i.test(n))];
 const BOARD_T={host:[60,70,80],mcu:[65,75,85],tool:[70,80,90]};
 const boardKind=n=>{n=String(n).toLowerCase();if(/(^|[^a-z])(host|rpi|raspberry|pi|cpu|soc|cb1|cb2|orange|pi4|pi5)([^a-z]|$)/.test(n))return 'host';if(/ebb|sb22|nitehawk|sht36|sht42|toolhead|tool_board|toolboard|hermit|fly_?sb/.test(n))return 'tool';if(/mcu|board|octopus|manta|spider|skr|kraken|leviathan|catalyst|electronics|stm32|rp2040|mainboard/.test(n))return 'mcu';return ''};
 const nice=n=>{const hn=typeof HWNAME==='function'?HWNAME(n):'';if(hn)return hn;if(n==='fan')return'Part fan';if(n==='heater_bed')return'Bed';if(n==='extruder')return'Extruder';const s=short(n).replace(/^extruder(\d+)$/,'Extruder $1').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
@@ -947,6 +950,7 @@ function Demo(){const self={kind:'demo'},N=8;let tm=null,spike=0,tk=0,rel=false;
   else if(cmd==='PID_CALIBRATE'){later(['// PID calibrating '+p.HEATER+' to '+p.TARGET+'°…','// PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n// The SAVE_CONFIG command will update the printer config file\n// with these parameters and restart the printer.'],1500,()=>{D.configfile.save_config_pending=true;D.configfile.save_config_pending_items[p.HEATER]={control:'pid',pid_kp:'22.865',pid_ki:'1.292',pid_kd:'101.178'}})}
   else if(cmd==='SAVE_CONFIG'){const it=D.configfile.save_config_pending_items;if(it.probe)CS.probe.z_offset=+it.probe.z_offset;if(it.input_shaper)for(const k in it.input_shaper)CS.input_shaper[k]=isNaN(+it.input_shaper[k])?it.input_shaper[k]:+it.input_shaper[k];
    D.configfile.save_config_pending=false;D.configfile.save_config_pending_items={};D.webhooks.state='startup';D.webhooks.state_message='Printer is restarting after SAVE_CONFIG';say('// Saving config and restarting Klipper');setTimeout(()=>{D.webhooks.state='ready';D.webhooks.state_message='Printer is ready';if(D.print_stats.state==='printing')D.print_stats.state='cancelled';emit()},2200)}
+  else if(cmd==='FUSED_LIGHTS_IDLE'){const lm=D['gcode_macro _FUSED_LED'];if(p.MINUTES!=null){lm.idle_off=Math.round(+p.MINUTES*60);lm.idle_t=0}if(p.LIGHTS!=null){const r=String(p.LIGHTS).replace(/^"|"$/g,'').trim();lm.idle_leds=/^all$/i.test(r)||!r?[]:r.split(',').map(x=>x.trim()).filter(Boolean)}}
   else if(cmd==='_FUSED_LED'){const lm=D['gcode_macro _FUSED_LED'];paint(LEDCOL[(p.STATE||'idle').toLowerCase()]||LEDCOL.idle,lm.brightness)}
   else if(cmd==='FUSED_LIGHTS_ON'){lightsOn();say('// Lights on')}else if(cmd==='FUSED_LIGHTS_OFF'){lightsOff()}
   else if(cmd==='QUERY_PROBE')say('// probe: open');
@@ -1997,8 +2001,8 @@ lights:{html:()=>{const m=S.status['gcode_macro _FUSED_LED'];const sb=m?C.leds.f
   <div class="lbl" style="margin-top:12px">Preview a state (the bar returns to normal when the printer state changes)</div>
   <div class="btns" style="margin-top:6px">${['idle','heating','printing','paused','done','error','alert'].map(s=>`<button data-act="g" data-g="_FUSED_LED STATE=${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}<button data-act="ledtools">Use tool colours</button></div></div>
  <div class="card" style="margin-top:12px"><h3>Turn lights off when idle</h3><p class="note">Counts while the printer is idle with every heater off. Any print, heating or Lights on wakes them with their last colours.</p>
-  <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))"><label class="lbl">After<select data-chg="ledidle">${[[0,'Never'],[30,'30 seconds'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes'],[600,'10 minutes'],[1800,'30 minutes'],[3600,'1 hour']].map(([v,l])=>`<option value="${v}"${+io===v?' selected':''}>${l}</option>`).join('')}</select></label>
-   <div><div class="lbl">Lights to turn off</div>${C.leds.map(n=>`<label class="toggle"><input type="checkbox" data-chg="ledidlel" data-o="${esc(n)}" ${(m.idle_leds||[]).includes(n)?'checked':''}>${esc(nice(n))}</label>`).join('')}</div></div>
+  <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))"><label class="lbl">Turn lights off after this long idle<select data-chg="ledidle">${IDLE_OPTS.map(([v,l])=>`<option value="${v}"${+io===v?' selected':''}>${l}</option>`).join('')}${IDLE_OPTS.some(x=>x[0]===+io)?'':`<option value="${io}" selected>${Math.round(io/60)} minutes</option>`}</select><span class="note">Idle means not printing, not paused, no error, heaters off and nothing running. Lights come back on by themselves.</span></label>
+   <div><div class="lbl">Lights to turn off</div><label class="toggle"><input type="checkbox" data-chg="ledidleall" ${(m.idle_leds||[]).length?'':'checked'}><b>All lights</b></label>${idleLights().map(n=>`<label class="toggle"><input type="checkbox" data-chg="ledidlel" data-o="${esc(n)}" ${(m.idle_leds||[]).length?((m.idle_leds||[]).includes(n)?'checked':''):'checked disabled'}>${esc(nice(n))}</label>`).join('')}</div></div>
   <p class="note" id="lidle"></p></div>`:`<div class="card" style="margin-top:12px"><p>Status-bar lighting isn't installed yet.</p><p class="note">Include fused_led.cfg from the Fused config pack and set variable_led to your status LED.</p></div>`}
  <h2>All lights</h2><div class="grid">${C.leds.map(n=>`<div class="card"><div class="row sp"><b>${esc(nice(n))}</b><span class="lbl">${esc(n.split(' ')[0])}${(st(n,'color_data')||[]).length>1?' · '+st(n,'color_data').length+' LEDs':''}</span></div>
   <div data-bg="${esc(n)}" style="height:40px;border-radius:8px;margin:10px 0;transition:background .4s"></div>
@@ -2108,8 +2112,8 @@ Object.assign(CH,{
  pvfollow:e=>{S.pv.follow=e.checked;PAGES.preview.live()},pvlayer:e=>{S.pv.layer=+e.value;S.pv.follow=false;const f=$('[data-chg=pvfollow]');if(f)f.checked=false;if(S.pvV){S.pvV.o.maxLayer=+e.value;S.pvV.req();PAGES.preview.live()}},
  mex:e=>{if(S.mv){S.mv.ex=+e.value;S.mv.draw()}$('#mexv').textContent=e.value+'×'},
  ledmode:e=>gv('_FUSED_LED','mode',e.value),ledpick:e=>{gv('_FUSED_LED','led',e.value);gv('_FUSED_LED','last','');const n=C.leds.find(x=>short(x)===e.value),k=n?(st(n,'color_data')||[]).length:0;if(k)gv('_FUSED_LED','count',k);toast(e.value?'Status bar uses '+e.value:'Status bar off','ok')},ledbri:e=>{gv('_FUSED_LED','brightness',(+e.value/100).toFixed(2));gv('_FUSED_LED','last','');$('#lbv').textContent=e.value+'%'},
- ledcount:e=>gv('_FUSED_LED','count',clamp(Math.round(+e.value),1,200)),ledidle:e=>gv('_FUSED_LED','idle_off',+e.value),
- ledidlel:e=>{const m=S.status['gcode_macro _FUSED_LED'];let l=(m?.idle_leds||[]).filter(x=>x!==e.dataset.o);if(e.checked)l.push(e.dataset.o);gvr('_FUSED_LED','idle_leds',JSON.stringify(l))}});
+ ledcount:e=>gv('_FUSED_LED','count',clamp(Math.round(+e.value),1,200)),ledidle:e=>{G('FUSED_LIGHTS_IDLE MINUTES='+(+e.value/60));toast(+e.value?'Lights turn off after '+(e.selectedOptions[0]?.text||'')+' idle':'Idle lights-off is off','ok')},ledidleall:e=>{G(e.checked?'FUSED_LIGHTS_IDLE LIGHTS=all':'FUSED_LIGHTS_IDLE LIGHTS="'+idleLights().join(',')+'"').then(()=>setTimeout(render,600))},
+ ledidlel:e=>{const m=S.status['gcode_macro _FUSED_LED'];let l=(m?.idle_leds||[]).filter(x=>x!==e.dataset.o);if(e.checked)l.push(e.dataset.o);G(l.length?'FUSED_LIGHTS_IDLE LIGHTS="'+l.join(',')+'"':'FUSED_LIGHTS_IDLE LIGHTS=all')}});
 
 
 /* ================= v0.4 ================= */
@@ -4488,6 +4492,7 @@ function ftMore(){if(FT.sub)return ftSub();const c=ftCaps(),g=S.status['gcode_ma
   ${FT.sm?row('Spoolman','spool','sub','Spools, what is left on each, add a new spool','data-s="spools"'):''}
   ${c.mesh?row('Bed mesh','layers','sub','Heat map of the bed and how flat it is','data-s="mesh"'):''}
   ${C.macros.includes('TIMELAPSE_TAKE_FRAME')?row('Timelapse','cam','sub','Turn timelapse on or off','data-s="tl"'):''}
+  ${S.status['gcode_macro _FUSED_LED']?row('Lights off when idle','light','sub',(()=>{const m=S.status['gcode_macro _FUSED_LED'],io=+m.idle_off||0;return io?'After '+(io<3600?Math.round(io/60)+' min':(io/3600)+' h')+' idle · '+((m.idle_leds||[]).length?(m.idle_leds||[]).length+' lights':'all lights')+(m.lights_off?' · off now':''):'Never'})(),'data-s="lidle"'):''}
   ${row('Console','macro','sub','Printer messages and quick commands','data-s="console"')}
   ${row('Print history','history','sub','Every print, with the result. Tap one to print again','data-s="hist"')}
   ${um.length?row('Macros','macro','sub',um.length+' from your printer.cfg','data-s="macros"'):''}
@@ -4625,6 +4630,11 @@ function ftSub(){const k=FT.sub,back=`<button class="ft-btn" data-t="sub" data-s
  if(k==='mesh')return back+ftMesh();
  if(k==='console')return back+ftConsole();
  if(k==='tl')return back+`<div class="ft-card"><h3>Timelapse</h3><p class="ft-mu">Records one frame per layer with the camera. Videos are under Full Fused OS › Timelapse.</p><div class="ft-step" style="grid-template-columns:1fr 1fr"><button class="ft-btn" data-t="tl" data-vv="1">On</button><button class="ft-btn" data-t="tl" data-vv="0">Off</button></div></div>`;
+ if(k==='lidle'){const m=S.status['gcode_macro _FUSED_LED']||{},io=+m.idle_off||0;
+  return back+`<div class="ft-card"><h3>Lights off when idle</h3><p class="ft-mu">Only when the printer is really idle: not printing, not paused, no error, heaters off and nothing running. The lights come back on by themselves when you print, heat up or move the printer.</p>
+   <div class="ft-step" style="grid-template-columns:repeat(3,1fr);margin-top:calc(var(--u)*1)">${IDLE_OPTS.map(([v,l])=>`<button class="ft-btn ${io===v?'on':''}" data-t="g" data-g="FUSED_LIGHTS_IDLE MINUTES=${v/60}">${l}</button>`).join('')}</div>
+   <p class="ft-mu" style="margin-top:calc(var(--u)*1)">${(m.idle_leds||[]).length?'Turns off: '+esc((m.idle_leds||[]).map(x=>x.split(' ').slice(1).join(' ')).join(', ')):'Turns off every light on the printer.'} Choose which lights on Full Fused OS › Lights.</p>
+   <div class="ft-step" style="grid-template-columns:1fr 1fr;margin-top:calc(var(--u)*1)"><button class="ft-btn" data-t="g" data-g="FUSED_LIGHTS_ON">${icon('light')} Lights on</button><button class="ft-btn" data-t="g" data-g="FUSED_LIGHTS_OFF">Lights off now</button></div></div>`}
  if(k==='spools')return back+ftSpoolPage();
  if(k==='spnew')return ftSpoolWiz();
  if(k==='hist')return back+ftHist();

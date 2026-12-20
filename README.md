@@ -1243,7 +1243,13 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.4
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.32.0
+- **Idle lights-off, everywhere.** After the time you choose, the printer's lights turn off, but only when the printer is truly idle: not printing, not paused, no error, no AI Guard alert, heaters off and no G-code running (homing, calibration, moves). They come back on by themselves when the printer wakes up.
+- Covers every light by default: all LEDs and neopixels, plus `output_pin` lights such as a chamber light (any pin whose name contains light, lamp, led or chamber). You can also pick specific lights.
+- Set the time in three places: the Fused dashboard (Lights page), Fused Touch (More › Lights off when idle) and the Fused Cloud app (Control › Lights). The choices go from Never and 1 minute up to 2 hours.
+- Settings survive restarts (`save_variables`). New macro: `FUSED_LIGHTS_IDLE MINUTES=10 LIGHTS=all`.
+
+### v0.31.4
 - Fused Health uses **fixed safe temperature ranges**. A reading inside its normal range is never an alert, however far it moved from the learned baseline:
 
   | Part | Normal | Warm (watch) | Hot (warning) | Too hot (fail) |
