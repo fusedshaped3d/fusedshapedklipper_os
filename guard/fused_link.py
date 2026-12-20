@@ -830,7 +830,10 @@ class Link(threading.Thread):
         delay = 2
         while True:
             try:
-                async with websockets.connect(self.relay, max_size=4_000_000, ping_interval=20, ping_timeout=10, close_timeout=5) as ws:
+                # a slow home upload carrying camera frames can hold a pong back for many seconds: a 10 s timeout
+                # dropped the link every few minutes (app: "Connecting", camera stuck). Allow a full minute.
+                async with websockets.connect(self.relay, max_size=4_000_000, ping_interval=25, ping_timeout=60,
+                                              open_timeout=25, close_timeout=5) as ws:
                     ch = json.loads(await ws.recv())
                     await ws.send(json.dumps({"t": "hello", "role": "printer", "id": self.store.d["id"], "key": self.store.pk,
                                               "sig": b64e(self.store.sk.sign(ch["nonce"].encode()).signature)}))
