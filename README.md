@@ -1276,7 +1276,10 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.3
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.35.4
+- Every Fused OS version is now tagged on GitHub automatically (`.github/workflows/tag-version.yml`), so Moonraker's update manager and the Updates page show the real version (`v0.35.4`) instead of `v0.15.0-123`.
+
+### v0.35.3
 - **Camera stays fast everywhere while Fused Guard runs.** Each phone watching through the app made the printer request a camera snapshot up to 15 times a second, and the AI requested more while printing. On a ribbon camera that fights the live stream: Fluidd, Mainsail and Fused OS dropped to about one frame a minute.
   - Now Fused Guard opens the camera's live stream **once**, like one more viewer, and shares the newest picture with the phone app, the AI checks and alert photos (`guard/fused_camfeed.py`).
   - Idle with no phone watching: the stream is closed after 20 s, so the camera is left alone.
