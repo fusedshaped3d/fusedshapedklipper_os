@@ -80,8 +80,13 @@ VI = lambda: {"klipper": {"version": "v0.12.0-1", "remote_version": "v0.12.0-9"}
 # 1. full run: order, progress moves, completion + event
 o, mr, evs, d, repo = mk(VI(), mr_drop=True)
 time.sleep = lambda s: orig_sleep(min(s, 0.05))
-p0 = o.start()
-ok(p0["state"] == "running" and [s["name"] for s in p0["steps"]] == ["klipper", "moonraker", "fused-os"], "order klipper, moonraker, fused-os (system and up-to-date skipped): %s" % [s["name"] for s in p0["steps"]])
+t0 = time.time(); p0 = o.start()
+ok(p0["state"] == "running" and time.time() - t0 < 0.5, "start answers at once (%.2fs) while the check runs in the background" % (time.time() - t0))
+end = time.time() + 5
+while time.time() < end and not o.progress().get("steps"):
+    orig_sleep(0.01)
+names = [s["name"] for s in o.progress()["steps"]]
+ok(names == ["klipper", "moonraker", "fused-os"], "order klipper, moonraker, fused-os (system and up-to-date skipped): %s" % names)
 seen = set()
 end = time.time() + 10
 while time.time() < end and o.progress()["state"] == "running":
@@ -117,7 +122,7 @@ ok(p["steps"][0]["state"] == "failed", "failed step marked")
 
 # 6. nothing to update
 vi = {"klipper": {"version": "a", "remote_version": "a"}}
-o, mr, evs, d, repo = mk(vi); p = o.start()
+o, mr, evs, d, repo = mk(vi); o.start(); p = wait(o)
 ok(p["state"] == "done" and "up to date" in p["msg"], "already up to date")
 
 # 7. second start while running returns the same job
@@ -135,6 +140,17 @@ ok(o2.progress()["state"] == "done" and evs[-1]["event"] == "update_done", "resu
 open(os.path.join(repo, "VERSION"), "w").write("0.29.8"); o.job["state"] = "running"; o.job["steps"][2]["state"] = "running"; o._save()
 o3 = Ota(mr, d, repo, notify=evs.append); o3.resume()
 ok(o3.progress()["state"] == "failed", "resume reports no version change as failed")
+
+# 9. a slow GitHub check does not block start
+class SlowMR(FakeMR):
+    def _req(self, path, data=None, timeout=10):
+        if "refresh" in path:
+            orig_sleep(1.0)
+        return FakeMR._req(self, path, data, timeout)
+d = tempfile.mkdtemp(); repo = os.path.join(d, "fused-os"); os.makedirs(os.path.join(repo, ".git")); open(os.path.join(repo, "VERSION"), "w").write("0.29.8")
+o = Ota(SlowMR(VI()), d, repo, notify=lambda e: None); t0 = time.time(); p = o.start()
+ok(time.time() - t0 < 0.3 and p["msg"] == "Checking for updates" and p["pct"] > 0, "slow check: start returns in %.2fs showing 'Checking for updates'" % (time.time() - t0))
+ok(wait(o)["state"] == "done", "slow check still completes")
 
 time.sleep = orig_sleep
 print("ota: %d failed" % fails)

@@ -834,7 +834,8 @@ async function demoRpc(m,a){const D=DEMO,w=ms=>new Promise(r=>setTimeout(r,ms));
  case 'machine.system_info':return {system_info:{cpu_info:{model:'Raspberry Pi 5 (demo)',cpu_count:4},distribution:{name:'Debian 12 (demo)'}}};
  case 'machine.proc_stats':return {system_cpu_usage:{cpu:12},system_memory:{total:8e6,used:1.9e6},cpu_temp:51};
  case 'machine.update.status':return {busy:false,version_info:D.otaDone||!(new URLSearchParams(location.search).has('otademo'))?{'fused-os':{version:'v0.17.2',remote_version:'v0.17.2'},klipper:{version:'v0.13.0',remote_version:'v0.13.0'}}:{'fused-os':{version:'v0.29.8',remote_version:'v0.30.0'},klipper:{version:'v0.13.0-1',remote_version:'v0.13.0-9'}}}
-  case'fused.update.start':D.ota={t:Date.now()};return demoOta(D);case'fused.update.progress':return demoOta(D);
+  case'fused.update.start':if(/otaold/.test(location.search))throw new Error('fused.update.start is not available remotely');D.ota={t:Date.now()};return demoOta(D);
+  case 'machine.update.full':if(/otaold=refuse/.test(location.search))throw new Error('Repo is dirty: local changes in the repository');await w(6000);D.otaDone=1;return 'ok';case'fused.update.progress':return demoOta(D);
  case 'server.gcode_store':return {gcode_store:['Fused Guard: watching','// Demo printer: 8-tool toolchanger','Fused Maint: due now: Clean and lubricate the linear rails'].map((message,i)=>({message,time:Date.now()/1000-60*(3-i),type:'response'}))};
  case 'printer.gcode.help':return {FUSED_SELFTEST:'Self-test',FUSED_BELT_TEST:'Belt comparison',PID_CALIBRATE:'Heater PID',BED_MESH_CALIBRATE:'Bed mesh',CLEAN_NOZZLE:'Clean the nozzle',LOAD_FILAMENT:'Load filament',UNLOAD_FILAMENT:'Unload filament'};
  case 'machine.timelapse.settings':case 'machine.timelapse.set':D.tl=Object.assign(D.tl||{enabled:true,mode:'layermacro',autorender:true,parkhead:false,hyperlapse_cycle:30,output_framerate:30},m==='machine.timelapse.set'?a:{});return D.tl;
@@ -1142,12 +1143,22 @@ async function otaStart(p){if(!p)return;otaSet(p,{state:'starting',pct:0,steps:[
  try{const r=await rpc(p,'fused.update.start',{},45000);otaSet(p,Object.assign({t0:Date.now()},r));if(r.state==='running')otaPoll(p);else otaEnd(p)}
  catch(e){if(/not available remotely|FG-301/i.test(e.message||'')){otaLegacy(p);return}otaSet(p,{state:'failed',msg:e.message||String(e)})}}
 /* printers on an older Fused OS have no progress: start the update and watch the version list empty */
-function otaLegacy(p){otaSet(p,{state:'running',pct:5,legacy:1,steps:[],msg:'Updating (this printer runs an older Fused OS, so only rough progress is shown)'});
- rpc(p,'machine.update.full',{},900000).catch(()=>{});const t0=Date.now();
- const tick=async()=>{const J=S.ota[p.id];if(!J||J.state!=='running')return;const el=(Date.now()-t0)/1000;J.pct=Math.min(95,Math.round(5+el/6));
-  try{const u=await rpc(p,'machine.update.status',{},10000);const vi=u.version_info||{};const left=Object.entries(vi).filter(([k,v])=>k!=='system'&&v&&v.version&&v.remote_version&&v.version!==v.remote_version);J.reconnect=false;
-   if(!left.length&&!u.busy&&el>20){otaSet(p,{state:'done',pct:100,msg:'Update completed'});otaEnd(p);return}}catch(e){J.reconnect=true}
-  paint();if(el>1800){otaSet(p,{state:'failed',msg:'No answer from the printer after 30 minutes'});return}setTimeout(tick,3000)};setTimeout(tick,4000)}
+function otaLegacy(p){otaSet(p,{state:'running',pct:3,legacy:1,steps:[],msg:'Updating. This printer runs an older Fused OS, so only rough progress is shown.',t0:Date.now()});
+ const t0=Date.now();let busySeen=false,before=null;
+ rpc(p,'machine.update.status',{},15000).then(u=>{before=JSON.stringify(Object.fromEntries(Object.entries(u.version_info||{}).map(([k,v])=>[k,v&&v.version])))}).catch(()=>{});
+ /* the printer's own answer: an error here (printing, a repo with local changes, no sudo for system packages…) must be shown, not hidden */
+ rpc(p,'machine.update.full',{},900000).then(()=>{const J=S.ota[p.id];if(J&&J.state==='running'){otaSet(p,{state:'done',pct:100,msg:'Update completed'});otaEnd(p)}})
+  .catch(e=>{const m=e.message||String(e),J=S.ota[p.id];if(!J||J.state!=='running')return;
+   if(/did not answer|No answer|timeout|timed out|restarting/i.test(m))return;            /* long update or a service restart: keep watching */
+   otaSet(p,{state:'failed',msg:'The printer refused the update: '+m+'. Update it once from the Fused dashboard (Updates page) or with "git pull" in ~/fused-os, then the app shows full progress.'});otaEnd(p)});
+ const tick=async()=>{const J=S.ota[p.id];if(!J||J.state!=='running')return;const el=(Date.now()-t0)/1000;J.pct=Math.min(95,Math.round(3+el/5));
+  try{const u=await rpc(p,'machine.update.status',{},10000);const vi=u.version_info||{};J.reconnect=false;if(u.busy){busySeen=true;J.msg='Updating on the printer…'}
+   const now=JSON.stringify(Object.fromEntries(Object.entries(vi).map(([k,v])=>[k,v&&v.version])));
+   const left=Object.entries(vi).filter(([k,v])=>k!=='system'&&v&&v.version&&v.remote_version&&v.version!==v.remote_version);
+   if(!left.length&&!u.busy&&el>15){otaSet(p,{state:'done',pct:100,msg:'Update completed'});otaEnd(p);return}
+   if(!u.busy&&!busySeen&&el>90&&before&&now===before){otaSet(p,{state:'failed',msg:'The printer did not start updating. Update it once from the Fused dashboard (Updates page) or with "git pull" in ~/fused-os; after that the app updates it with full progress.'});otaEnd(p);return}}
+  catch(e){J.reconnect=true}
+  paint();if(el>1800){otaSet(p,{state:'failed',msg:'No answer from the printer after 30 minutes'});otaEnd(p);return}setTimeout(tick,3000)};setTimeout(tick,4000)}
 function otaPoll(p){const id=p.id;if((S.otaT||(S.otaT={}))[id])return;let miss=0;
  const tick=async()=>{const J=S.ota[id];if(!J||J.state!=='running'){delete S.otaT[id];return}
   try{const r=await rpc(p,'fused.update.progress',{},10000);miss=0;otaSet(p,Object.assign({reconnect:false},r));if(r.state!=='running'){delete S.otaT[id];otaEnd(p);return}}

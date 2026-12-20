@@ -1243,7 +1243,11 @@ See [tests/README.md](tests/README.md) and [docs/fused_link_protocol.md](docs/fu
 
 ## Licence note
 
-Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.0
+Klipper and Moonraker are GPL-3.0. Fused OS talks to them through their public APIs. If you ship an OS image that bundles them, publish the source of everything GPL in that image.### v0.31.1
+- App OTA fix: on the printer, "Update now" answers at once and checks GitHub in the background. Before, that check could take longer than the 45 s the app waits, so the update looked like it never started. The card shows "Checking for updates" while the check runs.
+- Printers still on older Fused OS: when the printer refuses the update (for example "Repo is dirty", or a print running), the app now shows the printer's own reason and what to do. Before, it hid the error and kept showing progress. If the printer never starts updating within 90 s, the app says so instead of waiting 30 minutes.
+
+### v0.31.0
 - **Remote OTA updates with progress (Fused Cloud app).** "Update now" works from anywhere through the relay. The printer runs the update itself, in a safe order: Klipper and other extensions first, then Moonraker (Fused OS waits for it to come back), then Fused OS last.
   - The app shows a progress bar with a percentage and every part with its old → new version. While services restart it shows "reconnecting".
   - At the end it shows **✓ Update completed** with the new version. If it fails, it shows why and offers **Retry**.

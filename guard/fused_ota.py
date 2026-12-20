@@ -68,7 +68,7 @@ class Ota:
             pct = 100 if j.get("state") == "done" else int((done + part) / len(steps) * 100)
             j["pct"] = max(0, min(100, pct))
         else:
-            j["pct"] = 100 if j.get("state") == "done" else 0
+            j["pct"] = 100 if j.get("state") == "done" else (2 if j.get("state") == "running" else 0)
         j["version"] = self._local_version()
         return j
 
@@ -153,21 +153,32 @@ class Ota:
         return out
 
     def start(self):
+        """Answers at once: checking GitHub for updates can take a minute or two, longer than a phone waits."""
         with self.lock:
             busy = self.job.get("state") == "running" and time.time() - self.job.get("t", 0) < 1800
         if busy:
             return self.progress()
         if self.printing():
             raise ValueError("The printer is printing: update after the print finishes")
-        p = self.plan()
-        if not p:
-            self._set(state="done", steps=[], msg="Already up to date", started=time.time(), finished=time.time())
-            return self.progress()
-        self.job = {"state": "running", "started": time.time(), "msg": "Starting update",
-                    "steps": [{"name": n, "from": f, "to": t, "state": "waiting"} for n, f, t in p]}
+        self.job = {"state": "running", "started": time.time(), "msg": "Checking for updates", "steps": []}
         self._set()
-        threading.Thread(target=self._run, daemon=True, name="fused-ota").start()
+        threading.Thread(target=self._plan_and_run, daemon=True, name="fused-ota").start()
         return self.progress()
+
+    def _plan_and_run(self):
+        try:
+            p = self.plan()
+        except Exception as e:
+            log.warning("OTA check failed: %s", e)
+            return self._fail("Could not check for updates: %s" % e)
+        if not p:
+            self._set(state="done", steps=[], msg="Already up to date", finished=time.time())
+            self.notify({"event": "update_done", "detail": "Already up to date"})
+            return
+        with self.lock:
+            self.job["steps"] = [{"name": n, "from": f, "to": t, "state": "waiting"} for n, f, t in p]
+        self._set(msg="Starting update")
+        self._run()
 
     def _run(self):
         steps = self.job["steps"]
@@ -234,6 +245,8 @@ class Ota:
         if j.get("state") != "running":
             return
         steps = j.get("steps") or []
+        if not steps:
+            return self._fail("The update was interrupted while checking for updates: tap Update now again")
         fo = [i for i, s in enumerate(steps) if s["name"] == "fused-os"]
         if fo and steps[fo[0]]["state"] in ("running", "done"):
             now = self._local_version()
